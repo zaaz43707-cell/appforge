@@ -1,1 +1,464 @@
-<h1>مرحباً بك في تطبيق AppForge!</h1><p>تم الربط مع GitHub Pages بنجاح.</p>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AppForge - منشئ التطبيقات</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 80px;
+    }
+
+    header {
+      background-color: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: var(--text);
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1rem;
+    }
+
+    .status-pill {
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 20px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-pill.offline {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    main {
+      padding: 20px;
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.15));
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: 1.3rem;
+      margin-bottom: 6px;
+    }
+
+    .hero p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background-color: var(--primary);
+      color: white;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:active {
+      background-color: var(--primary-hover);
+      transform: scale(0.99);
+    }
+
+    .btn-danger {
+      background-color: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      width: auto;
+      border-radius: 8px;
+    }
+
+    .project-item {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .project-info h3 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .project-info p {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 10px;
+      font-size: 0.9rem;
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      z-index: 20;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      font-weight: bold;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .preview-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 150px;
+      border: 2px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      top: 75px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--success);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 25px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: none;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <div class="logo-badge">AF</div>
+      <span>AppForge</span>
+    </div>
+    <div id="netStatus" class="status-pill">متصل بالإنترنت</div>
+  </header>
+
+  <div id="toast" class="toast">تم الحفظ بنجاح!</div>
+
+  <main>
+    <!-- تبويب الرئيسية / إنشاء مشروع -->
+    <section id="tab-home" class="tab-content active">
+      <div class="hero">
+        <h1>مرحباً بك في AppForge</h1>
+        <p>أنشئ مشاريع تطبيقاتك بسهولة، احفظها على جهازك، وعاينها مباشرة حتى بدون إنترنت.</p>
+      </div>
+
+      <div class="card">
+        <h2>إنشاء مشروع جديد</h2>
+        <div class="form-group">
+          <label for="appName">اسم التطبيق</label>
+          <input type="text" id="appName" placeholder="مثال: متجر بغداد" />
+        </div>
+        <div class="form-group">
+          <label for="appType">نوع التطبيق</label>
+          <select id="appType">
+            <option value="موقع ويب (WebView)">موقع ويب (WebView)</option>
+            <option value="تطبيق متجر / منتجات">تطبيق متجر / منتجات</option>
+            <option value="تطبيق ملاحظات / أدوات">تطبيق ملاحظات / أدوات</option>
+            <option value="صفحة تعريفية / بورتفوليو">صفحة تعريفية / بورتفوليو</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="appUrl">الرابط أو الوصف</label>
+          <input type="text" id="appUrl" placeholder="https://example.com أو وصف مختصر" />
+        </div>
+        <button class="btn" onclick="saveProject()">حفظ المشروع</button>
+      </div>
+    </section>
+
+    <!-- تبويب المشاريع المحفوظة -->
+    <section id="tab-projects" class="tab-content">
+      <div class="card">
+        <h2>
+          <span>مشاريعي المحفوظة</span>
+          <span id="projectCount" style="color: var(--primary); font-size: 0.9rem;">0</span>
+        </h2>
+        <div id="projectsList"></div>
+      </div>
+    </section>
+
+    <!-- تبويب المعاينة السريعة -->
+    <section id="tab-preview" class="tab-content">
+      <div class="card">
+        <h2>معاينة واجهة التطبيق</h2>
+        <div class="form-group">
+          <label for="previewTitle">عنوان الشاشة</label>
+          <input type="text" id="previewTitle" value="أهلاً بك في تطبيقي" oninput="updatePreview()" />
+        </div>
+        <div class="form-group">
+          <label for="previewBody">النص الترحيبي</label>
+          <textarea id="previewBody" rows="3" oninput="updatePreview()">تم إنشاء هذه الواجهة باستخدام AppForge وتعمل بسرعة عالية.</textarea>
+        </div>
+        <div class="preview-box" id="previewBox">
+          <h3 id="pTitle" style="margin-bottom: 8px; color: #1e293b;">أهلاً بك في تطبيقي</h3>
+          <p id="pBody" style="font-size: 0.9rem; color: #475569; line-height: 1.5;">تم إنشاء هذه الواجهة باستخدام AppForge وتعمل بسرعة عالية.</p>
+          <button style="margin-top: 12px; padding: 8px 16px; border: none; border-radius: 8px; background: #3b82f6; color: #fff; font-weight: bold;">زر تجريبي</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('home', this)">
+      <span>➕</span>
+      <span>إنشاء</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('projects', this)">
+      <span>📁</span>
+      <span>مشاريعي</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('preview', this)">
+      <span>👁️</span>
+      <span>معاينة</span>
+    </button>
+  </nav>
+
+  <script>
+    // فحص حالة الإنترنت
+    function updateNetworkStatus() {
+      const pill = document.getElementById("netStatus");
+      if (navigator.onLine) {
+        pill.textContent = "متصل بالإنترنت";
+        pill.classList.remove("offline");
+      } else {
+        pill.textContent = "وضع بدون إنترنت";
+        pill.classList.add("offline");
+      }
+    }
+    window.addEventListener("online", updateNetworkStatus);
+    window.addEventListener("offline", updateNetworkStatus);
+    updateNetworkStatus();
+
+    // التنقل بين التبويبات
+    function switchTab(tabName, btn) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      btn.classList.add("active");
+      if (tabName === "projects") renderProjects();
+    }
+
+    // إظهار إشعار سريع
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.style.display = "block";
+      setTimeout(() => { toast.style.display = "none"; }, 2200);
+    }
+
+    // حفظ مشروع جديد محلياً
+    function saveProject() {
+      const name = document.getElementById("appName").value.trim();
+      const type = document.getElementById("appType").value;
+      const url = document.getElementById("appUrl").value.trim() || "لا يوجد رابط";
+
+      if (!name) {
+        showToast("يرجى كتابة اسم التطبيق أولاً");
+        return;
+      }
+
+      const projects = JSON.parse(localStorage.getItem("appforge_projects") || "[]");
+      projects.unshift({
+        id: Date.now(),
+        name,
+        type,
+        url,
+        date: new Date().toLocaleDateString("ar-IQ")
+      });
+
+      localStorage.setItem("appforge_projects", JSON.stringify(projects));
+      document.getElementById("appName").value = "";
+      document.getElementById("appUrl").value = "";
+      showToast("تم حفظ المشروع بنجاح!");
+    }
+
+    // عرض المشاريع
+    function renderProjects() {
+      const list = document.getElementById("projectsList");
+      const count = document.getElementById("projectCount");
+      const projects = JSON.parse(localStorage.getItem("appforge_projects") || "[]");
+
+      count.textContent = projects.length;
+
+      if (projects.length === 0) {
+        list.innerHTML = `<div class="empty-state">لا توجد مشاريع محفوظة بعد. ابدأ بإنشاء أول مشروع لك من تبويب "إنشاء".</div>`;
+        return;
+      }
+
+      list.innerHTML = projects.map(p => `
+        <div class="project-item">
+          <div class="project-info">
+            <h3>${p.name}</h3>
+            <p>${p.type} • ${p.date}</p>
+            <p style="color: #60a5fa; margin-top: 2px;">${p.url}</p>
+          </div>
+          <button class="btn btn-danger" onclick="deleteProject(${p.id})">حذف</button>
+        </div>
+      `).join("");
+    }
+
+    // حذف مشروع
+    function deleteProject(id) {
+      let projects = JSON.parse(localStorage.getItem("appforge_projects") || "[]");
+      projects = projects.filter(p => p.id !== id);
+      localStorage.setItem("appforge_projects", JSON.stringify(projects));
+      renderProjects();
+      showToast("تم حذف المشروع");
+    }
+
+    // تحديث المعاينة
+    function updatePreview() {
+      document.getElementById("pTitle").textContent = document.getElementById("previewTitle").value || "عنوان التطبيق";
+      document.getElementById("pBody").textContent = document.getElementById("previewBody").value || "";
+    }
+  </script>
+</body>
+</html>
