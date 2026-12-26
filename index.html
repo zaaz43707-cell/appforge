@@ -1545,33 +1545,86 @@
       );
     }
 
-    function generateFromArch() {
-      var p = getActive();
-      if (!p) return;
-      var ans = {};
-      var i;
-      for (i = 0; i < ARCH_STEPS.length; i++) {
-        var st = ARCH_STEPS[i];
-        ans[st.key] = archState.answers[st.key] || st.def;
+    async function generateFromArch() {
+  var p = getActive();
+  if (!p) return;
+  var ans = {};
+  var i;
+  for (i = 0; i < ARCH_STEPS.length; i++) {
+    var st = ARCH_STEPS[i];
+    ans[st.key] = archState.answers[st.key] || st.def;
+  }
+
+  var sum = '<strong>ملخص المواصفات المطبقة (20/20):</strong><br/>';
+  for (i = 0; i < ARCH_STEPS.length; i++) {
+    sum += (i + 1) + '. ' + esc(ans[ARCH_STEPS[i].key]) + '<br/>';
+  }
+  byId('arch-summary').innerHTML = sum;
+  byId('arch-summary').className = 'summary-box';
+
+  p.name = String(ans.appName || p.name).slice(0, 32);
+  p.themeColor = pickColor(ans.color);
+  p.control.owner = ans.owner || 'Ali Studio';
+
+  var providerEl = byId('arch-provider');
+  var keyEl = byId('arch-key');
+  var provider = providerEl ? providerEl.value : 'offline';
+  var apiKey = keyEl ? keyEl.value.trim() : '';
+
+  if (provider === 'gemini' && apiKey) {
+    byId('arch-status').textContent = 'جاري الاتصال بـ Gemini وتوليد التطبيق الحقيقي...';
+    try {
+      var prompt =
+        'أنت مطور تطبيقات ويب محترف. ابنِ تطبيق HTML كامل في ملف واحد (Single-file HTML) ' +
+        'باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين ويعمل أوفلاين باستخدام localStorage.\n' +
+        'المواصفات المطلوبة:\n' +
+        Object.keys(ans).map(function(k) { return '- ' + k + ': ' + ans[k]; }).join('\n') +
+        '\nأعد لي كود HTML فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html> بدون أي شرح أو علامات markdown.';
+
+      var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+      var res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4 }
+        })
+      });
+
+      var data = await res.json();
+      if (!res.ok) {
+        throw new Error((data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status));
       }
 
-      var sum = '<strong>ملخص المواصفات المطبقة (20/20):</strong><br/>';
-      for (i = 0; i < ARCH_STEPS.length; i++) {
-        sum += (i + 1) + '. ' + esc(ans[ARCH_STEPS[i].key]) + '<br/>';
-      }
-      byId('arch-summary').innerHTML = sum;
-      byId('arch-summary').className = 'summary-box';
+      var text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) || '';
+      text = text.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
 
-      p.name = String(ans.appName || p.name).slice(0, 32);
-      p.themeColor = pickColor(ans.color);
-      p.control.owner = ans.owner || 'Ali Studio';
-      p.html = buildLocalApp(ans);
+      if (!text || text.toLowerCase().indexOf('<html') === -1) {
+        throw new Error('لم يُرجِع Gemini كود HTML صالحاً.');
+      }
+
+      p.html = text;
       saveStore();
-      byId('arch-status').textContent = 'تم توليد التطبيق بنجاح ونقله إلى الاستوديو.';
-      showToast('تم توليد التطبيق');
+      byId('arch-status').textContent = 'تم توليد التطبيق بنجاح ونقله إلى الاستوديو';
+      showToast('تم توليد التطبيق عبر Gemini');
       switchTab('studio');
       setStudioView('preview');
+      return;
+    } catch (err) {
+      byId('arch-status').textContent = 'خطأ في Gemini API: ' + err.message;
+      alert('فشل التوليد عبر Gemini API:\n' + err.message);
+      return;
     }
+  }
+
+  p.html = buildLocalApp(ans);
+  saveStore();
+  byId('arch-status').textContent = 'تم توليد التطبيق بنجاح ونقله إلى الاستوديو';
+  showToast('تم توليد التطبيق');
+  switchTab('studio');
+  setStudioView('preview');
+}
+
 
     // 3) Studio
     function syncStudio() {
