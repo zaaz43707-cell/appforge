@@ -1,1 +1,905 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><style>body{font-family:sans-serif;background:#0b1120;color:#f8fafc;margin:0;padding:16px}h1{font-size:19px;color:#38bdf8}input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #1e293b;background:#111827;color:#fff;margin-bottom:8px}button{width:100%;padding:10px;border:0;border-radius:10px;background:#10b981;color:#052e16;font-weight:bold}.item{background:#111827;padding:10px;border-radius:10px;margin-top:8px;border:1px solid #1e293b}</style></head><body><h1>مفكرة ذكية أوفلاين</h1><input id="n" placeholder="اكتب ملاحظتك هنا..."/><button onclick="addN()">+ إضافة ملاحظة</button><div id="list"><div class="item">مرحباً بك! التطبيق يعمل بدون إنترنت.</div></div><script>function addN(){var e=document.getElementById("n");var v=e.value.trim();if(!v)return;var d=document.createElement("div");d.className="item";d.textContent=v;document.getElementById("list").prepend(d);e.value="";}</script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>صحتي - التشخيص الذكي والمتابعة الطبية</title>
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --primary-dark: #0284c7;
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-red: #ef4444;
+            --accent-green: #22c55e;
+            --accent-amber: #f59e0b;
+            --border: #334155;
+            --radius: 18px;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+        }
+
+        body.light-mode {
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-input: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: #cbd5e1;
+            --shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-size: 16px;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 460px;
+            height: 100vh;
+            background-color: var(--bg-main);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* الشاشات */
+        .screen {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 16px 96px 16px;
+            display: none;
+            animation: fadeUp 0.25s ease forwards;
+        }
+
+        .screen.active { display: block; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* الهيدر */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .app-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .streak-badge {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-amber);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        /* شريط أيام الأسبوع */
+        .day-strip {
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .day-pill {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 8px 4px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .day-pill strong { display: block; font-size: 15px; color: var(--text-main); margin-top: 2px; }
+        .day-pill.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+        .day-pill.active strong { color: #fff; }
+
+        /* البطاقات */
+        .card {
+            background-color: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 14px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .hero-card {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            border: none;
+            color: #fff;
+        }
+
+        /* الأزرار الملموسة 3D */
+        .btn {
+            background-color: var(--primary);
+            color: #fff;
+            border: none;
+            border-bottom: 4px solid var(--primary-dark);
+            padding: 13px 20px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s ease, border-bottom-width 0.1s ease;
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            border-bottom-width: 1px;
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            border-bottom: 4px solid #475569;
+        }
+
+        .btn-success {
+            background-color: var(--accent-green);
+            border-bottom: 4px solid #16a34a;
+        }
+
+        .btn-danger {
+            background-color: var(--accent-red);
+            border-bottom: 4px solid #b91c1c;
+        }
+
+        /* النماذج */
+        .form-group { margin-bottom: 14px; }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 14px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--text-main);
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        /* رفع الملفات */
+        .file-upload-box {
+            border: 2px dashed var(--primary);
+            padding: 18px;
+            border-radius: 16px;
+            text-align: center;
+            background: rgba(14, 165, 233, 0.08);
+            position: relative;
+            cursor: pointer;
+        }
+
+        .file-upload-box input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .preview-container {
+            margin-top: 12px;
+            border-radius: 12px;
+            overflow: hidden;
+            display: none;
+            background: #000;
+        }
+
+        .preview-container img,
+        .preview-container video {
+            width: 100%;
+            max-height: 210px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .preview-container audio {
+            width: 100%;
+            display: block;
+            background: var(--bg-card);
+        }
+
+        /* البطاقات الإحصائية */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .stat-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px 8px;
+            text-align: center;
+        }
+
+        .stat-box .num { font-size: 22px; font-weight: 800; color: var(--primary); }
+        .stat-box .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+        /* فلاتر */
+        .chips {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+
+        .chip {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            white-space: nowrap;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .chip.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        /* بطاقة الحالة */
+        .case-card {
+            border-right: 5px solid var(--primary);
+            position: relative;
+        }
+
+        .case-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .severity-tag {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 10px;
+            display: inline-block;
+            margin-bottom: 6px;
+        }
+        .sev-low { background: rgba(34, 197, 94, 0.15); color: var(--accent-green); }
+        .sev-mid { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
+        .sev-high { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+
+        .fav-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+        .fav-btn.active { color: #facc15; }
+
+        .result-box {
+            background: var(--bg-input);
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+
+        /* شريط التنقل السفلي العائم */
+        .nav-bar {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            right: 12px;
+            height: 66px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+            z-index: 100;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
+        .nav-item.active { color: var(--primary); }
+
+        /* شاشة الدخول */
+        #auth-screen {
+            position: absolute;
+            inset: 0;
+            background: var(--bg-main);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        /* شريط التنبيهات السفلي */
+        .feedback-sheet {
+            position: absolute;
+            bottom: -160px;
+            left: 14px;
+            right: 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 20px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.55);
+            transition: bottom 0.28s cubic-bezier(0.2, 0.9, 0.2, 1);
+            z-index: 2000;
+        }
+
+        .feedback-sheet.show { bottom: 88px; }
+        .feedback-sheet.success { border-right: 6px solid var(--accent-green); }
+        .feedback-sheet.error { border-right: 6px solid var(--accent-red); }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="auth-screen">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="width: 68px; height: 68px; background: rgba(14,165,233,0.15); border-radius: 22px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; color: var(--primary);">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z"/></svg>
+            </div>
+            <h1 style="font-size: 32px; color: var(--primary); font-weight: 800;">صحتي</h1>
+            <p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">التشخيص الذكي والوقاية والمتابعة أوفلاين</p>
+        </div>
+
+        <div class="card">
+            <div class="form-group">
+                <label>البريد الإلكتروني أو رقم الهاتف</label>
+                <input type="text" id="auth-email" placeholder="example@domain.com">
+            </div>
+            <div class="form-group">
+                <label>كلمة المرور</label>
+                <input type="password" id="auth-password" placeholder="••••••••">
+            </div>
+            <button type="button" class="btn" onclick="handleAuth('login')">تسجيل الدخول</button>
+            <div style="text-align: center; color: var(--text-muted); margin: 12px 0; font-size: 13px;">أو</div>
+            <button type="button" class="btn btn-secondary" onclick="handleAuth('guest')">الدخول كزائر / تجربة سريعة</button>
+        </div>
+    </div>
+
+    <!-- 1. الرئيسية -->
+    <div id="screen-home" class="screen active">
+        <div class="app-header">
+            <div class="app-title">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z"/></svg>
+                صحتي
+            </div>
+            <div class="streak-badge">🔥 7 أيام التزام</div>
+        </div>
+
+        <div class="day-strip" id="day-strip">
+            <div class="day-pill" onclick="selectDay(this)">سبت<strong>20</strong></div>
+            <div class="day-pill" onclick="selectDay(this)">أحد<strong>21</strong></div>
+            <div class="day-pill" onclick="selectDay(this)">إثن<strong>22</strong></div>
+            <div class="day-pill" onclick="selectDay(this)">ثلا<strong>23</strong></div>
+            <div class="day-pill" onclick="selectDay(this)">أرب<strong>24</strong></div>
+            <div class="day-pill" onclick="selectDay(this)">خمي<strong>25</strong></div>
+            <div class="day-pill active" onclick="selectDay(this)">اليوم<strong>26</strong></div>
+        </div>
+
+        <div class="card hero-card">
+            <h2 style="font-size: 20px; margin-bottom: 6px;">فحص ذكي فوري</h2>
+            <p style="font-size: 14px; opacity: 0.9; margin-bottom: 14px; line-height: 1.5;">ارفع صورة، فيديو، أو تسجيلاً صوتياً لحالتك مع وصف الأعراض لتحصل على تقييم مبدئي وخطة وقاية.</p>
+            <button type="button" class="btn" style="background: #fff; color: #0284c7; border-bottom-color: #cbd5e1;" onclick="switchScreen('screen-new')">+ بدء فحص جديد الآن</button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="num" id="stat-total">0</div>
+                <div class="lbl">إجمالي الحالات</div>
+            </div>
+            <div class="stat-box">
+                <div class="num" style="color: var(--accent-green);" id="stat-fav">0</div>
+                <div class="lbl">في المفضلة</div>
+            </div>
+            <div class="stat-box">
+                <div class="num" style="color: var(--accent-amber);">92%</div>
+                <div class="lbl">نسبة المتابعة</div>
+            </div>
+        </div>
+
+        <h3 style="font-size: 16px; margin-bottom: 10px;">أحدث الحالات المسجلة</h3>
+        <div id="home-recent"></div>
+    </div>
+
+    <!-- 2. فحص جديد -->
+    <div id="screen-new" class="screen">
+        <div class="app-header">
+            <div class="app-title">فحص جديد وتحليل الحالة</div>
+        </div>
+
+        <div class="card">
+            <form id="case-form" onsubmit="saveNewCase(event)">
+                <div class="form-group">
+                    <label>عنوان الحالة أو العرض الرئيسي</label>
+                    <input type="text" id="case-title" required placeholder="مثال: صداع نصفي، طفح جلدي، ألم حلق...">
+                </div>
+
+                <div class="form-group">
+                    <label>درجة الشدة</label>
+                    <select id="case-severity">
+                        <option value="low">خفيفة (يمكن متابعتها منزلياً)</option>
+                        <option value="mid" selected>متوسطة (تحتاج مراقبة)</option>
+                        <option value="high">مرتفعة (يُنصح بمراجعة طبيب)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>إرفاق صورة / فيديو / صوت من الجهاز</label>
+                    <div class="file-upload-box">
+                        <span id="upload-label" style="color: var(--primary); font-weight: 700; font-size: 14px;">اضغط لرفع صورة أو فيديو أو تسجيل صوتي</span>
+                        <input type="file" id="case-file" accept="image/*,video/*,audio/*" onchange="handleFilePreview(this)">
+                    </div>
+                    <div class="preview-container" id="preview-box">
+                        <img id="img-preview" style="display:none;" alt="معاينة">
+                        <video id="vid-preview" controls style="display:none;"></video>
+                        <audio id="aud-preview" controls style="display:none;"></audio>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>وصف الأعراض ومتى بدأت</label>
+                    <textarea id="case-desc" rows="4" required placeholder="اكتب كل التفاصيل المهمة: المدة، الأدوية الحالية، الأعراض المصاحبة..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-success">تحليل الحالة وحفظ التشخيص المبدئي</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. السجل والبحث -->
+    <div id="screen-cases" class="screen">
+        <div class="app-header">
+            <div class="app-title">سجل الحالات والتشخيص</div>
+        </div>
+
+        <div class="form-group">
+            <input type="text" id="search-input" placeholder="ابحث عن عرض أو تشخيص..." oninput="renderCases()">
+        </div>
+
+        <div class="chips">
+            <div class="chip active" onclick="setFilter('all', this)">الكل</div>
+            <div class="chip" onclick="setFilter('fav', this)">المفضلة ⭐</div>
+            <div class="chip" onclick="setFilter('high', this)">شديدة</div>
+            <div class="chip" onclick="setFilter('mid', this)">متوسطة</div>
+            <div class="chip" onclick="setFilter('low', this)">خفيفة</div>
+        </div>
+
+        <div id="cases-list"></div>
+    </div>
+
+    <!-- 4. الوقاية والعلاج -->
+    <div id="screen-prevention" class="screen">
+        <div class="app-header">
+            <div class="app-title">الوقاية والسيطرة الصحية</div>
+        </div>
+
+        <div class="card">
+            <h3 style="color: var(--primary); margin-bottom: 6px;">🛡️ برنامج الوقاية اليومي</h3>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.5;">معلومات إرشادية عامة للوقاية والسيطرة اليومية (لا تُغني عن استشارة الطبيب المختص في الحالات الطارئة).</p>
+        </div>
+
+        <div class="card">
+            <h4 style="margin-bottom: 6px;">1. الترطيب والتغذية المتوازنة</h4>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">شرب 8 أكواب ماء يومياً مع تقليل السكريات المضافة، والتركيز على البروتين والخضروات لدعم المناعة.</p>
+        </div>
+
+        <div class="card">
+            <h4 style="margin-bottom: 6px;">2. متابعة العلامات التحذيرية</h4>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">راجع الطبيب فوراً عند ارتفاع الحرارة فوق 39°م، ضيق التنفس، ألم الصدر، أو استمرار الأعراض لأكثر من 3 أيام.</p>
+        </div>
+
+        <div class="card">
+            <h4 style="margin-bottom: 6px;">3. النوم والنشاط البدني</h4>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">المشي لمدة 30 دقيقة يومياً والنوم المنتظم 7-8 ساعات يرفعان كفاءة الجهاز المناعي ويقللان التوتر.</p>
+        </div>
+    </div>
+
+    <!-- 5. حسابي -->
+    <div id="screen-profile" class="screen">
+        <div class="app-header">
+            <div class="app-title">حسابي والإعدادات</div>
+        </div>
+
+        <div class="card" style="text-align: center;">
+            <div id="profile-initial" style="width: 72px; height: 72px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;">ز</div>
+            <h2 id="profile-name" style="font-size: 20px;">زائر النظام</h2>
+            <p id="profile-email" style="font-size: 14px; color: var(--text-muted); margin-top: 4px;">guest@sehaty.app</p>
+        </div>
+
+        <div class="card">
+            <button type="button" class="btn btn-secondary" style="margin-bottom: 10px;" onclick="toggleTheme()">تبديل الوضع الفاتح / الداكن</button>
+            <button type="button" class="btn btn-danger" onclick="logout()">تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <!-- شريط التنقل السفلي -->
+    <nav class="nav-bar">
+        <button type="button" class="nav-item active" onclick="switchScreen('screen-home')">
+            <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            الرئيسية
+        </button>
+        <button type="button" class="nav-item" onclick="switchScreen('screen-new')">
+            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            فحص
+        </button>
+        <button type="button" class="nav-item" onclick="switchScreen('screen-cases')">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2z"/></svg>
+            السجل
+        </button>
+        <button type="button" class="nav-item" onclick="switchScreen('screen-prevention')">
+            <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+            الوقاية
+        </button>
+        <button type="button" class="nav-item" onclick="switchScreen('screen-profile')">
+            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            حسابي
+        </button>
+    </nav>
+
+    <!-- شريط التنبيهات السفلي -->
+    <div id="feedback-sheet" class="feedback-sheet">
+        <div id="feedback-msg" style="font-weight: 700; margin-bottom: 10px;">تمت العملية بنجاح</div>
+        <button type="button" class="btn" style="padding: 10px;" onclick="hideFeedback()">المتابعة</button>
+    </div>
+
+</div>
+
+<script>
+    // دوال تخزين آمنة لا تتوقف داخل iframe أبداً
+    const memoryStore = {};
+    function safeSave(key, value) {
+        memoryStore[key] = value;
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+    function safeLoad(key, fallback) {
+        if (key in memoryStore) return memoryStore[key];
+        try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    const defaultCases = [
+        {
+            id: 1,
+            title: 'التهاب الحلق الحاد',
+            desc: 'ألم عند البلع مع ارتفاع طفيف في درجة الحرارة منذ يومين.',
+            diagnosis: 'احتمالية التهاب لوزتين فيروسي أو بكتيري خفيف.',
+            treatment: 'الغرغرة بماء دافئ وملح، سوائل دافئة، راحة، ومراجعة الطبيب إذا زادت الحرارة.',
+            severity: 'mid',
+            date: '2026-12-25',
+            fav: true,
+            mediaType: '',
+            mediaUrl: ''
+        },
+        {
+            id: 2,
+            title: 'إجهاد عضلي أسفل الظهر',
+            desc: 'شد عضلي بعد رفع جسم ثقيل بدون إحماء.',
+            diagnosis: 'إجهاد عضلي قطني بسيط غالباً.',
+            treatment: 'كمادات دافئة، راحة نسبية، وتجنب الانحناء المفاجئ.',
+            severity: 'low',
+            date: '2026-12-24',
+            fav: false,
+            mediaType: '',
+            mediaUrl: ''
+        }
+    ];
+
+    let casesData = safeLoad('sehaty_cases', defaultCases);
+    let currentUser = safeLoad('sehaty_user', null);
+    let currentFilter = 'all';
+    let currentMedia = { type: '', url: '' };
+    let fbTimer = null;
+
+    if (currentUser) {
+        document.getElementById('auth-screen').style.display = 'none';
+        updateUserUI();
+    }
+    renderCases();
+
+    function handleAuth(type) {
+        const emailInput = document.getElementById('auth-email').value.trim();
+        if (type === 'login') {
+            if (!emailInput) {
+                showFeedback('يرجى إدخال البريد الإلكتروني أو رقم الهاتف', 'error');
+                return;
+            }
+            currentUser = { name: emailInput.split('@')[0], email: emailInput };
+        } else {
+            currentUser = { name: 'زائر النظام', email: 'guest@sehaty.app' };
+        }
+
+        // إخفاء شاشة الدخول فوراً قبل الحفظ
+        document.getElementById('auth-screen').style.display = 'none';
+        updateUserUI();
+        safeSave('sehaty_user', currentUser);
+        showFeedback('مرحباً بك في تطبيق صحتي', 'success');
+    }
+
+    function logout() {
+        currentUser = null;
+        try { localStorage.removeItem('sehaty_user'); } catch (e) {}
+        document.getElementById('auth-screen').style.display = 'flex';
+        showFeedback('تم تسجيل الخروج بنجاح', 'success');
+    }
+
+    function updateUserUI() {
+        if (!currentUser) return;
+        document.getElementById('profile-name').textContent = currentUser.name;
+        document.getElementById('profile-email').textContent = currentUser.email;
+        document.getElementById('profile-initial').textContent = (currentUser.name || 'ز').charAt(0).toUpperCase();
+    }
+
+    function switchScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        const map = ['screen-home', 'screen-new', 'screen-cases', 'screen-prevention', 'screen-profile'];
+        const idx = map.indexOf(id);
+        document.querySelectorAll('.nav-item').forEach((n, i) => n.classList.toggle('active', i === idx));
+    }
+
+    function selectDay(el) {
+        document.querySelectorAll('.day-pill').forEach(d => d.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function toggleTheme() {
+        document.body.classList.toggle('light-mode');
+    }
+
+    function handleFilePreview(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        document.getElementById('upload-label').textContent = 'تم إرفاق: ' + file.name;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const url = e.target.result;
+            const box = document.getElementById('preview-box');
+            const img = document.getElementById('img-preview');
+            const vid = document.getElementById('vid-preview');
+            const aud = document.getElementById('aud-preview');
+            img.style.display = 'none';
+            vid.style.display = 'none';
+            aud.style.display = 'none';
+            box.style.display = 'block';
+
+            if (file.type.startsWith('image')) {
+                currentMedia = { type: 'image', url };
+                img.src = url;
+                img.style.display = 'block';
+            } else if (file.type.startsWith('video')) {
+                currentMedia = { type: 'video', url };
+                vid.src = url;
+                vid.style.display = 'block';
+            } else {
+                currentMedia = { type: 'audio', url };
+                aud.src = url;
+                aud.style.display = 'block';
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function saveNewCase(e) {
+        e.preventDefault();
+        const title = document.getElementById('case-title').value.trim();
+        const desc = document.getElementById('case-desc').value.trim();
+        const severity = document.getElementById('case-severity').value;
+
+        let diagnosis = 'تقييم مبدئي: أعراض عامة تتطلب المراقبة والمتابعة.';
+        let treatment = 'الراحة، شرب السوائل الكافية، ومراجعة الطبيب في حال استمرار الأعراض أو تفاقمها.';
+
+        const combined = title + ' ' + desc;
+        if (combined.includes('حرارة') || combined.includes('سخونة')) {
+            diagnosis = 'احتمالية عدوى فيروسية أو التهاب مصحوب بحرارة.';
+            treatment = 'كمادات فاترة، سوائل بكثرة، خافض حرارة مناسب، ومراجعة طبيب إذا تجاوزت 39°م.';
+        } else if (combined.includes('معدة') || combined.includes('بطن')) {
+            diagnosis = 'احتمالية عسر هضم أو اضطراب معدي معوي خفيف.';
+            treatment = 'وجبات خفيفة، تجنب الدهون والبهارات، وشرب سوائل دافئة كالبابونج.';
+        } else if (combined.includes('صداع') || combined.includes('رأس')) {
+            diagnosis = 'احتمالية صداع توتري أو إجهاد أو قلة سوائل ونوم.';
+            treatment = 'الراحة في غرفة هادئة ومظلمة، شرب ماء كافٍ، ومراقبة ضغط الدم إن تكرر.';
+        }
+
+        const item = {
+            id: Date.now(),
+            title,
+            desc,
+            diagnosis,
+            treatment,
+            severity,
+            date: new Date().toISOString().split('T')[0],
+            fav: false,
+            mediaType: currentMedia.type,
+            mediaUrl: currentMedia.url
+        };
+
+        casesData.unshift(item);
+        safeSave('sehaty_cases', casesData);
+
+        document.getElementById('case-form').reset();
+        document.getElementById('preview-box').style.display = 'none';
+        document.getElementById('upload-label').textContent = 'اضغط لرفع صورة أو فيديو أو تسجيل صوتي';
+        currentMedia = { type: '', url: '' };
+
+        renderCases();
+        switchScreen('screen-cases');
+        showFeedback('تم تحليل الحالة وحفظها بنجاح', 'success');
+    }
+
+    function setFilter(f, el) {
+        currentFilter = f;
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        renderCases();
+    }
+
+    function renderCases() {
+        const q = (document.getElementById('search-input').value || '').trim();
+        const listEl = document.getElementById('cases-list');
+        const homeEl = document.getElementById('home-recent');
+
+        document.getElementById('stat-total').textContent = casesData.length;
+        document.getElementById('stat-fav').textContent = casesData.filter(c => c.fav).length;
+
+        const filtered = casesData.filter(c => {
+            const matchText = !q || c.title.includes(q) || c.desc.includes(q) || c.diagnosis.includes(q);
+            const matchFilter =
+                currentFilter === 'all' ? true :
+                currentFilter === 'fav' ? c.fav :
+                c.severity === currentFilter;
+            return matchText && matchFilter;
+        });
+
+        const buildCard = c => {
+            const sevLabel = c.severity === 'high' ? 'شديدة' : c.severity === 'mid' ? 'متوسطة' : 'خفيفة';
+            const sevClass = c.severity === 'high' ? 'sev-high' : c.severity === 'mid' ? 'sev-mid' : 'sev-low';
+            let mediaHTML = '';
+            if (c.mediaUrl) {
+                if (c.mediaType === 'image') mediaHTML = `<img src="${c.mediaUrl}" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:8px;">`;
+                else if (c.mediaType === 'video') mediaHTML = `<video src="${c.mediaUrl}" controls style="width:100%;max-height:170px;border-radius:12px;margin-top:8px;"></video>`;
+                else mediaHTML = `<audio src="${c.mediaUrl}" controls style="width:100%;margin-top:8px;"></audio>`;
+            }
+            return `
+                <div class="card case-card">
+                    <div class="case-header">
+                        <div>
+                            <span class="severity-tag ${sevClass}">${sevLabel}</span>
+                            <h3 style="font-size:17px;">${c.title}</h3>
+                        </div>
+                        <button type="button" class="fav-btn ${c.fav ? 'active' : ''}" onclick="toggleFav(${c.id})">★</button>
+                    </div>
+                    <p style="font-size:14px;color:var(--text-muted);line-height:1.5;">${c.desc}</p>
+                    ${mediaHTML}
+                    <div class="result-box"><strong style="color:var(--primary);">التشخيص المبدئي:</strong> ${c.diagnosis}</div>
+                    <div class="result-box"><strong style="color:var(--accent-green);">الوقاية والعلاج:</strong> ${c.treatment}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--text-muted);">
+                        <span>${c.date}</span>
+                        <button type="button" class="btn btn-danger" style="width:auto;padding:6px 12px;font-size:12px;border-bottom-width:2px;" onclick="deleteCase(${c.id})">حذف</button>
+                    </div>
+                </div>
+            `;
+        };
+
+        listEl.innerHTML = filtered.length
+            ? filtered.map(buildCard).join('')
+            : '<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد حالات مطابقة</div>';
+
+        homeEl.innerHTML = casesData.slice(0, 2).map(buildCard).join('');
+    }
+
+    function toggleFav(id) {
+        casesData = casesData.map(c => c.id === id ? { ...c, fav: !c.fav } : c);
+        safeSave('sehaty_cases', casesData);
+        renderCases();
+    }
+
+    function deleteCase(id) {
+        casesData = casesData.filter(c => c.id !== id);
+        safeSave('sehaty_cases', casesData);
+        renderCases();
+        showFeedback('تم حذف الحالة من السجل', 'success');
+    }
+
+    function showFeedback(msg, type) {
+        const sheet = document.getElementById('feedback-sheet');
+        document.getElementById('feedback-msg').textContent = msg;
+        sheet.className = 'feedback-sheet show ' + (type || 'success');
+        clearTimeout(fbTimer);
+        fbTimer = setTimeout(hideFeedback, 3500);
+    }
+
+    function hideFeedback() {
+        document.getElementById('feedback-sheet').classList.remove('show');
+    }
+</script>
+<!--AF_AI_START--><button type="button" onclick="var b=document.getElementById('af-ai');b.style.display=b.style.display==='flex'?'none':'flex'" style="position:fixed;bottom:16px;left:16px;width:48px;height:48px;border-radius:50%;border:0;background:#38bdf8;color:#fff;font-weight:bold;z-index:9999;">AI</button><div id="af-ai" style="display:none;position:fixed;bottom:72px;left:16px;width:250px;height:260px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:14px;flex-direction:column;overflow:hidden;z-index:9999;font-family:sans-serif;direction:rtl;"><div style="background:#38bdf8;color:#082f49;padding:8px 10px;font-weight:bold;font-size:12px;">دردشة صحتي</div><div id="af-ai-log" style="flex:1;overflow:auto;padding:8px;font-size:12px;">مرحباً! كيف أساعدك؟</div><form onsubmit="event.preventDefault();var i=document.getElementById('af-ai-in');if(!i.value.trim())return;document.getElementById('af-ai-log').innerHTML+='<div>• '+i.value+'</div><div style=color:#38bdf8>تم استلام رسالتك</div>';i.value='';" style="display:flex;padding:6px;gap:4px;"><input id="af-ai-in" style="flex:1;padding:6px;border-radius:8px;border:0;background:#1e293b;color:#fff;"/><button type="submit" style="background:#38bdf8;color:#082f49;border:0;border-radius:8px;padding:0 10px;font-weight:bold;">إرسال</button></form></div><!--AF_AI_END--></body>
+</html>
