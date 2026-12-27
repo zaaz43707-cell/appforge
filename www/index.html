@@ -61,11 +61,10 @@
             overflow: hidden;
         }
 
-        /* الشاشات */
         .screen {
             flex: 1;
             overflow-y: auto;
-            padding: 16px 16px 96px 16px;
+            padding: 16px 16px 104px 16px;
             display: none;
             animation: fadeUp 0.25s ease forwards;
         }
@@ -77,7 +76,6 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* الهيدر */
         .app-header {
             display: flex;
             justify-content: space-between;
@@ -106,7 +104,16 @@
             font-weight: 700;
         }
 
-        /* شريط أيام الأسبوع */
+        .api-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: 6px;
+            background: var(--accent-red);
+        }
+        .api-dot.online { background: var(--accent-green); }
+
         .day-strip {
             display: flex;
             justify-content: space-between;
@@ -125,16 +132,10 @@
             color: var(--text-muted);
             cursor: pointer;
         }
-
         .day-pill strong { display: block; font-size: 15px; color: var(--text-main); margin-top: 2px; }
-        .day-pill.active {
-            background: var(--primary);
-            border-color: var(--primary);
-            color: #fff;
-        }
+        .day-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
         .day-pill.active strong { color: #fff; }
 
-        /* البطاقات */
         .card {
             background-color: var(--bg-card);
             border-radius: var(--radius);
@@ -150,7 +151,6 @@
             color: #fff;
         }
 
-        /* الأزرار الملموسة 3D */
         .btn {
             background-color: var(--primary);
             color: #fff;
@@ -168,37 +168,14 @@
             gap: 8px;
             transition: transform 0.1s ease, border-bottom-width 0.1s ease;
         }
+        .btn:active { transform: translateY(3px); border-bottom-width: 1px; }
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+        .btn-secondary { background-color: var(--bg-input); color: var(--text-main); border-bottom-color: #475569; }
+        .btn-success { background-color: var(--accent-green); border-bottom-color: #16a34a; }
+        .btn-danger { background-color: var(--accent-red); border-bottom-color: #b91c1c; }
 
-        .btn:active {
-            transform: translateY(3px);
-            border-bottom-width: 1px;
-        }
-
-        .btn-secondary {
-            background-color: var(--bg-input);
-            color: var(--text-main);
-            border-bottom: 4px solid #475569;
-        }
-
-        .btn-success {
-            background-color: var(--accent-green);
-            border-bottom: 4px solid #16a34a;
-        }
-
-        .btn-danger {
-            background-color: var(--accent-red);
-            border-bottom: 4px solid #b91c1c;
-        }
-
-        /* النماذج */
         .form-group { margin-bottom: 14px; }
-        label {
-            display: block;
-            margin-bottom: 6px;
-            font-weight: 600;
-            color: var(--text-muted);
-            font-size: 14px;
-        }
+        label { display: block; margin-bottom: 6px; font-weight: 600; color: var(--text-muted); font-size: 14px; }
 
         input, textarea, select {
             width: 100%;
@@ -210,12 +187,8 @@
             font-size: 15px;
             outline: none;
         }
+        input:focus, textarea:focus, select:focus { border-color: var(--primary); }
 
-        input:focus, textarea:focus, select:focus {
-            border-color: var(--primary);
-        }
-
-        /* رفع الملفات */
         .file-upload-box {
             border: 2px dashed var(--primary);
             padding: 18px;
@@ -225,13 +198,7 @@
             position: relative;
             cursor: pointer;
         }
-
-        .file-upload-box input {
-            position: absolute;
-            inset: 0;
-            opacity: 0;
-            cursor: pointer;
-        }
+        .file-upload-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
         .preview-container {
             margin-top: 12px;
@@ -240,49 +207,15 @@
             display: none;
             background: #000;
         }
+        .preview-container img, .preview-container video { width: 100%; max-height: 210px; object-fit: cover; display: block; }
+        .preview-container audio { width: 100%; display: block; background: var(--bg-card); }
 
-        .preview-container img,
-        .preview-container video {
-            width: 100%;
-            max-height: 210px;
-            object-fit: cover;
-            display: block;
-        }
-
-        .preview-container audio {
-            width: 100%;
-            display: block;
-            background: var(--bg-card);
-        }
-
-        /* البطاقات الإحصائية */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-
-        .stat-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 12px 8px;
-            text-align: center;
-        }
-
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+        .stat-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 8px; text-align: center; }
         .stat-box .num { font-size: 22px; font-weight: 800; color: var(--primary); }
         .stat-box .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
-        /* فلاتر */
-        .chips {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            padding-bottom: 8px;
-            margin-bottom: 12px;
-        }
-
+        .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
         .chip {
             background: var(--bg-card);
             border: 1px solid var(--border);
@@ -294,58 +227,19 @@
             cursor: pointer;
             font-weight: 600;
         }
+        .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
-        .chip.active {
-            background: var(--primary);
-            border-color: var(--primary);
-            color: #fff;
-        }
-
-        /* بطاقة الحالة */
-        .case-card {
-            border-right: 5px solid var(--primary);
-            position: relative;
-        }
-
-        .case-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 10px;
-            margin-bottom: 8px;
-        }
-
-        .severity-tag {
-            font-size: 11px;
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 10px;
-            display: inline-block;
-            margin-bottom: 6px;
-        }
+        .case-card { border-right: 5px solid var(--primary); position: relative; }
+        .case-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+        .severity-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; display: inline-block; margin-bottom: 6px; }
         .sev-low { background: rgba(34, 197, 94, 0.15); color: var(--accent-green); }
         .sev-mid { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
         .sev-high { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
-
-        .fav-btn {
-            background: none;
-            border: none;
-            font-size: 20px;
-            color: var(--text-muted);
-            cursor: pointer;
-        }
+        .fav-btn { background: none; border: none; font-size: 20px; color: var(--text-muted); cursor: pointer; }
         .fav-btn.active { color: #facc15; }
+        .result-box { background: var(--bg-input); padding: 10px 12px; border-radius: 12px; font-size: 14px; margin-top: 8px; line-height: 1.55; }
 
-        .result-box {
-            background: var(--bg-input);
-            padding: 10px 12px;
-            border-radius: 12px;
-            font-size: 14px;
-            margin-top: 8px;
-            line-height: 1.5;
-        }
-
-        /* شريط التنقل السفلي العائم */
+        /* شريط التنقل السفلي */
         .nav-bar {
             position: absolute;
             bottom: 12px;
@@ -361,7 +255,6 @@
             box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
             z-index: 100;
         }
-
         .nav-item {
             background: none;
             border: none;
@@ -375,11 +268,88 @@
             font-weight: 600;
             flex: 1;
         }
-
         .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
         .nav-item.active { color: var(--primary); }
 
-        /* شاشة الدخول */
+        /* زر الدردشة العائم ونافذتها */
+        .ai-fab {
+            position: absolute;
+            bottom: 88px;
+            left: 16px;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: #fff;
+            border: 2px solid #fff;
+            font-weight: 800;
+            font-size: 14px;
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.45);
+            cursor: pointer;
+            z-index: 150;
+        }
+
+        .chat-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            z-index: 1500;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .chat-modal.show { display: flex; }
+
+        .chat-box {
+            width: 100%;
+            height: 76%;
+            background: var(--bg-card);
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: var(--primary-dark);
+            color: #fff;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .msg {
+            max-width: 85%;
+            padding: 10px 13px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+        }
+        .msg-user { align-self: flex-start; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+        .msg-ai { align-self: flex-end; background: var(--bg-input); color: var(--text-main); border-bottom-left-radius: 4px; }
+
+        .chat-input-bar {
+            display: flex;
+            gap: 8px;
+            padding: 10px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-main);
+        }
+
         #auth-screen {
             position: absolute;
             inset: 0;
@@ -391,7 +361,6 @@
             padding: 24px;
         }
 
-        /* شريط التنبيهات السفلي */
         .feedback-sheet {
             position: absolute;
             bottom: -160px;
@@ -405,7 +374,6 @@
             transition: bottom 0.28s cubic-bezier(0.2, 0.9, 0.2, 1);
             z-index: 2000;
         }
-
         .feedback-sheet.show { bottom: 88px; }
         .feedback-sheet.success { border-right: 6px solid var(--accent-green); }
         .feedback-sheet.error { border-right: 6px solid var(--accent-red); }
@@ -422,7 +390,7 @@
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z"/></svg>
             </div>
             <h1 style="font-size: 32px; color: var(--primary); font-weight: 800;">صحتي</h1>
-            <p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">التشخيص الذكي والوقاية والمتابعة أوفلاين</p>
+            <p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">تشخيص ذكي بالصور والنصوص + متابعة طبية</p>
         </div>
 
         <div class="card">
@@ -447,10 +415,10 @@
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z"/></svg>
                 صحتي
             </div>
-            <div class="streak-badge">🔥 7 أيام التزام</div>
+            <div class="streak-badge"><span class="api-dot" id="api-status-dot"></span><span id="api-status-text">وضع محلي</span></div>
         </div>
 
-        <div class="day-strip" id="day-strip">
+        <div class="day-strip">
             <div class="day-pill" onclick="selectDay(this)">سبت<strong>20</strong></div>
             <div class="day-pill" onclick="selectDay(this)">أحد<strong>21</strong></div>
             <div class="day-pill" onclick="selectDay(this)">إثن<strong>22</strong></div>
@@ -461,24 +429,15 @@
         </div>
 
         <div class="card hero-card">
-            <h2 style="font-size: 20px; margin-bottom: 6px;">فحص ذكي فوري</h2>
-            <p style="font-size: 14px; opacity: 0.9; margin-bottom: 14px; line-height: 1.5;">ارفع صورة، فيديو، أو تسجيلاً صوتياً لحالتك مع وصف الأعراض لتحصل على تقييم مبدئي وخطة وقاية.</p>
+            <h2 style="font-size: 20px; margin-bottom: 6px;">فحص ذكي بالصور والأعراض</h2>
+            <p style="font-size: 14px; opacity: 0.92; margin-bottom: 14px; line-height: 1.5;">ارفع صورة الحالة واكتب الأعراض ليحللها الذكاء الاصطناعي ويعطيك تقييماً مبدئياً وخطة وقاية.</p>
             <button type="button" class="btn" style="background: #fff; color: #0284c7; border-bottom-color: #cbd5e1;" onclick="switchScreen('screen-new')">+ بدء فحص جديد الآن</button>
         </div>
 
         <div class="stats-grid">
-            <div class="stat-box">
-                <div class="num" id="stat-total">0</div>
-                <div class="lbl">إجمالي الحالات</div>
-            </div>
-            <div class="stat-box">
-                <div class="num" style="color: var(--accent-green);" id="stat-fav">0</div>
-                <div class="lbl">في المفضلة</div>
-            </div>
-            <div class="stat-box">
-                <div class="num" style="color: var(--accent-amber);">92%</div>
-                <div class="lbl">نسبة المتابعة</div>
-            </div>
+            <div class="stat-box"><div class="num" id="stat-total">0</div><div class="lbl">إجمالي الحالات</div></div>
+            <div class="stat-box"><div class="num" style="color: var(--accent-green);" id="stat-fav">0</div><div class="lbl">في المفضلة</div></div>
+            <div class="stat-box"><div class="num" style="color: var(--accent-amber);">AI</div><div class="lbl">تحليل ذكي</div></div>
         </div>
 
         <h3 style="font-size: 16px; margin-bottom: 10px;">أحدث الحالات المسجلة</h3>
@@ -495,7 +454,7 @@
             <form id="case-form" onsubmit="saveNewCase(event)">
                 <div class="form-group">
                     <label>عنوان الحالة أو العرض الرئيسي</label>
-                    <input type="text" id="case-title" required placeholder="مثال: صداع نصفي، طفح جلدي، ألم حلق...">
+                    <input type="text" id="case-title" required placeholder="مثال: حرقة عين، طفح جلدي، إسهال، صداع...">
                 </div>
 
                 <div class="form-group">
@@ -522,24 +481,22 @@
 
                 <div class="form-group">
                     <label>وصف الأعراض ومتى بدأت</label>
-                    <textarea id="case-desc" rows="4" required placeholder="اكتب كل التفاصيل المهمة: المدة، الأدوية الحالية، الأعراض المصاحبة..."></textarea>
+                    <textarea id="case-desc" rows="4" required placeholder="مثال: حكة في العين ودموع بدأت قبل أسبوع..."></textarea>
                 </div>
 
-                <button type="submit" class="btn btn-success">تحليل الحالة وحفظ التشخيص المبدئي</button>
+                <button type="submit" id="analyze-btn" class="btn btn-success">تحليل الحالة بالذكاء الاصطناعي وحفظها</button>
             </form>
         </div>
     </div>
 
-    <!-- 3. السجل والبحث -->
+    <!-- 3. السجل -->
     <div id="screen-cases" class="screen">
         <div class="app-header">
             <div class="app-title">سجل الحالات والتشخيص</div>
         </div>
-
         <div class="form-group">
             <input type="text" id="search-input" placeholder="ابحث عن عرض أو تشخيص..." oninput="renderCases()">
         </div>
-
         <div class="chips">
             <div class="chip active" onclick="setFilter('all', this)">الكل</div>
             <div class="chip" onclick="setFilter('fav', this)">المفضلة ⭐</div>
@@ -547,41 +504,32 @@
             <div class="chip" onclick="setFilter('mid', this)">متوسطة</div>
             <div class="chip" onclick="setFilter('low', this)">خفيفة</div>
         </div>
-
         <div id="cases-list"></div>
     </div>
 
-    <!-- 4. الوقاية والعلاج -->
+    <!-- 4. الوقاية -->
     <div id="screen-prevention" class="screen">
         <div class="app-header">
             <div class="app-title">الوقاية والسيطرة الصحية</div>
         </div>
-
         <div class="card">
-            <h3 style="color: var(--primary); margin-bottom: 6px;">🛡️ برنامج الوقاية اليومي</h3>
-            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.5;">معلومات إرشادية عامة للوقاية والسيطرة اليومية (لا تُغني عن استشارة الطبيب المختص في الحالات الطارئة).</p>
+            <h3 style="color: var(--primary); margin-bottom: 6px;">🛡️ تنبيه طبي مهم</h3>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">التشخيص داخل التطبيق هو تقييم مبدئي وإرشادي فقط، ولا يُغني عن فحص الطبيب المختص خاصةً في حالات العين، ألم الصدر، ضيق التنفس، أو الحرارة المرتفعة.</p>
         </div>
-
         <div class="card">
             <h4 style="margin-bottom: 6px;">1. الترطيب والتغذية المتوازنة</h4>
-            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">شرب 8 أكواب ماء يومياً مع تقليل السكريات المضافة، والتركيز على البروتين والخضروات لدعم المناعة.</p>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">شرب 8 أكواب ماء يومياً مع تعويض السوائل والأملاح في حالات الإسهال أو الحرارة.</p>
         </div>
-
         <div class="card">
-            <h4 style="margin-bottom: 6px;">2. متابعة العلامات التحذيرية</h4>
-            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">راجع الطبيب فوراً عند ارتفاع الحرارة فوق 39°م، ضيق التنفس، ألم الصدر، أو استمرار الأعراض لأكثر من 3 أيام.</p>
-        </div>
-
-        <div class="card">
-            <h4 style="margin-bottom: 6px;">3. النوم والنشاط البدني</h4>
-            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">المشي لمدة 30 دقيقة يومياً والنوم المنتظم 7-8 ساعات يرفعان كفاءة الجهاز المناعي ويقللان التوتر.</p>
+            <h4 style="margin-bottom: 6px;">2. العناية بالعينين</h4>
+            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">تجنب فرك العين عند الاحمرار أو الحكة، اغسل يديك قبل لمسها، واستخدم كمادات نظيفة مع مراجعة طبيب عيون إذا استمرت الأعراض.</p>
         </div>
     </div>
 
-    <!-- 5. حسابي -->
+    <!-- 5. حسابي وإعدادات الذكاء -->
     <div id="screen-profile" class="screen">
         <div class="app-header">
-            <div class="app-title">حسابي والإعدادات</div>
+            <div class="app-title">حسابي وإعدادات الذكاء</div>
         </div>
 
         <div class="card" style="text-align: center;">
@@ -591,32 +539,56 @@
         </div>
 
         <div class="card">
+            <h3 style="font-size: 16px; margin-bottom: 8px; color: var(--primary);">⚙️ ربط Gemini API الحقيقي</h3>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5;">أدخل مفتاح Gemini API لتفعيل تحليل الصور الحقيقي والدردشة الطبية الذكية. يُحفظ المفتاح محلياً على جهازك فقط.</p>
+            <div class="form-group">
+                <input type="password" id="api-key-input" placeholder="AIzaSy...">
+            </div>
+            <button type="button" class="btn btn-success" onclick="saveApiKey()">حفظ المفتاح وتفعيل الذكاء</button>
+        </div>
+
+        <div class="card">
             <button type="button" class="btn btn-secondary" style="margin-bottom: 10px;" onclick="toggleTheme()">تبديل الوضع الفاتح / الداكن</button>
             <button type="button" class="btn btn-danger" onclick="logout()">تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <!-- زر الدردشة العائم -->
+    <button type="button" class="ai-fab" onclick="openChat()">AI</button>
+
+    <!-- نافذة الدردشة الطبية الحقيقية -->
+    <div id="chat-modal" class="chat-modal" onclick="if(event.target===this) closeChat()">
+        <div class="chat-box">
+            <div class="chat-header">
+                <span>🩺 مساعد صحتي الذكي</span>
+                <button type="button" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;" onclick="closeChat()">✕</button>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <div class="msg msg-ai">أهلاً بك! اسألني عن أي عرض صحي أو استشارة مبدئية وسأجيبك مباشرةً.</div>
+            </div>
+            <div class="chat-input-bar">
+                <input type="text" id="chat-input" placeholder="اكتب سؤالك الطبي هنا..." onkeydown="if(event.key==='Enter') sendChat()">
+                <button type="button" id="chat-send-btn" class="btn" style="width:auto;padding:0 18px;" onclick="sendChat()">إرسال</button>
+            </div>
         </div>
     </div>
 
     <!-- شريط التنقل السفلي -->
     <nav class="nav-bar">
         <button type="button" class="nav-item active" onclick="switchScreen('screen-home')">
-            <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-            الرئيسية
+            <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>الرئيسية
         </button>
         <button type="button" class="nav-item" onclick="switchScreen('screen-new')">
-            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-            فحص
+            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>فحص
         </button>
         <button type="button" class="nav-item" onclick="switchScreen('screen-cases')">
-            <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2z"/></svg>
-            السجل
+            <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2z"/></svg>السجل
         </button>
         <button type="button" class="nav-item" onclick="switchScreen('screen-prevention')">
-            <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-            الوقاية
+            <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>الوقاية
         </button>
         <button type="button" class="nav-item" onclick="switchScreen('screen-profile')">
-            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-            حسابي
+            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>حسابي
         </button>
     </nav>
 
@@ -629,7 +601,6 @@
 </div>
 
 <script>
-    // دوال تخزين آمنة لا تتوقف داخل iframe أبداً
     const memoryStore = {};
     function safeSave(key, value) {
         memoryStore[key] = value;
@@ -640,9 +611,7 @@
         try {
             const raw = localStorage.getItem(key);
             return raw ? JSON.parse(raw) : fallback;
-        } catch (e) {
-            return fallback;
-        }
+        } catch (e) { return fallback; }
     }
 
     const defaultCases = [
@@ -657,32 +626,42 @@
             fav: true,
             mediaType: '',
             mediaUrl: ''
-        },
-        {
-            id: 2,
-            title: 'إجهاد عضلي أسفل الظهر',
-            desc: 'شد عضلي بعد رفع جسم ثقيل بدون إحماء.',
-            diagnosis: 'إجهاد عضلي قطني بسيط غالباً.',
-            treatment: 'كمادات دافئة، راحة نسبية، وتجنب الانحناء المفاجئ.',
-            severity: 'low',
-            date: '2026-12-24',
-            fav: false,
-            mediaType: '',
-            mediaUrl: ''
         }
     ];
 
     let casesData = safeLoad('sehaty_cases', defaultCases);
     let currentUser = safeLoad('sehaty_user', null);
+    let geminiKey = safeLoad('sehaty_api_key', '');
     let currentFilter = 'all';
-    let currentMedia = { type: '', url: '' };
+    let currentMedia = { type: '', mime: '', base64: '', url: '' };
     let fbTimer = null;
 
     if (currentUser) {
         document.getElementById('auth-screen').style.display = 'none';
         updateUserUI();
     }
+    if (geminiKey) document.getElementById('api-key-input').value = geminiKey;
+    updateApiStatus();
     renderCases();
+
+    function updateApiStatus() {
+        const dot = document.getElementById('api-status-dot');
+        const txt = document.getElementById('api-status-text');
+        if (geminiKey) {
+            dot.classList.add('online');
+            txt.textContent = 'AI متصل';
+        } else {
+            dot.classList.remove('online');
+            txt.textContent = 'وضع محلي';
+        }
+    }
+
+    function saveApiKey() {
+        geminiKey = (document.getElementById('api-key-input').value || '').trim();
+        safeSave('sehaty_api_key', geminiKey);
+        updateApiStatus();
+        showFeedback(geminiKey ? 'تم حفظ المفتاح وتفعيل الذكاء الحقيقي' : 'تم مسح المفتاح (وضع محلي)', 'success');
+    }
 
     function handleAuth(type) {
         const emailInput = document.getElementById('auth-email').value.trim();
@@ -695,8 +674,6 @@
         } else {
             currentUser = { name: 'زائر النظام', email: 'guest@sehaty.app' };
         }
-
-        // إخفاء شاشة الدخول فوراً قبل الحفظ
         document.getElementById('auth-screen').style.display = 'none';
         updateUserUI();
         safeSave('sehaty_user', currentUser);
@@ -730,9 +707,7 @@
         el.classList.add('active');
     }
 
-    function toggleTheme() {
-        document.body.classList.toggle('light-mode');
-    }
+    function toggleTheme() { document.body.classList.toggle('light-mode'); }
 
     function handleFilePreview(input) {
         if (!input.files || !input.files[0]) return;
@@ -742,59 +717,123 @@
         const reader = new FileReader();
         reader.onload = function (e) {
             const url = e.target.result;
+            const base64 = url.split(',')[1] || '';
             const box = document.getElementById('preview-box');
             const img = document.getElementById('img-preview');
             const vid = document.getElementById('vid-preview');
             const aud = document.getElementById('aud-preview');
-            img.style.display = 'none';
-            vid.style.display = 'none';
-            aud.style.display = 'none';
+            img.style.display = 'none'; vid.style.display = 'none'; aud.style.display = 'none';
             box.style.display = 'block';
 
             if (file.type.startsWith('image')) {
-                currentMedia = { type: 'image', url };
-                img.src = url;
-                img.style.display = 'block';
+                currentMedia = { type: 'image', mime: file.type, base64, url };
+                img.src = url; img.style.display = 'block';
             } else if (file.type.startsWith('video')) {
-                currentMedia = { type: 'video', url };
-                vid.src = url;
-                vid.style.display = 'block';
+                currentMedia = { type: 'video', mime: file.type, base64, url };
+                vid.src = url; vid.style.display = 'block';
             } else {
-                currentMedia = { type: 'audio', url };
-                aud.src = url;
-                aud.style.display = 'block';
+                currentMedia = { type: 'audio', mime: file.type, base64, url };
+                aud.src = url; aud.style.display = 'block';
             }
         };
         reader.readAsDataURL(file);
     }
 
-    function saveNewCase(e) {
+    async function callGemini(parts) {
+        if (!geminiKey) throw new Error('NO_KEY');
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(geminiKey);
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ role: 'user', parts: parts }],
+                generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error((data.error && data.error.message) || 'API_ERROR');
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('EMPTY_RESPONSE');
+        return text.trim();
+    }
+
+    function offlineFallback(title, desc) {
+        const text = (title + ' ' + desc).toLowerCase();
+        if (text.includes('عين') || text.includes('دموع') || text.includes('احمرار') || text.includes('حرقة')) {
+            return {
+                diagnosis: 'احتمالية التهاب ملتحمة (تحسسي أو فيروسي/بكتيري) أو جفاف وتهيّج في العين.',
+                treatment: 'تجنب فرك العين، استخدم كمادات باردة أو دافئة نظيفة، وقطرات مرطبة إن وجدت. لأن الأعراض مستمرة، يُنصح بمراجعة طبيب عيون للفحص الدقيق.'
+            };
+        }
+        if (text.includes('اسهال') || text.includes('إسهال') || text.includes('بطن') || text.includes('معدة')) {
+            return {
+                diagnosis: 'احتمالية نزلة معوية أو تلبك معوي بسيط.',
+                treatment: 'أكثر من شرب الماء ومحلول الإمهاء لتعويض السوائل، تناول طعاماً خفيفاً (أرز مسلوق، موز، بطاطا)، وراجع الطبيب إذا صاحبه حرارة عالية أو جفاف.'
+            };
+        }
+        if (text.includes('حرارة') || text.includes('سخونة') || text.includes('حمى')) {
+            return {
+                diagnosis: 'احتمالية عدوى فيروسية أو التهاب مصحوب بحرارة.',
+                treatment: 'كمادات فاترة، سوائل بكثرة، خافض حرارة مناسب، ومراجعة الطبيب إذا تجاوزت الحرارة 39°م.'
+            };
+        }
+        if (text.includes('صداع') || text.includes('رأس')) {
+            return {
+                diagnosis: 'احتمالية صداع توتري أو إجهاد أو قلة نوم وسوائل.',
+                treatment: 'الراحة في مكان هادئ، شرب ماء كافٍ، وتجنب الشاشات لفترة.'
+            };
+        }
+        return {
+            diagnosis: 'تقييم محلي عام (أضف مفتاح Gemini API في تبويب حسابي للحصول على تشخيص دقيق وتحليل للصور).',
+            treatment: 'الراحة، شرب السوائل، ومراجعة الطبيب في حال استمرار الأعراض أو تفاقمها.'
+        };
+    }
+
+    async function saveNewCase(e) {
         e.preventDefault();
         const title = document.getElementById('case-title').value.trim();
         const desc = document.getElementById('case-desc').value.trim();
         const severity = document.getElementById('case-severity').value;
+        const btn = document.getElementById('analyze-btn');
 
-        let diagnosis = 'تقييم مبدئي: أعراض عامة تتطلب المراقبة والمتابعة.';
-        let treatment = 'الراحة، شرب السوائل الكافية، ومراجعة الطبيب في حال استمرار الأعراض أو تفاقمها.';
+        btn.disabled = true;
+        btn.textContent = 'جاري التحليل...';
 
-        const combined = title + ' ' + desc;
-        if (combined.includes('حرارة') || combined.includes('سخونة')) {
-            diagnosis = 'احتمالية عدوى فيروسية أو التهاب مصحوب بحرارة.';
-            treatment = 'كمادات فاترة، سوائل بكثرة، خافض حرارة مناسب، ومراجعة طبيب إذا تجاوزت 39°م.';
-        } else if (combined.includes('معدة') || combined.includes('بطن')) {
-            diagnosis = 'احتمالية عسر هضم أو اضطراب معدي معوي خفيف.';
-            treatment = 'وجبات خفيفة، تجنب الدهون والبهارات، وشرب سوائل دافئة كالبابونج.';
-        } else if (combined.includes('صداع') || combined.includes('رأس')) {
-            diagnosis = 'احتمالية صداع توتري أو إجهاد أو قلة سوائل ونوم.';
-            treatment = 'الراحة في غرفة هادئة ومظلمة، شرب ماء كافٍ، ومراقبة ضغط الدم إن تكرر.';
+        let result = { diagnosis: '', treatment: '' };
+
+        if (geminiKey) {
+            try {
+                const promptText =
+                    'أنت مساعد طبي إرشادي باللغة العربية. حلّل الأعراض التالية (والصورة إن أُرفقت) بدقة ووضوح، وارجع النتيجة بتنسيق JSON فقط بدون أي نص خارجي:\n' +
+                    '{"diagnosis":"التشخيص المبدئي المحتمل بإيجاز","treatment":"خطة الوقاية والعلاج المنزلي الآمن ومتى يجب مراجعة الطبيب"}\n' +
+                    'الحالة: ' + title + '\nالأعراض: ' + desc;
+
+                const parts = [{ text: promptText }];
+                if (currentMedia.type === 'image' && currentMedia.base64) {
+                    parts.push({ inlineData: { mimeType: currentMedia.mime || 'image/jpeg', data: currentMedia.base64 } });
+                }
+
+                const reply = await callGemini(parts);
+                const clean = reply.replace(/```json/gi, '').replace(/```/g, '').trim();
+                const parsed = JSON.parse(clean);
+                result.diagnosis = parsed.diagnosis || reply;
+                result.treatment = parsed.treatment || 'يُنصح بمراجعة طبيب مختص للتأكد.';
+            } catch (err) {
+                const fb = offlineFallback(title, desc);
+                result.diagnosis = fb.diagnosis;
+                result.treatment = fb.treatment;
+                showFeedback('تعذر الاتصال بـ API، تم استخدام التحليل المحلي', 'error');
+            }
+        } else {
+            result = offlineFallback(title, desc);
         }
 
         const item = {
             id: Date.now(),
             title,
             desc,
-            diagnosis,
-            treatment,
+            diagnosis: result.diagnosis,
+            treatment: result.treatment,
             severity,
             date: new Date().toISOString().split('T')[0],
             fav: false,
@@ -808,11 +847,53 @@
         document.getElementById('case-form').reset();
         document.getElementById('preview-box').style.display = 'none';
         document.getElementById('upload-label').textContent = 'اضغط لرفع صورة أو فيديو أو تسجيل صوتي';
-        currentMedia = { type: '', url: '' };
+        currentMedia = { type: '', mime: '', base64: '', url: '' };
+        btn.disabled = false;
+        btn.textContent = 'تحليل الحالة بالذكاء الاصطناعي وحفظها';
 
         renderCases();
         switchScreen('screen-cases');
-        showFeedback('تم تحليل الحالة وحفظها بنجاح', 'success');
+        showFeedback(geminiKey ? 'تم التحليل الذكي وحفظ الحالة بنجاح' : 'تم حفظ الحالة (تقييم محلي)', 'success');
+    }
+
+    function openChat() { document.getElementById('chat-modal').classList.add('show'); }
+    function closeChat() { document.getElementById('chat-modal').classList.remove('show'); }
+
+    function appendChatMsg(text, isUser) {
+        const box = document.getElementById('chat-messages');
+        const div = document.createElement('div');
+        div.className = 'msg ' + (isUser ? 'msg-user' : 'msg-ai');
+        div.textContent = text;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChat() {
+        const input = document.getElementById('chat-input');
+        const q = (input.value || '').trim();
+        if (!q) return;
+        input.value = '';
+        appendChatMsg(q, true);
+
+        const btn = document.getElementById('chat-send-btn');
+        btn.disabled = true;
+
+        if (!geminiKey) {
+            const fb = offlineFallback(q, q);
+            appendChatMsg('⚠️ أضف مفتاح Gemini API في تبويب "حسابي" للردود الذكية الحقيقية.\n\nتقييم محلي: ' + fb.diagnosis + '\n' + fb.treatment, false);
+            btn.disabled = false;
+            return;
+        }
+
+        try {
+            const reply = await callGemini([{
+                text: 'أنت مساعد طبي إرشادي ودود باللغة العربية. أجب بإيجاز ووضوح على سؤال المستخدم مع ذكر متى يجب مراجعة الطبيب:\n' + q
+            }]);
+            appendChatMsg(reply, false);
+        } catch (err) {
+            appendChatMsg('تعذر الاتصال بالمساعد الذكي حالياً: ' + err.message, false);
+        }
+        btn.disabled = false;
     }
 
     function setFilter(f, el) {
@@ -832,10 +913,7 @@
 
         const filtered = casesData.filter(c => {
             const matchText = !q || c.title.includes(q) || c.desc.includes(q) || c.diagnosis.includes(q);
-            const matchFilter =
-                currentFilter === 'all' ? true :
-                currentFilter === 'fav' ? c.fav :
-                c.severity === currentFilter;
+            const matchFilter = currentFilter === 'all' ? true : currentFilter === 'fav' ? c.fav : c.severity === currentFilter;
             return matchText && matchFilter;
         });
 
@@ -897,9 +975,7 @@
         fbTimer = setTimeout(hideFeedback, 3500);
     }
 
-    function hideFeedback() {
-        document.getElementById('feedback-sheet').classList.remove('show');
-    }
+    function hideFeedback() { document.getElementById('feedback-sheet').classList.remove('show'); }
 </script>
-<!--AF_AI_START--><button type="button" onclick="var b=document.getElementById('af-ai');b.style.display=b.style.display==='flex'?'none':'flex'" style="position:fixed;bottom:16px;left:16px;width:48px;height:48px;border-radius:50%;border:0;background:#38bdf8;color:#fff;font-weight:bold;z-index:9999;">AI</button><div id="af-ai" style="display:none;position:fixed;bottom:72px;left:16px;width:250px;height:260px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:14px;flex-direction:column;overflow:hidden;z-index:9999;font-family:sans-serif;direction:rtl;"><div style="background:#38bdf8;color:#082f49;padding:8px 10px;font-weight:bold;font-size:12px;">دردشة صحتي</div><div id="af-ai-log" style="flex:1;overflow:auto;padding:8px;font-size:12px;">مرحباً! كيف أساعدك؟</div><form onsubmit="event.preventDefault();var i=document.getElementById('af-ai-in');if(!i.value.trim())return;document.getElementById('af-ai-log').innerHTML+='<div>• '+i.value+'</div><div style=color:#38bdf8>تم استلام رسالتك</div>';i.value='';" style="display:flex;padding:6px;gap:4px;"><input id="af-ai-in" style="flex:1;padding:6px;border-radius:8px;border:0;background:#1e293b;color:#fff;"/><button type="submit" style="background:#38bdf8;color:#082f49;border:0;border-radius:8px;padding:0 10px;font-weight:bold;">إرسال</button></form></div><!--AF_AI_END--></body>
+</body>
 </html>
