@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AppForge V20 | مصنع التطبيقات الذكي</title>
+  <title>AppForge V20 Pro | مصنع التطبيقات الذكي الشامل</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -20,57 +20,66 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; height: 100%; overflow: hidden; }
-    .app-shell { display: flex; flex-direction: column; height: 100vh; max-width: 900px; margin: 0 auto; }
+    .app-shell { display: flex; flex-direction: column; height: 100vh; max-width: 920px; margin: 0 auto; }
 
     /* الهيدر */
-    .hdr { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: rgba(17,24,39,0.95); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #38bdf8, #8b5cf6); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; color: #fff; box-shadow: 0 4px 14px rgba(56,189,248,0.28); }
-    .brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px; }
-    .ver-pill { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); font-weight: 700; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: rgba(17,24,39,0.95); border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #38bdf8, #8b5cf6); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; color: #fff; box-shadow: 0 4px 14px rgba(56,189,248,0.28); flex-shrink: 0; }
+    .brand h1 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .ver-pill { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); font-weight: 800; }
     .brand small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
-    .proj-pill { background: var(--panel2); border: 1px solid var(--border); padding: 6px 12px; border-radius: 99px; font-size: 12px; color: var(--emerald); display: flex; align-items: center; gap: 6px; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .proj-pill { background: var(--panel2); border: 1px solid var(--border); padding: 6px 12px; border-radius: 99px; font-size: 12px; color: var(--emerald); display: flex; align-items: center; gap: 6px; max-width: 155px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); flex-shrink: 0; }
 
     /* المحتوى */
-    .main { flex: 1; overflow-y: auto; padding: 14px 14px 86px; }
+    .main { flex: 1; overflow-y: auto; padding: 14px 14px 90px; }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
     .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .card h2 { margin: 0; font-size: 16px; }
-    .card h3 { margin: 0 0 8px; font-size: 14px; }
+    .card h2 { margin: 0; font-size: 15px; }
+    .card h3 { margin: 0 0 8px; font-size: 13px; color: #e2e8f0; }
     .muted { color: var(--muted); font-size: 12px; line-height: 1.5; }
     .badge { font-size: 11px; padding: 3px 9px; border-radius: 99px; background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.3); font-weight: 600; }
     .badge-violet { background: rgba(139,92,246,0.14); color: #c4b5fd; border-color: rgba(139,92,246,0.35); }
     .badge-emerald { background: rgba(16,185,129,0.14); color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+    .badge-warn { background: rgba(245,158,11,0.14); color: #fcd34d; border-color: rgba(245,158,11,0.35); }
     .hidden { display: none !important; }
 
     /* الأزرار والمدخلات */
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .btn { border: none; border-radius: 11px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity 0.15s, transform 0.1s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .btn { border: none; border-radius: 11px; padding: 9px 13px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity 0.15s, transform 0.1s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
     .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 9px; }
     .btn-primary { background: var(--accent); color: #0b1120; }
     .btn-emerald { background: var(--emerald); color: #052e16; }
     .btn-violet { background: var(--violet); color: #fff; }
+    .btn-warn { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
     .btn-danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
     .btn-outline { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
-    .input, .select, .textarea { width: 100%; background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 11px; padding: 10px 12px; font-family: inherit; font-size: 13px; outline: none; }
+    .input, .select, .textarea { width: 100%; background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 11px; padding: 9px 12px; font-family: inherit; font-size: 13px; outline: none; }
     .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
     .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: 1fr 1fr; } }
 
-    /* المشاريع */
-    .proj-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--panel2); border: 1px solid var(--border); padding: 12px; border-radius: 12px; margin-bottom: 8px; }
-    .proj-item.active { border-color: var(--accent); }
+    /* القوالب والمشاريع */
+    .tpl-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; text-align: right; color: var(--text); font-family: inherit; }
+    .tpl-card:active { border-color: var(--accent); }
+    .tpl-card .t-ico { font-size: 20px; margin-bottom: 4px; }
+    .tpl-card .t-name { font-size: 12px; font-weight: 700; }
+    .tpl-card .t-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .proj-item { display: flex; flex-direction: column; gap: 8px; background: var(--panel2); border: 1px solid var(--border); padding: 12px; border-radius: 12px; margin-bottom: 8px; }
+    .proj-item.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px rgba(56,189,248,0.2); }
+    .proj-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
     /* المهندس الذكي */
-    .chat-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; max-height: 270px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-    .msg { padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; max-width: 88%; }
+    .chat-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .msg { padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; max-width: 90%; }
     .msg-ai { background: #1e293b; color: var(--text); align-self: flex-start; border-bottom-right-radius: 4px; }
     .msg-user { background: var(--accent); color: #0b1120; font-weight: 600; align-self: flex-end; border-bottom-left-radius: 4px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -78,20 +87,25 @@
     .chip:active { background: rgba(56,189,248,0.2); border-color: var(--accent); }
 
     /* الاستوديو والمعاينة */
-    #code-editor { width: 100%; height: 340px; background: #060a14; color: #e2e8f0; border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.55; direction: ltr; text-align: left; resize: vertical; }
-    .phone-frame { background: #060a14; border: 3px solid #334155; border-radius: 26px; overflow: hidden; height: 500px; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.45); }
+    #code-editor { width: 100%; height: 350px; background: #060a14; color: #e2e8f0; border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.55; direction: ltr; text-align: left; resize: vertical; }
+    .phone-frame { background: #060a14; border: 3px solid #334155; border-radius: 26px; overflow: hidden; height: 500px; display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.45); transition: all 0.2s; }
+    .phone-frame.wide { border-radius: 12px; border-width: 1px; height: 560px; }
     .phone-bar { height: 26px; background: #0f172a; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 10px; color: var(--muted); }
     #preview-frame { flex: 1; width: 100%; border: none; background: #0f172a; }
     #preview-console { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; padding: 8px 10px; border-radius: 10px; font-size: 11px; margin-top: 8px; display: none; direction: ltr; text-align: left; }
+    .health-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 11px; margin-top: 8px; line-height: 1.6; }
+
+    /* تاريخ النسخ */
+    .hist-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--panel2); border: 1px solid var(--border); padding: 8px 10px; border-radius: 10px; margin-top: 6px; font-size: 11px; }
 
     /* شريط التنقل السفلي */
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 900px; margin: 0 auto; background: rgba(17,24,39,0.97); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px 10px; z-index: 50; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 920px; margin: 0 auto; background: rgba(17,24,39,0.97); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px 10px; z-index: 50; }
     .nav-btn { background: none; border: none; color: var(--muted); font-family: inherit; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border-radius: 10px; cursor: pointer; }
     .nav-btn .ico { font-size: 18px; line-height: 1; }
     .nav-btn.active { color: var(--accent); background: rgba(56,189,248,0.08); font-weight: 700; }
 
-    /* التنبيه السفلي (Toast) - لا يغطي شريط التنقل ويُغلق بالضغط أو تلقائياً */
-    #toast { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 10px 16px; border-radius: 99px; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 100; max-width: 90%; text-align: center; cursor: pointer; }
+    /* التنبيه السفلي */
+    #toast { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 10px 16px; border-radius: 99px; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 100; max-width: 90%; text-align: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
     .log-box { background: #060a14; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-family: ui-monospace, monospace; font-size: 11px; color: #cbd5e1; white-space: pre-wrap; direction: ltr; text-align: left; max-height: 150px; overflow-y: auto; }
   </style>
@@ -102,11 +116,11 @@
       <div class="brand">
         <div class="logo">AF</div>
         <div>
-          <h1>AppForge <span class="ver-pill">V20</span></h1>
+          <h1>AppForge <span class="ver-pill">V20 PRO</span></h1>
           <small>مصنع التطبيقات الذكي الشامل</small>
         </div>
       </div>
-      <div class="proj-pill"><span class="dot"></span><span id="hdr-proj-name">مشروع تجريبي</span></div>
+      <div class="proj-pill" onclick="switchTab('projects')" title="تبديل المشروع"><span class="dot"></span><span id="hdr-proj-name">مشروع تجريبي</span></div>
     </header>
 
     <main class="main">
@@ -114,21 +128,39 @@
       <section id="pane-projects" class="tab-pane active">
         <div class="card">
           <div class="card-head">
-            <h2>مشاريعي</h2>
-            <span class="badge badge-emerald">V20 • أوفلاين + سحابي + OTA</span>
+            <h2>إدارة المشاريع</h2>
+            <span class="badge badge-emerald">أوفلاين + سحابي + OTA</span>
           </div>
-          <p class="muted" style="margin:0 0 12px;">أنشئ مشروعاً جديداً، استورد ملف HTML، أو افتح المهندس الذكي لبناء أي فكرة تطبيق (طبي، صناعي، دراسي، إنتاجي، إبداعي).</p>
-          <div class="btn-row">
+          <div class="btn-row" style="margin-bottom:10px;">
             <button class="btn btn-primary" onclick="createNewProject()">+ مشروع جديد</button>
             <label class="btn btn-outline" style="cursor:pointer;">
               ↑ استيراد HTML
               <input type="file" accept=".html,.htm" style="display:none" onchange="importHtmlFile(event)" />
             </label>
             <button class="btn btn-violet" onclick="switchTab('arch')">✦ المهندس الذكي</button>
+            <button class="btn btn-outline btn-sm" onclick="exportBackupJson()">↓ نسخ احتياطي</button>
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+              ↑ استعادة نسخة
+              <input type="file" accept=".json" style="display:none" onchange="importBackupJson(event)" />
+            </label>
+          </div>
+          <input id="proj-search" class="input" type="text" placeholder="ابحث في مشاريعك بالاسم..." oninput="renderProjects()" />
+        </div>
+
+        <div class="card">
+          <h3>قوالب احترافية جاهزة (بضغطة واحدة)</h3>
+          <div class="grid-4">
+            <button class="tpl-card" onclick="applyStarterTemplate('measure')"><div class="t-ico">📐</div><div class="t-name">قياسات ذكية</div><div class="t-desc">كاميرا + #ID + بحث</div></button>
+            <button class="tpl-card" onclick="applyStarterTemplate('doctor')"><div class="t-ico">🩺</div><div class="t-name">طبيب ذكي</div><div class="t-desc">أعراض + تقارير</div></button>
+            <button class="tpl-card" onclick="applyStarterTemplate('finance')"><div class="t-ico">💰</div><div class="t-name">مالية ومصاريف</div><div class="t-desc">دخل + مصروف + صافي</div></button>
+            <button class="tpl-card" onclick="applyStarterTemplate('notes')"><div class="t-ico">🗂️</div><div class="t-name">ملاحظات ومهام</div><div class="t-desc">وسوم + بحث فوري</div></button>
           </div>
         </div>
+
         <div class="card">
-          <h3>المشاريع المحفوظة</h3>
+          <div class="card-head">
+            <h3>المشاريع المحفوظة (<span id="proj-count">0</span>)</h3>
+          </div>
           <div id="projects-list"></div>
         </div>
       </section>
@@ -156,9 +188,12 @@
 
           <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:4px;">
             <div class="field">
-              <label>حماية المفتاح عند النشر (V20 Proxy URL — اختياري)</label>
-              <input id="arch-proxy" class="input" type="text" placeholder="https://my-worker.workers.dev" onchange="saveArchCfg()" />
-              <div class="muted" style="margin-top:4px;">عند وضع رابط الوسيط الآمن هنا، لن يُكتب مفتاح Gemini داخل كود التطبيق الناتج.</div>
+              <label>رابط الوسيط الآمن (Cloudflare Worker / Proxy URL)</label>
+              <div style="display:flex; gap:6px;">
+                <input id="arch-proxy" class="input" type="text" placeholder="https://my-worker.workers.dev" onchange="saveArchCfg()" />
+                <button id="test-conn-btn" type="button" class="btn btn-outline btn-sm" onclick="testAiConnection()">اختبار</button>
+              </div>
+              <div id="test-conn-status" class="muted" style="margin-top:4px;">يُنظَّف الرابط تلقائياً من أي أقواس أو رموز زائدة.</div>
             </div>
           </div>
 
@@ -199,7 +234,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="skipArchQ()">تخطي</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="resetArch()">بدء من جديد</button>
           </div>
-          <button id="arch-gen-btn" type="button" class="btn btn-emerald" style="width:100%;" onclick="generateFromArch()">✦ توليد التطبيق الآن ونقله للاستوديو</button>
+          <button id="arch-gen-btn" type="button" class="btn btn-emerald" style="width:100%;" onclick="generateFromArch()">✦ توليد التطبيق الآن (بقواعد V20) ونقله للاستوديو</button>
           <div id="arch-status" class="muted" style="margin-top:8px;"></div>
         </div>
       </section>
@@ -210,9 +245,13 @@
           <div class="card-head">
             <div class="btn-row">
               <button id="st-btn-code" class="btn btn-outline btn-sm" onclick="setStudioView('code')">الكود</button>
-              <button id="st-btn-prev" class="btn btn-primary btn-sm" onclick="setStudioView('preview')">المعاينة الحية</button>
+              <button id="st-btn-prev" class="btn btn-primary btn-sm" onclick="setStudioView('preview')">المعاينة</button>
+              <button id="st-btn-wide" class="btn btn-outline btn-sm" onclick="togglePreviewWidth()">توسيع</button>
+              <button class="btn btn-outline btn-sm" onclick="applyPreview()">↻</button>
+              <button class="btn btn-outline btn-sm" onclick="openPreviewNewTab()">↗</button>
             </div>
             <div class="btn-row">
+              <button class="btn btn-warn btn-sm" onclick="runHealthCheck()">فحص الكود</button>
               <button class="btn btn-outline btn-sm" onclick="copyCode()">نسخ</button>
               <button class="btn btn-danger btn-sm" onclick="clearCode()">مسح</button>
             </div>
@@ -227,22 +266,23 @@
           </div>
 
           <div id="studio-preview-wrap">
-            <div class="phone-frame">
+            <div id="phone-frame" class="phone-frame">
               <div class="phone-bar">
                 <span>100%</span>
-                <span>Live Preview</span>
+                <span>Live Preview • V20</span>
                 <span>12:00</span>
               </div>
               <iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-same-origin"></iframe>
             </div>
             <div id="preview-console"></div>
           </div>
+          <div id="health-box" class="health-box hidden"></div>
 
           <!-- التعديل الذكي + المصحّح التلقائي + تاريخ النسخ -->
           <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
             <div class="card-head" style="margin-bottom:6px;">
               <span class="badge badge-violet">تعديل ذكي بالذكاء الاصطناعي (V20)</span>
-              <button class="btn btn-outline btn-sm" onclick="restorePrevVersion()">↺ استرجاع النسخة السابقة (<span id="hist-count">0</span>)</button>
+              <button class="btn btn-outline btn-sm" onclick="toggleHistoryList()">↺ سجل النسخ (<span id="hist-count">0</span>)</button>
             </div>
             <div style="display:flex; gap:8px;">
               <input id="edit-ai-prompt" class="input" type="text" placeholder="مثال: غيّر اللون إلى أخضر وأضف زر تصدير..." />
@@ -252,6 +292,7 @@
               <button id="autofix-btn" class="btn btn-danger btn-sm hidden" onclick="autoFixError()">⚡ أصلح الخطأ تلقائياً بالذكاء الاصطناعي</button>
               <span id="edit-ai-status" class="muted"></span>
             </div>
+            <div id="history-list" class="hidden" style="margin-top:8px;"></div>
           </div>
         </div>
       </section>
@@ -323,7 +364,7 @@
   </div>
   <div id="toast" onclick="this.classList.remove('show')"></div>
   <script>
-    // ====== 1. التخزين الآمن والحالة العامة (V20) ======
+    // ====== 1. التخزين الآمن والحالة العامة (V20 Pro) ======
     var memoryStore = {};
     function safeSet(k, v) {
       try { localStorage.setItem(k, v); } catch (e) { memoryStore[k] = v; }
@@ -333,7 +374,7 @@
     }
     function byId(id) { return document.getElementById(id); }
 
-    // تنظيف الروابط من أي تنسيق Markdown لصقه المستخدم بالخطأ
+    // تنظيف الروابط من أي تنسيق Markdown زائد
     function cleanUrl(u) {
       var s = String(u || '').trim();
       var m = s.match(/https?:\/\/[^\s\)\]]+/i);
@@ -397,6 +438,10 @@
       toastTimer = setTimeout(function() { el.classList.remove('show'); }, 2200);
     }
 
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     // ====== 2. التنقل بين التبويبات ======
     function switchTab(name) {
       var panes = document.querySelectorAll('.tab-pane');
@@ -415,51 +460,59 @@
       if (name === 'projects') renderProjects();
     }
 
-    // ====== 3. إدارة المشاريع ======
+    // ====== 3. إدارة المشاريع المتقدمة (Projects Pro + قوالب جاهزة) ======
     function renderProjects() {
       var list = byId('projects-list');
       var pActive = getActiveProject();
-      if (byId('hdr-proj-name') && pActive) {
-        byId('hdr-proj-name').textContent = pActive.name;
-      }
+      if (byId('hdr-proj-name') && pActive) byId('hdr-proj-name').textContent = pActive.name;
+      if (byId('proj-count')) byId('proj-count').textContent = state.projects.length;
       if (!list) return;
-      if (!state.projects.length) {
-        list.innerHTML = '<div class="muted">لا توجد مشاريع بعد.</div>';
+
+      var q = (byId('proj-search') ? byId('proj-search').value : '').trim().toLowerCase();
+      var filtered = state.projects.filter(function(p) {
+        return !q || String(p.name || '').toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = '<div class="muted">لا توجد مشاريع مطابقة.</div>';
         return;
       }
-      list.innerHTML = state.projects.map(function(p) {
+
+      list.innerHTML = filtered.map(function(p) {
         var isAct = p.id === state.activeId;
         var dt = new Date(p.updated || Date.now()).toLocaleDateString('ar-EG');
+        var histLen = Array.isArray(p.history) ? p.history.length : 0;
         return '<div class="proj-item ' + (isAct ? 'active' : '') + '">' +
-          '<div style="min-width:0;">' +
-            '<div style="font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(p.name) + '</div>' +
-            '<div class="muted">' + (p.html ? 'جاهز للمعاينة' : 'فارغ') + ' • ' + dt + '</div>' +
+          '<div class="proj-top">' +
+            '<div style="min-width:0;">' +
+              '<div style="font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(p.name) + '</div>' +
+              '<div class="muted">' + (p.html ? 'جاهز للمعاينة' : 'فارغ') + ' • ' + dt + ' • نسخ: ' + histLen + '</div>' +
+            '</div>' +
+            '<span class="badge ' + (isAct ? 'badge-emerald' : '') + '">' + (isAct ? 'نشط' : 'محفوظ') + '</span>' +
           '</div>' +
           '<div class="btn-row">' +
             '<button class="btn btn-primary btn-sm" onclick="openProject(\'' + p.id + '\')">فتح</button>' +
+            '<button class="btn btn-outline btn-sm" onclick="renameProject(\'' + p.id + '\')">تسمية</button>' +
+            '<button class="btn btn-outline btn-sm" onclick="duplicateProject(\'' + p.id + '\')">نسخ</button>' +
             '<button class="btn btn-danger btn-sm" onclick="deleteProject(\'' + p.id + '\')">حذف</button>' +
           '</div>' +
         '</div>';
       }).join('');
     }
 
-    function escapeHtml(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function createNewProject() {
-      var id = 'p_' + Date.now();
+    function createNewProject(customName, customHtml) {
+      var id = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 100);
       state.projects.unshift({
         id: id,
-        name: 'تطبيق ' + (state.projects.length + 1),
-        html: '',
+        name: customName || ('تطبيق ' + (state.projects.length + 1)),
+        html: customHtml || '',
         history: [],
         updated: Date.now()
       });
       state.activeId = id;
       saveState();
       renderProjects();
-      showToast('تم إنشاء مشروع جديد');
+      showToast('تم إنشاء المشروع');
     }
 
     function openProject(id) {
@@ -467,6 +520,36 @@
       saveState();
       renderProjects();
       switchTab('studio');
+    }
+
+    function renameProject(id) {
+      var p = state.projects.find(function(x) { return x.id === id; });
+      if (!p) return;
+      var n = prompt('اكتب الاسم الجديد للمشروع:', p.name);
+      if (n && n.trim()) {
+        p.name = n.trim();
+        p.updated = Date.now();
+        saveState();
+        renderProjects();
+        showToast('تم تحديث الاسم');
+      }
+    }
+
+    function duplicateProject(id) {
+      var p = state.projects.find(function(x) { return x.id === id; });
+      if (!p) return;
+      var newId = 'p_' + Date.now();
+      state.projects.unshift({
+        id: newId,
+        name: p.name + ' (نسخة)',
+        html: p.html || '',
+        history: [],
+        updated: Date.now()
+      });
+      state.activeId = newId;
+      saveState();
+      renderProjects();
+      showToast('تم استنساخ المشروع');
     }
 
     function deleteProject(id) {
@@ -486,17 +569,7 @@
       if (!f) return;
       var reader = new FileReader();
       reader.onload = function(e) {
-        var id = 'p_' + Date.now();
-        state.projects.unshift({
-          id: id,
-          name: f.name.replace(/\.(html|htm)$/i, ''),
-          html: String(e.target.result || ''),
-          history: [],
-          updated: Date.now()
-        });
-        state.activeId = id;
-        saveState();
-        renderProjects();
+        createNewProject(f.name.replace(/\.(html|htm)$/i, ''), String(e.target.result || ''));
         switchTab('studio');
         showToast('تم استيراد الملف بنجاح');
       };
@@ -504,7 +577,58 @@
       ev.target.value = '';
     }
 
-    // ====== 4. الاستوديو والمعاينة الحية + تاريخ النسخ ======
+    function exportBackupJson() {
+      var payload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        version: 'V20',
+        projects: state.projects,
+        exp: state.exp
+      }, null, 2);
+      downloadFile('appforge_backup_' + new Date().toISOString().slice(0, 10) + '.json', payload, 'application/json');
+      showToast('تم تنزيل النسخة الاحتياطية');
+    }
+
+    function importBackupJson(ev) {
+      var f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          var data = JSON.parse(String(e.target.result || '{}'));
+          if (Array.isArray(data.projects) && data.projects.length) {
+            state.projects = data.projects;
+            state.activeId = state.projects[0].id;
+            saveState();
+            renderProjects();
+            showToast('تمت استعادة ' + state.projects.length + ' مشروع');
+          } else {
+            showToast('ملف النسخة الاحتياطية غير صالح.');
+          }
+        } catch (err) {
+          showToast('خطأ في قراءة الملف.');
+        }
+      };
+      reader.readAsText(f);
+      ev.target.value = '';
+    }
+
+    function applyStarterTemplate(type) {
+      var meta = {
+        measure: { name: 'قياسات ذكية', idea: 'تحليل صور وفيديو وتقدير أبعاد فوري بالأرقام بدون سرد طويل مع كاميرا وملاحظات', style: 'داكن عصري أزرق', features: 'كاميرا ورفع ملفات + سجل برقم فريد #0001 + صورة مصغرة + بحث ذكي' },
+        doctor: { name: 'طبيب ذكي', idea: 'تحليل أعراض وتقارير طبية وإعطاء ملخص مباشر بدون مقدمات مع حفظ السجل', style: 'فاتح طبي أنيق', features: 'رفع تقارير + سجل برقم فريد #0001 + بحث فوري' },
+        finance: { name: 'مالية ومصاريف', idea: 'تسجيل دخل ومصروف يومي وحساب الصافي تلقائياً مع بحث وتصفية', style: 'داكن عصري أزرق', features: 'إحصائيات + سجل برقم فريد #0001 + بحث' },
+        notes: { name: 'ملاحظات ومهام', idea: 'تدوين ملاحظات ومهام مع وسوم مميزة وبحث فوري وسجل مرتب', style: 'بنفسجي إبداعي', features: 'وسوم + سجل برقم فريد #0001 + نسخ ومشاركة' }
+      }[type];
+      if (!meta) return;
+      createNewProject(meta.name, buildOfflineFallback(meta));
+      archAnswers = Object.assign({}, meta);
+      archStep = archQuestions.length;
+      switchTab('studio');
+      setStudioView('preview');
+      showToast('تم إنشاء قالب ' + meta.name);
+    }
+
+    // ====== 4. الاستوديو الاحترافي (Studio Pro + Health Check + History) ======
     var lastPreviewErr = '';
 
     function setStudioView(mode) {
@@ -516,6 +640,41 @@
       if (!isCode) applyPreview();
     }
 
+    function togglePreviewWidth() {
+      var pf = byId('phone-frame');
+      var btn = byId('st-btn-wide');
+      if (!pf) return;
+      var wide = pf.classList.toggle('wide');
+      if (btn) btn.textContent = wide ? 'حجم هاتف' : 'توسيع';
+    }
+
+    function openPreviewNewTab() {
+      var p = getActiveProject();
+      if (!p || !p.html) { showToast('لا يوجد كود للمعاينة.'); return; }
+      var blob = new Blob([p.html], { type: 'text/html;charset=utf-8' });
+      window.open(URL.createObjectURL(blob), '_blank');
+    }
+
+    function runHealthCheck() {
+      var p = getActiveProject();
+      var box = byId('health-box');
+      if (!p || !p.html || !box) { showToast('لا يوجد كود لفحصه.'); return; }
+      var h = p.html;
+      var issues = [];
+      var oks = [];
+      if (h.toLowerCase().indexOf('</html>') === -1) issues.push('⚠️ وسم </html> الختامي غير موجود (قد يكون الكود مقطوعاً).');
+      else oks.push('✅ هيكل HTML مكتمل ومغلق.');
+      if (/\balert\s*\(|\bconfirm\s*\(/.test(h)) issues.push('⚠️ يوجد استخدام لـ alert/confirm (يفضل شريط Toast).');
+      if (/\]\(https?:\/\//i.test(h)) issues.push('⚠️ يوجد رابط بصيغة Markdown معطوبة داخل الكود.');
+      if (/finally\s*\{/.test(h)) oks.push('✅ يوجد استخدام finally لضمان إيقاف التحميل.');
+      else if (/fetch\s*\(/.test(h)) issues.push('⚠️ توجد دالة fetch بدون كتلة finally (قد يعلق زر التحميل).');
+      if (/safeSave|localStorage/.test(h)) oks.push('✅ التخزين المحلي مفعّل.');
+
+      box.innerHTML = (issues.length ? issues.join('<br>') + '<br>' : '') + oks.join('<br>');
+      box.classList.remove('hidden');
+      showToast(issues.length ? ('تم اكتشاف ' + issues.length + ' ملاحظة') : 'الكود سليم وجاهز');
+    }
+
     function syncEditorFromProject() {
       var p = getActiveProject();
       var ed = byId('code-editor');
@@ -524,6 +683,7 @@
       updateCodeStats();
       var hc = byId('hist-count');
       if (hc) hc.textContent = Array.isArray(p.history) ? p.history.length : 0;
+      renderHistoryList();
     }
 
     function updateCodeStats() {
@@ -556,7 +716,7 @@
     function clearCode() {
       var p = getActiveProject();
       if (!p) return;
-      pushHistory(p);
+      pushHistory(p, 'قبل المسح');
       p.html = '';
       p.updated = Date.now();
       saveState();
@@ -565,27 +725,56 @@
       showToast('تم مسح الكود (يمكنك الاسترجاع)');
     }
 
-    function pushHistory(p) {
-      if (!p) return;
+    function pushHistory(p, label) {
+      if (!p || !p.html) return;
       if (!Array.isArray(p.history)) p.history = [];
-      if (p.html && p.history[0] !== p.html) {
-        p.history.unshift(p.html);
-        if (p.history.length > 5) p.history.pop();
+      var topCode = p.history[0] && (typeof p.history[0] === 'string' ? p.history[0] : p.history[0].html);
+      if (topCode !== p.html) {
+        p.history.unshift({
+          html: p.html,
+          label: label || 'نسخة محفوظة',
+          at: new Date().toLocaleTimeString('ar-EG')
+        });
+        if (p.history.length > 10) p.history.pop();
       }
     }
 
-    function restorePrevVersion() {
+    function toggleHistoryList() {
+      var el = byId('history-list');
+      if (!el) return;
+      renderHistoryList();
+      el.classList.toggle('hidden');
+    }
+
+    function renderHistoryList() {
       var p = getActiveProject();
+      var el = byId('history-list');
+      if (!el) return;
       if (!p || !Array.isArray(p.history) || !p.history.length) {
-        showToast('لا توجد نسخة سابقة محفوظة.');
+        el.innerHTML = '<div class="muted">لا توجد نسخ سابقة محفوظة بعد.</div>';
         return;
       }
-      p.html = p.history.shift();
+      el.innerHTML = p.history.map(function(item, idx) {
+        var lbl = typeof item === 'string' ? ('نسخة #' + (idx + 1)) : (item.label + ' • ' + item.at);
+        return '<div class="hist-item">' +
+          '<span>' + escapeHtml(lbl) + '</span>' +
+          '<button class="btn btn-outline btn-sm" onclick="restoreVersionAt(' + idx + ')">استرجاع</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function restoreVersionAt(idx) {
+      var p = getActiveProject();
+      if (!p || !Array.isArray(p.history) || !p.history[idx]) return;
+      var entry = p.history[idx];
+      var code = typeof entry === 'string' ? entry : entry.html;
+      pushHistory(p, 'قبل الاسترجاع');
+      p.html = code;
       p.updated = Date.now();
       saveState();
       syncEditorFromProject();
       applyPreview();
-      showToast('تم استرجاع النسخة السابقة');
+      showToast('تم استرجاع النسخة بنجاح');
     }
 
     function applyPreview() {
@@ -597,7 +786,7 @@
       if (fixBtn) fixBtn.classList.add('hidden');
       lastPreviewErr = '';
       if (!frame) return;
-      var code = (p && p.html) ? p.html : '<html lang="ar" dir="rtl"><body style="background:#0f172a;color:#94a3b8;font-family:system-ui;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;padding:20px;"><div><h3 style="color:#f8fafc;margin:0 0 8px;">لا يوجد تطبيق بعد</h3><p style="margin:0;font-size:13px;">اذهب إلى تبويب «المهندس» لبناء تطبيقك الأول.</p></div></body></html>';
+      var code = (p && p.html) ? p.html : '<html lang="ar" dir="rtl"><body style="background:#0f172a;color:#94a3b8;font-family:system-ui;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;padding:20px;"><div><h3 style="color:#f8fafc;margin:0 0 8px;">لا يوجد تطبيق بعد</h3><p style="margin:0;font-size:13px;">اذهب إلى تبويب «المهندس» أو اختر قالباً جاهزاً من «مشاريعي».</p></div></body></html>';
       var errCatcher = '<script>window.onerror=function(m,s,l){parent.postMessage({type:"af_err",msg:m+" (سطر "+l+")"},"*");};<\/script>';
       if (code.toLowerCase().indexOf('<head') !== -1) {
         code = code.replace(/<head[^>]*>/i, function(m) { return m + errCatcher; });
@@ -652,6 +841,36 @@
       saveState();
     }
 
+    async function testAiConnection() {
+      saveArchCfg();
+      var st = byId('test-conn-status');
+      var btn = byId('test-conn-btn');
+      var apiKey = state.arch.key || '';
+      var proxy = cleanUrl(state.arch.proxy || '');
+      if (!apiKey && !proxy) {
+        if (st) st.textContent = '⚠️ أدخل Proxy URL أو Gemini API Key أولاً.';
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (st) st.textContent = 'جاري اختبار الاتصال...';
+      try {
+        var url = proxy ? proxy : ('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey));
+        var res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'قل OK فقط' }] }], generationConfig: { maxOutputTokens: 10 } })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (st) st.textContent = '✅ الاتصال شغّال وجاهز للتوليد!';
+        showToast('الاتصال ناجح');
+      } catch (e) {
+        if (st) st.textContent = '❌ فشل الاتصال: ' + e.message;
+        showToast('فشل الاختبار');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     function onCloudModeChange() {
       var m = byId('cloud-mode').value;
       var wrap = byId('cloud-fields');
@@ -699,7 +918,7 @@
       archAnswers = {};
       byId('arch-chat').innerHTML = '';
       byId('arch-status').textContent = '';
-      addArchMsg('أهلاً بك في V20! سأسألك 4 أسئلة سريعة لبناء تطبيقك.', false);
+      addArchMsg('أهلاً بك في V20 Pro! سأسألك 4 أسئلة سريعة لبناء تطبيقك.', false);
       addArchMsg(archQuestions[0].q, false);
       renderArchChips();
     }
@@ -711,11 +930,8 @@
       if (archStep < archQuestions.length) {
         archAnswers[archQuestions[archStep].key] = txt;
         archStep++;
-        if (archStep < archQuestions.length) {
-          addArchMsg(archQuestions[archStep].q, false);
-        } else {
-          addArchMsg('ممتاز! اضغط الآن على الزر الأخضر "توليد التطبيق الآن ونقله للاستوديو".', false);
-        }
+        if (archStep < archQuestions.length) addArchMsg(archQuestions[archStep].q, false);
+        else addArchMsg('ممتاز! اضغط الآن على الزر الأخضر لتوليد التطبيق بقواعد V20.', false);
       } else {
         archAnswers.extra = (archAnswers.extra ? archAnswers.extra + ' | ' : '') + txt;
         addArchMsg('تمت إضافة ملاحظتك. يمكنك التوليد الآن.', false);
@@ -741,14 +957,14 @@
     }
 
     function buildOfflineFallback(ans) {
-      var title = escapeHtml(ans.name || 'تطبيقي');
+      var title = escapeHtml(ans.name || 'تطبيقي الذكي');
       var desc = escapeHtml(ans.idea || 'تطبيق عربي سريع يعمل أوفلاين.');
       return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-        '<style>body{background:#0f172a;color:#f8fafc;font-family:system-ui;margin:0;padding:18px}.card{background:#1e293b;padding:14px;border-radius:14px;margin-bottom:12px}input,button{width:100%;padding:10px;border-radius:10px;border:none;font-family:inherit;margin-top:8px}input{background:#0f172a;color:#fff}button{background:#38bdf8;color:#0b1120;font-weight:700}</style></head>' +
-        '<body><div class="card"><h2 style="margin:0 0 6px">' + title + '</h2><p style="color:#94a3b8;margin:0">' + desc + '</p></div>' +
-        '<div class="card"><input id="inp" placeholder="أضف عنصراً جديداً..."><button onclick="addItem()">+ إضافة الآن</button></div>' +
+        '<style>body{background:#0f172a;color:#f8fafc;font-family:system-ui;margin:0;padding:16px 16px 76px}.card{background:#1e293b;padding:14px;border-radius:14px;margin-bottom:12px}input,button{width:100%;padding:10px;border-radius:10px;border:none;font-family:inherit;margin-top:8px;box-sizing:border-box}input{background:#0f172a;color:#fff}button{background:#38bdf8;color:#0b1120;font-weight:700;cursor:pointer}.item{background:#0f172a;padding:10px;border-radius:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:13px}</style></head>' +
+        '<body><div class="card"><h2 style="margin:0 0 6px">' + title + '</h2><p style="color:#94a3b8;margin:0;font-size:12px">' + desc + '</p></div>' +
+        '<div class="card"><input id="search" placeholder="ابحث بـ #ID أو العنوان أو الملاحظة..." oninput="render()"><input id="inp" placeholder="العنوان / النتيجة..."><input id="note" placeholder="ملاحظة مميزة (اختياري)..."><button onclick="addItem()">+ حفظ في السجل</button></div>' +
         '<div id="list" class="card">لا توجد عناصر بعد</div>' +
-        '<script>var items=[];try{items=JSON.parse(localStorage.getItem("af_items"))||[];}catch(e){}function save(){try{localStorage.setItem("af_items",JSON.stringify(items));}catch(e){}}function render(){var el=document.getElementById("list");el.innerHTML=items.length?items.map(function(x,i){return "<div style=\'padding:8px 0;border-bottom:1px solid #334155\'>#"+String(i+1).padStart(4,"0")+" • "+x+"</div>";}).join(""):"لا توجد عناصر بعد";}function addItem(){var v=document.getElementById("inp").value.trim();if(!v)return;items.unshift(v);document.getElementById("inp").value="";save();render();}render();<\/script></body></html>';
+        '<script>var items=[];try{items=JSON.parse(localStorage.getItem("af_items_v20"))||[];}catch(e){}function save(){try{localStorage.setItem("af_items_v20",JSON.stringify(items));}catch(e){}}function render(){var q=(document.getElementById("search").value||"").toLowerCase();var el=document.getElementById("list");var f=items.filter(function(x){return !q||(x.id+x.t+x.n).toLowerCase().indexOf(q)!==-1;});el.innerHTML=f.length?f.map(function(x){return "<div class=\'item\'><div><b>"+x.id+"</b> • "+x.t+(x.n?"<div style=\'color:#94a3b8;font-size:11px\'>"+x.n+"</div>":"")+"</div><button style=\'width:auto;margin:0;padding:4px 8px;background:#ef4444;color:#fff\' onclick=\'del(\""+x.id+"\")\'>حذف</button></div>";}).join(""):"لا توجد نتائج";}function addItem(){var v=document.getElementById("inp").value.trim();if(!v)return;var n=document.getElementById("note").value.trim();var id="#"+String(items.length+1).padStart(4,"0");items.unshift({id:id,t:v,n:n});document.getElementById("inp").value="";document.getElementById("note").value="";save();render();}function del(id){items=items.filter(function(x){return x.id!==id;});save();render();}render();<\/script></body></html>';
     }
 
     async function callGemini(promptText, statusId, btnId) {
@@ -757,7 +973,7 @@
       var statusEl = byId(statusId);
       var btn = byId(btnId);
       if (!apiKey && !proxy) {
-        showToast('أدخل مفتاح Gemini API Key أو Proxy URL في تبويب المهندس أولاً.');
+        showToast('أدخل مفتاح Gemini API Key أو Proxy URL أولاً.');
         return null;
       }
       if (btn) btn.disabled = true;
@@ -776,9 +992,7 @@
         if (!res.ok) throw new Error((data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status));
         var text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '';
         text = text.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
-        if (!text || text.toLowerCase().indexOf('<html') === -1) {
-          throw new Error('لم يرجع Gemini كود HTML صالحاً.');
-        }
+        if (!text || text.toLowerCase().indexOf('<html') === -1) throw new Error('لم يرجع Gemini كود HTML صالحاً.');
         var finish = data.candidates && data.candidates[0] && data.candidates[0].finishReason;
         if (finish === 'MAX_TOKENS' || text.toLowerCase().indexOf('</html>') === -1) {
           throw new Error('انقطع الكود قبل نهايته. أعد المحاولة أو قلّل التفاصيل.');
@@ -807,12 +1021,12 @@
       var cloudKey = state.arch.cloudKey;
 
       if (provider !== 'gemini' || (!apiKey && !proxy)) {
-        pushHistory(p);
+        pushHistory(p, 'قبل التوليد المحلي');
         p.html = buildOfflineFallback(archAnswers);
         p.updated = Date.now();
         saveState();
         renderProjects();
-        byId('arch-status').textContent = 'تم توليد القالب المحلي (أدخل Gemini API Key أو Proxy URL للتوليد الكامل).';
+        byId('arch-status').textContent = 'تم توليد القالب المحلي (أدخل مفتاحاً أو Proxy URL للتوليد بالذكاء الاصطناعي).';
         switchTab('studio');
         setStudioView('preview');
         return;
@@ -820,15 +1034,13 @@
 
       var cloudInstruction = '';
       if (cloudMode === 'supabase' && cloudUrl && cloudKey) {
-        cloudInstruction = '\n\n## الربط السحابي (Supabase):\nادمج مكتبة Supabase JS عبر CDN ([https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)) باستخدام URL: "' + cloudUrl + '" و ANON KEY: "' + cloudKey + '". اربط تسجيل الدخول وإنشاء الحساب بـ signUp و signInWithPassword مع إبقاء زر الدخول كزائر للتجربة.\n';
+        cloudInstruction = '\n\n## الربط السحابي (Supabase):\nادمج Supabase JS عبر CDN ([https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)) باستخدام URL: "' + cloudUrl + '" و ANON KEY: "' + cloudKey + '". اربط تسجيل الدخول وإنشاء الحساب بـ signUp و signInWithPassword مع إبقاء زر الدخول كزائر.\n';
       } else if (cloudMode === 'firebase' && cloudUrl && cloudKey) {
-        cloudInstruction = '\n\n## الربط السحابي (Firebase):\nادمج Firebase Auth و Firestore باستخدام authDomain/projectId: "' + cloudUrl + '" و apiKey: "' + cloudKey + '" لتكون الحسابات والبيانات مشتركة وحقيقية.\n';
+        cloudInstruction = '\n\n## الربط السحابي (Firebase):\nادمج Firebase Auth و Firestore باستخدام authDomain/projectId: "' + cloudUrl + '" و apiKey: "' + cloudKey + '".\n';
       }
 
-      // إصلاح رابط Endpoint وإزالة صيغة Markdown
       var targetEndpoint = proxy ? proxy : ('[https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=)' + apiKey);
 
-      // قواعد V20 الإلزامية لحل جميع المشاكل السابقة
       var v20Rules =
         '\n\n## قواعد V20 الصارمة (إلزامية في كل تطبيق):\n' +
         '1. الإخراج المباشر بدون سرد: في أي طلب يرسله التطبيق إلى Gemini، أضف في بداية البرومبت هذا التوجيه حرفياً: "أعطِ النتيجة النهائية المباشرة فقط بشكل نقاط مختصرة أو بطاقات قصيرة جداً (سطر واحد لكل بند). ممنوع أي مقدمة مثل (بصفتي...) أو شرح أسباب أو خاتمة أو علامات Markdown مثل ** أو ### أو ---."\n' +
@@ -836,41 +1048,20 @@
         '3. تمييز السجلات والفهرسة للبحث: كل نتيجة تُحفظ في السجل يجب أن تتضمن تلقائياً: (أ) رقم معرّف فريد متسلسل (مثل #0001، #0002) لا يتكرر أبداً، (ب) صورة مصغّرة (thumbnail) للملف المرفوع داخل بطاقة السجل، (ج) عنواناً دقيقاً للعنصر وليس عنواناً عاماً مثل "عملية جديدة"، (د) حفظ نص الملاحظات الإضافية للمستخدم كوسم مميز. ويجب أن يبحث شريط البحث في: المعرّف، العنوان، الملاحظات، التاريخ، والأرقام معاً.\n' +
         '4. استقرار الواجهة والتحميل: أي شريط تنبيه (Toast) يجب أن يختفي تلقائياً بعد ثانيتين أو فوراً عند الضغط عليه أو على زر "متابعة"، وألا يغطي شريط التنقل السفلي أبداً. وأي زر تحليل يستدعي fetch يجب أن يوقف مؤشر التحميل دائماً داخل finally ويعرض رسالة خطأ واضحة عند الفشل.\n';
 
-      var smartAiInstruction =
-        '\n\n## محرك الذكاء الاصطناعي الشامل (Universal Gemini AI):\n' +
-        '- ممنوع تماماً وضع نتائج وهمية أو أرقام عشوائية (Mock Data) في الشاشة الأساسية لأي تطبيق.\n' +
-        '- ادمج اتصالاً حقيقياً عبر fetch إلى: ' + targetEndpoint + '.\n' +
-        '- كيّف عمل الذكاء الاصطناعي ليناسب مجال التطبيق (طبي، صناعي، دراسي/جامعي، إنتاجي، إبداعي، رياضي/حماسي، أو أي فكرة مبتكرة).\n' +
-        '- إذا كان التطبيق يتعامل مع صور أو كاميرا أو ملفات، حوّل الملف المرفوع إلى base64 (inlineData) وأرسله للتحليل الفعلي مع تخصيص البرومبت حسب نوع التطبيق.' +
-        v20Rules;
-
       var prompt =
-        'أنت مدير تصميم منتجات أول ومهندس برمجيات تطبيقات أندرويد ويب. ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين.\n\n' +
-        'قواعد الحماية والإلزام:\n' +
-        '- اكتب في بداية script دالتين آمنتين safeSave(k,v) و safeLoad(k,fallback) تستخدمان try/catch حول localStorage مع ذاكرة بديلة.\n' +
-        '- يمنع استخدام alert() أو confirm() نهائياً؛ استخدم شريط تنبيه سفلي يختفي تلقائياً بعد ثانيتين أو بالضغط عليه ولا يغطي شريط التنقل.\n' +
-        '- يجب أن تكون كل دالة مرتبطة بأزرار الواجهة معرفة وكاملة، ويغلق الكود تماما بوسم الإغلاق الصحيح.\n\n' +
-        'نظام الحساب والإعدادات:\n' +
-        '- شاشة تسجيل دخول وإنشاء حساب أنيقة مع زر الدخول كزائر تحفظ عبر safeSave.\n' +
-        '- ممنوع تماماً وضع أي خانة لإدخال API Key أو مفتاح مطور داخل واجهة المستخدم أو شاشة الإعدادات.\n\n' +
-        'الشاشات المتكاملة (5 شاشات):\n' +
-        '1. الرئيسية: هيدر بمؤشرات، إجراءات سريعة، بطاقات ملخصة، وأحدث العناصر.\n' +
-        '2. استكشاف/بحث: شريط بحث فوري يبحث في المعرّف (#ID) والعنوان والملاحظات والتاريخ والأرقام مع فلاتر فعالة.\n' +
-        '3. شاشة العمل الأساسية: مخصصة لفكرة التطبيق بأدوات تفاعلية حقيقية ورفع ملفات مع حقل ملاحظات لتمييز العملية.\n' +
-        '4. السجل والنتائج: عرض النتائج المحفوظة مع الرقم الفريد والصورة المصغّرة والعنوان الذكي والبحث والحذف والمشاركة.\n' +
-        '5. الحساب والإعدادات: تعديل الاسم، الوضع الليلي/الفاتح، الإشعارات، اتصل بنا، حول التطبيق (إصدار 1.0.0)، سياسة الخصوصية، مسح البيانات، وتسجيل الخروج.\n\n' +
-        'التفاعل مع الهاتف:\n' +
-        '- استخدم قدرات المتصفح المتاحة مثل الكاميرا أو رفع الصور/الفيديو، المشاركة، الاهتزاز، ونسخ النص.\n\n' +
-        'بيانات تجريبية:\n' +
-        '- ضع 5 إلى 6 عناصر تجريبية جاهزة في السجل لتعمل الشاشات من أول لحظة.' +
-        cloudInstruction + smartAiInstruction +
-        '\n\nمواصفات التطبيق المطلوب:\n' +
+        'أنت مهندس برمجيات تطبيقات أندرويد ويب محترف. ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين.\n\n' +
+        '- اكتب دالتين آمنتين safeSave(k,v) و safeLoad(k,fallback) تستخدمان try/catch حول localStorage مع ذاكرة بديلة.\n' +
+        '- يمنع استخدام alert() أو confirm() نهائياً.\n' +
+        '- ممنوع وضع خانة لإدخال API Key داخل واجهة التطبيق الناتج.\n' +
+        '- اتصل عبر fetch إلى: ' + targetEndpoint + '.\n' +
+        cloudInstruction + v20Rules +
+        '\nمواصفات التطبيق:\n' +
         Object.keys(archAnswers).map(function(k) { return '- ' + k + ': ' + archAnswers[k]; }).join('\n') +
-        '\n\nأعد لي كود HTML كامل فقط يبدأ بـ <!DOCTYPE html> وينتهي بوسم الإغلاق النهائي بدون أي شرح أو علامات markdown.';
+        '\n\nأعد لي كود HTML كامل فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html> بدون أي شرح أو markdown.';
 
       var code = await callGemini(prompt, 'arch-status', 'arch-gen-btn');
       if (code) {
-        pushHistory(p);
+        pushHistory(p, 'قبل التوليد الذكي');
         p.html = code;
         p.updated = Date.now();
         saveState();
@@ -885,16 +1076,15 @@
     async function editWithAi() {
       var p = getActiveProject();
       var req = byId('edit-ai-prompt').value.trim();
-      if (!p || !p.html) { showToast('لا يوجد كود تطبيق لتعديله.'); return; }
+      if (!p || !p.html) { showToast('لا يوجد كود لتعديله.'); return; }
       if (!req) { showToast('اكتب التعديل المطلوب أولاً.'); return; }
       var prompt =
-        'أنت مهندس برمجيات محترف. هذا كود تطبيق HTML كامل حالياً:\n\n' +
-        p.html +
-        '\n\nنفّذ هذا التعديل بدقة مع الحفاظ على باقي الميزات والتصميم كما هي (واحرص على إبقاء الردود مختصرة بدون Markdown وإيقاف التحميل داخل finally):\n' + req +
-        '\n\nأعد لي كود HTML الكامل فقط بدون أي شرح أو علامات markdown.';
+        'أنت مهندس برمجيات محترف. هذا كود تطبيق HTML كامل:\n\n' + p.html +
+        '\n\nنفّذ هذا التعديل بدقة (مع إبقاء ردود AI مختصرة بدون Markdown وإيقاف التحميل داخل finally):\n' + req +
+        '\n\nأعد كود HTML الكامل فقط بدون أي شرح أو markdown.';
       var updated = await callGemini(prompt, 'edit-ai-status', 'edit-ai-btn');
       if (updated) {
-        pushHistory(p);
+        pushHistory(p, 'قبل تعديل: ' + req.slice(0, 20));
         p.html = updated;
         p.updated = Date.now();
         saveState();
@@ -902,7 +1092,7 @@
         byId('edit-ai-status').textContent = 'تم التعديل وحفظ النسخة السابقة!';
         syncEditorFromProject();
         setStudioView('preview');
-        showToast('تم تحديث التطبيق بنجاح');
+        showToast('تم تحديث التطبيق');
       }
     }
 
@@ -910,13 +1100,11 @@
       var p = getActiveProject();
       if (!p || !p.html || !lastPreviewErr) return;
       var prompt =
-        'أنت مهندس تصحيح أخطاء. هذا كود تطبيق HTML ظهر فيه الخطأ التالي عند التشغيل:\n' +
-        'الخطأ: ' + lastPreviewErr + '\n\n' +
-        p.html +
-        '\n\nأصلح الخطأ تماماً مع الحفاظ على كل الميزات والواجهة. أعد لي كود HTML الكامل فقط بدون أي شرح.';
+        'أصلح الخطأ التالي داخل تطبيق HTML مع الحفاظ على كل الميزات:\nالخطأ: ' + lastPreviewErr + '\n\n' + p.html +
+        '\n\nأعد كود HTML الكامل فقط بدون أي شرح.';
       var fixed = await callGemini(prompt, 'edit-ai-status', 'autofix-btn');
       if (fixed) {
-        pushHistory(p);
+        pushHistory(p, 'قبل إصلاح خطأ تلقائي');
         p.html = fixed;
         p.updated = Date.now();
         saveState();
@@ -939,7 +1127,6 @@
       state.exp.ota = byId('exp-ota').value.trim();
       saveState();
     }
-
     function loadGhCfg() {
       byId('gh-repo').value = state.gh.repo || '';
       byId('gh-branch').value = state.gh.branch || 'main';
@@ -953,7 +1140,6 @@
       };
       saveState();
     }
-
     function ghLog(msg) {
       var box = byId('gh-log');
       if (box) box.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg + '\n' + box.textContent;
@@ -978,7 +1164,7 @@
         var putRes = await fetch(api, {
           method: 'PUT',
           headers: headers,
-          body: JSON.stringify({ message: 'Update app.html from AppForge V20', content: content, branch: state.gh.branch, sha: sha })
+          body: JSON.stringify({ message: 'Update app.html from AppForge V20 Pro', content: content, branch: state.gh.branch, sha: sha })
         });
         if (!putRes.ok) throw new Error('HTTP ' + putRes.status);
         ghLog('تم رفع app.html بنجاح! سيبدأ GitHub Actions بناء الـ APK تلقائياً.');
@@ -1012,7 +1198,6 @@
       a.download = name;
       a.click();
     }
-
     function downloadAppHtml() {
       var p = getActiveProject();
       if (!p || !p.html) { showToast('لا يوجد كود لتحميله.'); return; }
