@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AppForge V20 Ultimate | مصنع التطبيقات الذكي الشامل</title>
+  <title>AppForge V20 Ultra | مصنع التطبيقات الذكي الشامل</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -63,9 +63,8 @@
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: 1fr 1fr; } }
 
     /* القوالب والمشاريع */
     .tpl-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; text-align: right; color: var(--text); font-family: inherit; transition: border-color 0.15s; }
@@ -118,8 +117,8 @@
       <div class="brand">
         <div class="logo">AF</div>
         <div>
-          <h1>AppForge <span class="ver-pill">V20 ULT</span></h1>
-          <small>مصنع التطبيقات العالمي الشامل</small>
+          <h1>AppForge <span class="ver-pill">V20 ULTRA</span></h1>
+          <small>مصنع التطبيقات الذكي (IndexedDB + متعدد الملفات)</small>
         </div>
       </div>
       <div class="proj-pill" onclick="switchTab('projects')" title="تبديل المشروع"><span class="dot"></span><span id="hdr-proj-name">مشروع تجريبي</span></div>
@@ -131,7 +130,7 @@
         <div class="card">
           <div class="card-head">
             <h2>إدارة المشاريع</h2>
-            <span class="badge badge-emerald">أوفلاين + سحابي + OTA</span>
+            <span class="badge badge-emerald">IndexedDB + سحابي + OTA</span>
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <button class="btn btn-primary" onclick="createNewProject()">+ مشروع جديد</button>
@@ -175,7 +174,7 @@
       <section id="pane-arch" class="tab-pane">
         <div class="card">
           <div class="card-head">
-            <h2>إعدادات الذكاء الاصطناعي والسحابة</h2>
+            <h2>إعدادات الذكاء الاصطناعي والمعمارية</h2>
             <span class="badge">gemini-3.5-flash-lite</span>
           </div>
           <div class="grid-2">
@@ -205,20 +204,40 @@
 
           <div class="grid-2" style="border-top:1px solid var(--border); padding-top:10px; margin-top:4px;">
             <div class="field">
-              <label>نمط التنقل (مستوحى من FlutterFlow/Bubble)</label>
+              <label>وضع البناء والمعمارية</label>
+              <select id="arch-build-mode" class="select" onchange="saveArchCfg()">
+                <option value="single">ملف واحد (app.html) — سريع وخفيف</option>
+                <option value="multi">متعدد الملفات (HTML + CSS + JS) — للمشاريع الضخمة</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>نمط التنقل</label>
               <select id="arch-nav" class="select" onchange="saveArchCfg()">
                 <option value="bottom">شريط تنقل سفلي (Bottom Bar)</option>
                 <option value="drawer">قائمة جانبية (Side Drawer)</option>
                 <option value="single">شاشة واحدة مركّزة (Single Screen)</option>
               </select>
             </div>
+          </div>
+
+          <div class="grid-2">
             <div class="field">
-              <label>وضع قاعدة البيانات والحسابات</label>
+              <label>قاعدة البيانات والحسابات</label>
               <select id="cloud-mode" class="select" onchange="onCloudModeChange()">
-                <option value="offline">أوفلاين بالكامل (تخزين محلي على الهاتف)</option>
+                <option value="offline">أوفلاين متقدم (IndexedDB للصور والملفات + localStorage)</option>
                 <option value="supabase">Supabase (حسابات + إيميل + بيانات مشتركة)</option>
                 <option value="firebase">Firebase (Auth + Firestore)</option>
               </select>
+            </div>
+            <div class="field">
+              <label>صلاحيات وإمكانيات الجهاز</label>
+              <div class="perm-row">
+                <label class="perm-lbl"><input type="checkbox" id="perm-cam" checked onchange="saveArchCfg()" /> كاميرا</label>
+                <label class="perm-lbl"><input type="checkbox" id="perm-mic" onchange="saveArchCfg()" /> صوت</label>
+                <label class="perm-lbl"><input type="checkbox" id="perm-files" onchange="saveArchCfg()" /> ملفات</label>
+                <label class="perm-lbl"><input type="checkbox" id="perm-share" checked onchange="saveArchCfg()" /> مشاركة</label>
+                <label class="perm-lbl"><input type="checkbox" id="perm-vibe" onchange="saveArchCfg()" /> اهتزاز</label>
+              </div>
             </div>
           </div>
 
@@ -230,17 +249,6 @@
             <div class="field">
               <label id="cloud-key-label">Public Anon / Web API Key</label>
               <input id="cloud-key" class="input" type="password" placeholder="المفتاح العام للمشروع" onchange="saveArchCfg()" />
-            </div>
-          </div>
-
-          <div class="field" style="margin-bottom:0;">
-            <label>صلاحيات وإمكانيات الجهاز المطلوبة</label>
-            <div class="perm-row">
-              <label class="perm-lbl"><input type="checkbox" id="perm-cam" checked onchange="saveArchCfg()" /> كاميرا وصور</label>
-              <label class="perm-lbl"><input type="checkbox" id="perm-mic" onchange="saveArchCfg()" /> ميكروفون/صوت</label>
-              <label class="perm-lbl"><input type="checkbox" id="perm-files" onchange="saveArchCfg()" /> رفع ملفات</label>
-              <label class="perm-lbl"><input type="checkbox" id="perm-share" checked onchange="saveArchCfg()" /> مشاركة</label>
-              <label class="perm-lbl"><input type="checkbox" id="perm-vibe" onchange="saveArchCfg()" /> اهتزاز</label>
             </div>
           </div>
         </div>
@@ -260,7 +268,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="skipArchQ()">تخطي</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="resetArch()">بدء من جديد</button>
           </div>
-          <button id="arch-gen-btn" type="button" class="btn btn-emerald" style="width:100%;" onclick="generateFromArch()">✦ توليد التطبيق الآن (بقواعد V20 Ultimate) ونقله للاستوديو</button>
+          <button id="arch-gen-btn" type="button" class="btn btn-emerald" style="width:100%;" onclick="generateFromArch()">✦ توليد التطبيق الآن (V20 Ultra) ونقله للاستوديو</button>
           <div id="arch-status" class="muted" style="margin-top:8px;"></div>
         </div>
       </section>
@@ -295,7 +303,7 @@
             <div id="phone-frame" class="phone-frame">
               <div class="phone-bar">
                 <span>100%</span>
-                <span>Live Preview • V20 Ultimate</span>
+                <span>Live Preview • V20 Ultra</span>
                 <span>12:00</span>
               </div>
               <iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-same-origin"></iframe>
@@ -307,7 +315,7 @@
           <!-- التعديل الذكي + المصحّح التلقائي + تاريخ النسخ -->
           <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
             <div class="card-head" style="margin-bottom:6px;">
-              <span class="badge badge-violet">تعديل ذكي بالذكاء الاصطناعي (V20)</span>
+              <span class="badge badge-violet">تعديل ذكي بالذكاء الاصطناعي (V20 Ultra)</span>
               <button class="btn btn-outline btn-sm" onclick="toggleHistoryList()">↺ سجل النسخ (<span id="hist-count">0</span>)</button>
             </div>
             <div style="display:flex; gap:8px;">
@@ -327,7 +335,7 @@
       <section id="pane-export" class="tab-pane">
         <div class="card">
           <div class="card-head">
-            <h2>إعدادات الحزمة والتحديث عن بُعد (V20)</h2>
+            <h2>إعدادات الحزمة والتحديث عن بُعد (V20 Ultra)</h2>
             <span class="badge badge-emerald">APK / OTA</span>
           </div>
           <div class="grid-2">
@@ -363,9 +371,10 @@
             <input id="gh-token" class="input" type="password" placeholder="ghp_..." onchange="saveGhCfg()" />
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
-            <button class="btn btn-emerald" onclick="buildApkOnGithub()">🚀 رفع وبناء app.html</button>
+            <button class="btn btn-emerald" onclick="buildApkOnGithub()">🚀 رفع وبناء المشروع</button>
             <button class="btn btn-outline" onclick="checkGhStatus()">فحص حالة البناء</button>
           </div>
+          <div class="muted" style="margin-bottom:8px;">في وضع «متعدد الملفات»، سيُقسّم الكود ويرفع <code>app.html</code> و<code>style.css</code> و<code>app.js</code> تلقائياً.</div>
           <div id="gh-log" class="log-box">جاهز للرفع...</div>
         </div>
 
@@ -373,9 +382,10 @@
           <h3>تحميل الملفات يدوياً</h3>
           <div class="btn-row">
             <button class="btn btn-primary btn-sm" onclick="downloadAppHtml()">تحميل app.html</button>
-            <button class="btn btn-outline btn-sm" onclick="downloadManifest()">تحميل manifest.json</button>
-            <button class="btn btn-outline btn-sm" onclick="downloadCapacitor()">تحميل capacitor.config.json</button>
-            <button class="btn btn-outline btn-sm" onclick="downloadVersionJson()">تحميل version.json (OTA)</button>
+            <button class="btn btn-outline btn-sm" onclick="downloadSplitFiles()">تحميل مقسّم (HTML/CSS/JS)</button>
+            <button class="btn btn-outline btn-sm" onclick="downloadManifest()">manifest.json</button>
+            <button class="btn btn-outline btn-sm" onclick="downloadCapacitor()">capacitor.config.json</button>
+            <button class="btn btn-outline btn-sm" onclick="downloadVersionJson()">version.json</button>
           </div>
         </div>
       </section>
@@ -390,7 +400,7 @@
   </div>
   <div id="toast" onclick="this.classList.remove('show')"></div>
   <script>
-    // ====== 1. التخزين الآمن والحالة العامة (V20 Ultimate) ======
+    // ====== 1. التخزين الآمن والحالة العامة (V20 Ultra) ======
     var memoryStore = {};
     function safeSet(k, v) {
       try { localStorage.setItem(k, v); } catch (e) { memoryStore[k] = v; }
@@ -415,6 +425,7 @@
         provider: 'gemini',
         key: '',
         proxy: '',
+        buildMode: 'single',
         nav: 'bottom',
         cloudMode: 'offline',
         cloudUrl: '',
@@ -438,6 +449,7 @@
       if (!state.arch) state.arch = {};
       if (!state.arch.perms) state.arch.perms = { cam: true, mic: false, files: false, share: true, vibe: false };
       if (!state.arch.nav) state.arch.nav = 'bottom';
+      if (!state.arch.buildMode) state.arch.buildMode = 'single';
       if (state.arch.proxy) state.arch.proxy = cleanUrl(state.arch.proxy);
 
       if (!Array.isArray(state.projects) || !state.projects.length) {
@@ -619,7 +631,7 @@
     function exportBackupJson() {
       var payload = JSON.stringify({
         exportedAt: new Date().toISOString(),
-        version: 'V20 Ultimate',
+        version: 'V20 Ultra',
         projects: state.projects,
         exp: state.exp
       }, null, 2);
@@ -711,7 +723,8 @@
       if (/\]\(https?:\/\//i.test(h)) issues.push('⚠️ يوجد رابط بصيغة Markdown معطوبة داخل الكود.');
       if (/finally\s*\{/.test(h)) oks.push('✅ يوجد استخدام finally لضمان إيقاف التحميل.');
       else if (/fetch\s*\(/.test(h)) issues.push('⚠️ توجد دالة fetch بدون كتلة finally (قد يعلق زر التحميل).');
-      if (/safeSave|localStorage/.test(h)) oks.push('✅ التخزين المحلي مفعّل.');
+      if (/indexedDB/i.test(h)) oks.push('✅ تخزين IndexedDB مفعّل للملفات والصور الكبيرة.');
+      else if (/safeSave|localStorage/.test(h)) oks.push('✅ التخزين المحلي (localStorage) مفعّل.');
 
       box.innerHTML = (issues.length ? issues.join('<br>') + '<br>' : '') + oks.join('<br>');
       box.classList.remove('hidden');
@@ -852,7 +865,7 @@
       }
     });
 
-    // ====== 5. المهندس الذكي (AI Architect V20 Ultimate) ======
+    // ====== 5. المهندس الذكي (AI Architect V20 Ultra) ======
     var archQuestions = [
       { key: 'name', q: 'ما اسم التطبيق الذي تريد بناءه؟', chips: ['فيديو قصير', 'محرر صور', 'قياسات ذكية', 'محيبس'] },
       { key: 'idea', q: 'اشرح فكرة التطبيق ووظيفته الأساسية (حتى لو فكرة جديدة كلياً):', chips: ['تحليل صور وتقدير أبعاد فوري', 'محادثة ومساعد ذكي متخصص', 'منصة فيديوهات قصيرة مثل تيك توك'] },
@@ -866,6 +879,7 @@
       byId('arch-provider').value = state.arch.provider || 'gemini';
       byId('arch-key').value = state.arch.key || '';
       byId('arch-proxy').value = cleanUrl(state.arch.proxy || '');
+      byId('arch-build-mode').value = state.arch.buildMode || 'single';
       byId('arch-nav').value = state.arch.nav || 'bottom';
       byId('cloud-mode').value = state.arch.cloudMode || 'offline';
       byId('cloud-url').value = state.arch.cloudUrl || '';
@@ -885,6 +899,7 @@
       state.arch.provider = byId('arch-provider').value;
       state.arch.key = byId('arch-key').value.trim();
       state.arch.proxy = cleanedProxy;
+      state.arch.buildMode = byId('arch-build-mode').value;
       state.arch.nav = byId('arch-nav').value;
       state.arch.cloudMode = byId('cloud-mode').value;
       state.arch.cloudUrl = byId('cloud-url').value.trim();
@@ -976,7 +991,7 @@
       archAnswers = {};
       byId('arch-chat').innerHTML = '';
       byId('arch-status').textContent = '';
-      addArchMsg('أهلاً بك في V20 Ultimate! سأسألك 4 أسئلة سريعة لبناء أي فكرة تطبيق.', false);
+      addArchMsg('أهلاً بك في V20 Ultra! سأسألك 4 أسئلة سريعة لبناء أي فكرة تطبيق.', false);
       addArchMsg(archQuestions[0].q, false);
       renderArchChips();
     }
@@ -989,7 +1004,7 @@
         archAnswers[archQuestions[archStep].key] = txt;
         archStep++;
         if (archStep < archQuestions.length) addArchMsg(archQuestions[archStep].q, false);
-        else addArchMsg('ممتاز! اضغط الآن على الزر الأخضر لتوليد التطبيق بقواعد V20 Ultimate.', false);
+        else addArchMsg('ممتاز! اضغط الآن على الزر الأخضر لتوليد التطبيق بقواعد V20 Ultra.', false);
       } else {
         archAnswers.extra = (archAnswers.extra ? archAnswers.extra + ' | ' : '') + txt;
         addArchMsg('تمت إضافة ملاحظتك. يمكنك التوليد الآن.', false);
@@ -1107,12 +1122,13 @@
       if (pr.vibe) permList.push('اهتزاز');
 
       var v20Rules =
-        '\n\n## قواعد V20 Ultimate الصارمة (إلزامية في كل تطبيق):\n' +
+        '\n\n## قواعد V20 Ultra الصارمة (إلزامية في كل تطبيق):\n' +
         '1. الإخراج المباشر بدون سرد: في أي طلب يرسله التطبيق إلى Gemini، أضف في بداية البرومبت هذا التوجيه حرفياً: "أعطِ النتيجة النهائية المباشرة فقط بشكل نقاط مختصرة أو بطاقات قصيرة جداً (سطر واحد لكل بند). ممنوع أي مقدمة مثل (بصفتي...) أو شرح أسباب أو خاتمة أو علامات Markdown مثل ** أو ### أو ---."\n' +
         '2. التقدير الرقمي بدون رفض: في تطبيقات الصور والقياسات، إذا غاب مقياس مرجعي أو تفاصيل دقيقة، قدّم تقديراً رقمياً تقريبياً فوراً ولا ترفض التحليل أبداً.\n' +
         '3. تمييز السجلات والفهرسة للبحث: كل نتيجة تُحفظ في السجل يجب أن تتضمن تلقائياً: (أ) رقم معرّف فريد متسلسل (مثل #0001، #0002) لا يتكرر أبداً، (ب) صورة مصغّرة (thumbnail) للملف المرفوع داخل بطاقة السجل، (ج) عنواناً دقيقاً للعنصر وليس عنواناً عاماً مثل "عملية جديدة"، (د) حفظ نص الملاحظات الإضافية للمستخدم كوسم مميز. ويجب أن يبحث شريط البحث في: المعرّف، العنوان، الملاحظات، التاريخ، والأرقام معاً.\n' +
         '4. استقرار الواجهة والتحميل: أي شريط تنبيه (Toast) يجب أن يختفي تلقائياً بعد ثانيتين أو فوراً عند الضغط عليه، وألا يغطي شريط التنقل السفلي أبداً. وأي زر تحليل يستدعي fetch يجب أن يوقف مؤشر التحميل دائماً داخل finally ويعرض رسالة خطأ واضحة عند الفشل.\n' +
-        '5. قاعدة التكيّف الذكي الشامل والاتصال الصحيح بـ Gemini (تنطبق على أي فكرة تطبيق دون استثناء): قبل كتابة الكود، افهم طبيعة التطبيق ووظيفته الأساسية بدقة وحدّد أين يحتاج المستخدم فعلاً إلى ذكاء اصطناعي (تحليل، توليد، فهم نصوص أو صور، اقتراحات، محادثة، أو أي وظيفة مبتكرة أخرى) وأين يكون التنفيذ المحلي أسرع وأدق. لأي وظيفة تحتاج الذكاء الاصطناعي، استخدم fetch إلى ' + targetEndpoint + ' حصراً بهذه الصيغة: method: "POST"، headers: {"Content-Type": "application/json"}، body: JSON.stringify({ contents: [{ parts: [{ text: PROMPT }] }] }) واستخرج النص من data.candidates[0].content.parts[0].text (ومع inlineData عند وجود صور/ملفات). عند استخدام Cloudflare Proxy URL لا تضف ?key= لنهاية الرابط. ممنوع تماماً إخفاء الخطأ برسالة "تعذر الاتصال بالخادم" أو التحول لوهمي صامت؛ اعرض نص الخطأ الحقيقي (status + message) فقط إذا رجع res.ok === false.\n';
+        '5. قاعدة التكيّف الذكي الشامل والاتصال الصحيح بـ Gemini (تنطبق على أي فكرة تطبيق دون استثناء): قبل كتابة الكود، افهم طبيعة التطبيق ووظيفته الأساسية بدقة وحدّد أين يحتاج المستخدم فعلاً إلى ذكاء اصطناعي (تحليل، توليد، فهم نصوص أو صور، اقتراحات، محادثة، أو أي وظيفة مبتكرة أخرى) وأين يكون التنفيذ المحلي أسرع وأدق. لأي وظيفة تحتاج الذكاء الاصطناعي، استخدم fetch إلى ' + targetEndpoint + ' حصراً بهذه الصيغة: method: "POST"، headers: {"Content-Type": "application/json"}، body: JSON.stringify({ contents: [{ parts: [{ text: PROMPT }] }] }) واستخرج النص من data.candidates[0].content.parts[0].text (ومع inlineData عند وجود صور/ملفات). عند استخدام Cloudflare Proxy URL لا تضف ?key= لنهاية الرابط. ممنوع تماماً إخفاء الخطأ برسالة "تعذر الاتصال بالخادم" أو التحول لوهمي صامت؛ اعرض نص الخطأ الحقيقي (status + message) فقط إذا رجع res.ok === false.\n' +
+        '6. قاعدة التخزين المحلي المتقدم (IndexedDB): إذا كان التطبيق يتعامل مع صور أو ملفات أو سجلات كثيرة أوفلاين، استخدم IndexedDB (مع دالة مساعدة idbSave / idbGetAll / idbDelete) لتخزين البيانات الكبيرة بدلاً من الاعتماد الكامل على localStorage المحدود (~5MB)، مع إبقاء safeSave / safeLoad فقط للإعدادات الخفيفة.\n';
 
       var prompt =
         'أنت مهندس برمجيات تطبيقات أندرويد ويب محترف. ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين.\n\n' +
@@ -1182,7 +1198,42 @@
       }
     }
 
-    // ====== 6. التصدير وبناء APK / OTA ======
+    // ====== 6. تقسيم الملفات + التصدير وبناء APK / OTA ======
+    function splitHtmlProject(rawHtml) {
+      var html = String(rawHtml || '');
+      var cssParts = [];
+      var jsParts = [];
+      html = html.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, function(_, inner) {
+        cssParts.push(inner.trim());
+        return '';
+      });
+      html = html.replace(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi, function(_, inner) {
+        jsParts.push(inner.trim());
+        return '';
+      });
+      var css = cssParts.join('\n\n');
+      var js = jsParts.join('\n\n');
+      if (css) {
+        if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, '  <link rel="stylesheet" href="style.css" />\n</head>');
+        else html = '<link rel="stylesheet" href="style.css" />\n' + html;
+      }
+      if (js) {
+        if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, '  <script src="app.js"><\/script>\n</body>');
+        else html = html + '\n<script src="app.js"><\/script>';
+      }
+      return { html: html, css: css, js: js };
+    }
+
+    function downloadSplitFiles() {
+      var p = getActiveProject();
+      if (!p || !p.html) { showToast('لا يوجد كود لتقسيمه.'); return; }
+      var parts = splitHtmlProject(p.html);
+      downloadFile('app.html', parts.html, 'text/html');
+      if (parts.css) downloadFile('style.css', parts.css, 'text/css');
+      if (parts.js) downloadFile('app.js', parts.js, 'application/javascript');
+      showToast('تم تنزيل الملفات المقسّمة');
+    }
+
     function loadExpCfg() {
       byId('exp-appid').value = state.exp.appId || 'com.appforge.app';
       byId('exp-ver').value = state.exp.ver || '1.0.0';
@@ -1212,29 +1263,43 @@
       if (box) box.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg + '\n' + box.textContent;
     }
 
+    async function uploadSingleGithubFile(path, contentText, commitMsg) {
+      var api = '[https://api.github.com/repos/](https://api.github.com/repos/)' + state.gh.repo + '/contents/' + path;
+      var headers = { 'Authorization': 'token ' + state.gh.token, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' };
+      var sha = undefined;
+      var getRes = await fetch(api + '?ref=' + state.gh.branch, { headers: headers });
+      if (getRes.ok) {
+        var getData = await getRes.json();
+        sha = getData.sha;
+      }
+      var content = btoa(unescape(encodeURIComponent(contentText)));
+      var putRes = await fetch(api, {
+        method: 'PUT',
+        headers: headers,
+        body: JSON.stringify({ message: commitMsg, content: content, branch: state.gh.branch, sha: sha })
+      });
+      if (!putRes.ok) throw new Error(path + ': HTTP ' + putRes.status);
+    }
+
     async function buildApkOnGithub() {
       saveGhCfg();
+      saveArchCfg();
       var p = getActiveProject();
       if (!p || !p.html) { showToast('لا يوجد كود تطبيق لرفعه.'); return; }
       if (!state.gh.repo || !state.gh.token) { showToast('أدخل المستودع و Token أولاً.'); return; }
-      ghLog('جاري رفع app.html إلى ' + state.gh.repo + '...');
+      var isMulti = state.arch.buildMode === 'multi';
+      ghLog(isMulti ? ('جاري تقسيم ورفع المشروع (متعدد الملفات) إلى ' + state.gh.repo + '...') : ('جاري رفع app.html إلى ' + state.gh.repo + '...'));
       try {
-        var api = '[https://api.github.com/repos/](https://api.github.com/repos/)' + state.gh.repo + '/contents/app.html';
-        var headers = { 'Authorization': 'token ' + state.gh.token, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' };
-        var sha = undefined;
-        var getRes = await fetch(api + '?ref=' + state.gh.branch, { headers: headers });
-        if (getRes.ok) {
-          var getData = await getRes.json();
-          sha = getData.sha;
+        if (isMulti) {
+          var parts = splitHtmlProject(p.html);
+          await uploadSingleGithubFile('app.html', parts.html, 'Update app.html (multi-file) from AppForge V20 Ultra');
+          if (parts.css) await uploadSingleGithubFile('style.css', parts.css, 'Update style.css from AppForge V20 Ultra');
+          if (parts.js) await uploadSingleGithubFile('app.js', parts.js, 'Update app.js from AppForge V20 Ultra');
+          ghLog('تم رفع app.html + style.css + app.js بنجاح!');
+        } else {
+          await uploadSingleGithubFile('app.html', p.html, 'Update app.html from AppForge V20 Ultra');
+          ghLog('تم رفع app.html بنجاح! سيبدأ GitHub Actions بناء الـ APK تلقائياً.');
         }
-        var content = btoa(unescape(encodeURIComponent(p.html)));
-        var putRes = await fetch(api, {
-          method: 'PUT',
-          headers: headers,
-          body: JSON.stringify({ message: 'Update app.html from AppForge V20 Ultimate', content: content, branch: state.gh.branch, sha: sha })
-        });
-        if (!putRes.ok) throw new Error('HTTP ' + putRes.status);
-        ghLog('تم رفع app.html بنجاح! سيبدأ GitHub Actions بناء الـ APK تلقائياً.');
         showToast('تم الرفع بنجاح');
       } catch (e) {
         ghLog('خطأ: ' + e.message);
