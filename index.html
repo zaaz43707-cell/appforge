@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AppForge V20 Ultra+ | مصنع التطبيقات الذكي الشامل</title>
+  <title>AppForge V21 Max | مصنع التطبيقات الذكي الشامل</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -117,8 +117,8 @@
       <div class="brand">
         <div class="logo">AF</div>
         <div>
-          <h1>AppForge <span class="ver-pill">V20 ULTRA+</span></h1>
-          <small>IndexedDB + متعدد الملفات + Canvas + سحابة حقيقية</small>
+          <h1>AppForge <span class="ver-pill">V21 MAX</span></h1>
+          <small>بناء مرحلي + Three.js/Canvas + Capacitor + سحابة</small>
         </div>
       </div>
       <div class="proj-pill" onclick="switchTab('projects')" title="تبديل المشروع"><span class="dot"></span><span id="hdr-proj-name">مشروع تجريبي</span></div>
@@ -130,7 +130,7 @@
         <div class="card">
           <div class="card-head">
             <h2>إدارة المشاريع</h2>
-            <span class="badge badge-emerald">Canvas + سحابة + OTA</span>
+            <span class="badge badge-emerald">IndexedDB + 3D + OTA</span>
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <button class="btn btn-primary" onclick="createNewProject()">+ مشروع جديد</button>
@@ -224,19 +224,19 @@
             <div class="field">
               <label>قاعدة البيانات والسحابة</label>
               <select id="cloud-mode" class="select" onchange="onCloudModeChange()">
-                <option value="offline">أوفلاين متقدم (IndexedDB + Canvas)</option>
+                <option value="offline">أوفلاين متقدم (IndexedDB + Canvas/3D)</option>
                 <option value="supabase">Supabase (Auth + Storage + Realtime)</option>
                 <option value="firebase">Firebase (Auth + Storage + Firestore)</option>
               </select>
             </div>
             <div class="field">
-              <label>صلاحيات وإمكانيات الجهاز</label>
+              <label>إضافات أندرويد الأصلية (Capacitor)</label>
               <div class="perm-row">
-                <label class="perm-lbl"><input type="checkbox" id="perm-cam" checked onchange="saveArchCfg()" /> كاميرا</label>
-                <label class="perm-lbl"><input type="checkbox" id="perm-mic" onchange="saveArchCfg()" /> صوت</label>
-                <label class="perm-lbl"><input type="checkbox" id="perm-files" onchange="saveArchCfg()" /> ملفات</label>
-                <label class="perm-lbl"><input type="checkbox" id="perm-share" checked onchange="saveArchCfg()" /> مشاركة</label>
-                <label class="perm-lbl"><input type="checkbox" id="perm-vibe" onchange="saveArchCfg()" /> اهتزاز</label>
+                <label class="perm-lbl"><input type="checkbox" id="perm-cam" checked onchange="saveArchCfg()" /> Camera</label>
+                <label class="perm-lbl"><input type="checkbox" id="perm-files" onchange="saveArchCfg()" /> Filesystem</label>
+                <label class="perm-lbl"><input type="checkbox" id="perm-notif" onchange="saveArchCfg()" /> Notifications</label>
+                <label class="perm-lbl"><input type="checkbox" id="perm-vibe" onchange="saveArchCfg()" /> Haptics</label>
+                <label class="perm-lbl"><input type="checkbox" id="perm-3d" onchange="saveArchCfg()" /> Three.js 3D</label>
               </div>
             </div>
           </div>
@@ -274,7 +274,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="skipArchQ()">تخطي</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="resetArch()">بدء من جديد</button>
           </div>
-          <button id="arch-gen-btn" type="button" class="btn btn-emerald" style="width:100%;" onclick="generateFromArch()">✦ توليد التطبيق الآن (V20 Ultra+) ونقله للاستوديو</button>
+          <button id="arch-gen-btn" type="button" class="btn btn-emerald" style="width:100%;" onclick="generateFromArch()">✦ توليد التطبيق الآن (V21 Max) ونقله للاستوديو</button>
           <div id="arch-status" class="muted" style="margin-top:8px;"></div>
         </div>
       </section>
@@ -309,7 +309,7 @@
             <div id="phone-frame" class="phone-frame">
               <div class="phone-bar">
                 <span>100%</span>
-                <span>Live Preview • V20 Ultra+</span>
+                <span>Live Preview • V21 Max</span>
                 <span>12:00</span>
               </div>
               <iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-same-origin"></iframe>
@@ -318,18 +318,19 @@
           </div>
           <div id="health-box" class="health-box hidden"></div>
 
-          <!-- التعديل الذكي + المصحّح التلقائي + تاريخ النسخ -->
+          <!-- التعديل الذكي + البناء المرحلي (لكسر حد Max Tokens) + تاريخ النسخ -->
           <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
             <div class="card-head" style="margin-bottom:6px;">
-              <span class="badge badge-violet">تعديل ذكي بالذكاء الاصطناعي (V20 Ultra+)</span>
+              <span class="badge badge-violet">البناء والتعديل المرحلي (V21 Max)</span>
               <button class="btn btn-outline btn-sm" onclick="toggleHistoryList()">↺ سجل النسخ (<span id="hist-count">0</span>)</button>
             </div>
-            <div style="display:flex; gap:8px;">
-              <input id="edit-ai-prompt" class="input" type="text" placeholder="مثال: غيّر اللون إلى أخضر وأضف زر تصدير..." />
+            <div style="display:flex; gap:8px; margin-bottom:8px;">
+              <input id="edit-ai-prompt" class="input" type="text" placeholder="اكتب التعديل أو الميزة/الشاشة الجديدة المراد إضافتها..." />
               <button id="edit-ai-btn" class="btn btn-violet" onclick="editWithAi()">تعديل</button>
             </div>
-            <div class="btn-row" style="margin-top:8px;">
-              <button id="autofix-btn" class="btn btn-danger btn-sm hidden" onclick="autoFixError()">⚡ أصلح الخطأ تلقائياً بالذكاء الاصطناعي</button>
+            <div class="btn-row">
+              <button id="stage-add-btn" class="btn btn-emerald btn-sm" onclick="addFeatureStage()">+ إضافة ميزة / شاشة جديدة (فوق الكود الحالي)</button>
+              <button id="autofix-btn" class="btn btn-danger btn-sm hidden" onclick="autoFixError()">⚡ أصلح الخطأ تلقائياً</button>
               <span id="edit-ai-status" class="muted"></span>
             </div>
             <div id="history-list" class="hidden" style="margin-top:8px;"></div>
@@ -341,7 +342,7 @@
       <section id="pane-export" class="tab-pane">
         <div class="card">
           <div class="card-head">
-            <h2>إعدادات الحزمة والتحديث عن بُعد (V20 Ultra+)</h2>
+            <h2>إعدادات الحزمة والتحديث عن بُعد (V21 Max)</h2>
             <span class="badge badge-emerald">APK / OTA</span>
           </div>
           <div class="grid-2">
@@ -406,7 +407,7 @@
   </div>
   <div id="toast" onclick="this.classList.remove('show')"></div>
   <script>
-    // ====== 1. التخزين الآمن والحالة العامة (V20 Ultra+) ======
+    // ====== 1. التخزين الآمن والحالة العامة (V21 Max) ======
     var memoryStore = {};
     function safeSet(k, v) {
       try { localStorage.setItem(k, v); } catch (e) { memoryStore[k] = v; }
@@ -437,7 +438,7 @@
         cloudUrl: '',
         cloudKey: '',
         cloudBucket: 'media',
-        perms: { cam: true, mic: false, files: false, share: true, vibe: false }
+        perms: { cam: true, files: false, notif: false, vibe: false, threeD: false }
       },
       exp: { appId: 'com.appforge.app', ver: '1.0.0', ota: '' },
       gh: { repo: 'zaaz43707-cell/appforge', branch: 'main', token: '' }
@@ -454,7 +455,7 @@
         }
       } catch (e) {}
       if (!state.arch) state.arch = {};
-      if (!state.arch.perms) state.arch.perms = { cam: true, mic: false, files: false, share: true, vibe: false };
+      if (!state.arch.perms) state.arch.perms = { cam: true, files: false, notif: false, vibe: false, threeD: false };
       if (!state.arch.nav) state.arch.nav = 'bottom';
       if (!state.arch.buildMode) state.arch.buildMode = 'single';
       if (!state.arch.cloudBucket) state.arch.cloudBucket = 'media';
@@ -639,7 +640,7 @@
     function exportBackupJson() {
       var payload = JSON.stringify({
         exportedAt: new Date().toISOString(),
-        version: 'V20 Ultra+',
+        version: 'V21 Max',
         projects: state.projects,
         exp: state.exp
       }, null, 2);
@@ -690,7 +691,7 @@
     function applyStarterTemplate(type) {
       var meta = {
         reels: { name: 'فيديو قصير (Reels)', idea: 'تطبيق فيديوهات قصيرة عمودي مثل تيك توك وريلز مع إعجابات وتعليقات ومشاركة وحسابات ورفع عبر Storage', style: 'داكن عصري أزرق', features: 'رفع فيديو/صور + تغذية عمودية + إعجابات + تعليقات' },
-        editor: { name: 'محرر وسائط (Canvas)', idea: 'تطبيق تعديل صور وفيديو باستخدام HTML5 Canvas و Web Audio مع فلاتر وتباين وسطوع وقص وحفظ أوفلاين', style: 'داكن عصري أزرق', features: 'رفع وسائط + فلاتر + معاينة فورية + تنزيل' },
+        editor: { name: 'محرر وسائط (Canvas)', idea: 'تطبيق تعديل صور وفيديو باستخدام HTML5 Canvas و MediaRecorder مع فلاتر وتباين وسطوع وقص وحفظ أوفلاين', style: 'داكن عصري أزرق', features: 'رفع وسائط + فلاتر + معاينة فورية + تنزيل' },
         social: { name: 'شبكة تواصل', idea: 'منصة تواصل اجتماعي مثل فيسبوك وإكس بمنشورات وصور وتخزين سحابي Supabase/Firebase ومحادثات فورية وبحث', style: 'داكن عصري أزرق', features: 'نشر + صور سحابية + إعجابات + تعليقات + بحث' },
         measure: { name: 'قياسات ذكية', idea: 'تحليل صور وفيديو وتقدير أبعاد فوري بالأرقام بدون سرد طويل مع كاميرا وملاحظات', style: 'داكن عصري أزرق', features: 'كاميرا ورفع ملفات + سجل برقم فريد #0001 + صورة مصغرة + بحث ذكي' },
         doctor: { name: 'طبيب ذكي', idea: 'تحليل أعراض وتقارير طبية وإعطاء ملخص مباشر بدون مقدمات مع حفظ السجل', style: 'فاتح طبي أنيق', features: 'رفع تقارير + سجل برقم فريد #0001 + بحث فوري' },
@@ -751,6 +752,7 @@
       if (/indexedDB/i.test(h)) oks.push('✅ تخزين IndexedDB مفعّل للملفات والصور الكبيرة.');
       else if (/safeSave|localStorage/.test(h)) oks.push('✅ التخزين المحلي (localStorage) مفعّل.');
       if (/<canvas/i.test(h)) oks.push('✅ محرك HTML5 Canvas مفعّل.');
+      if (/three(\.min)?\.js/i.test(h)) oks.push('✅ مكتبة Three.js (3D) مفعّلة.');
 
       box.innerHTML = (issues.length ? issues.join('<br>') + '<br>' : '') + oks.join('<br>');
       box.classList.remove('hidden');
@@ -891,10 +893,10 @@
       }
     });
 
-    // ====== 5. المهندس الذكي (AI Architect V20 Ultra+) ======
+    // ====== 5. المهندس الذكي (AI Architect V21 Max) ======
     var archQuestions = [
       { key: 'name', q: 'ما اسم التطبيق الذي تريد بناءه؟', chips: ['فيديو قصير', 'محرر صور', 'قياسات ذكية', 'محيبس'] },
-      { key: 'idea', q: 'اشرح فكرة التطبيق ووظيفته الأساسية (حتى لو فكرة جديدة كلياً):', chips: ['لعبة Canvas تفاعلية 60fps', 'محرر صور وفلاتر Canvas أوفلاين', 'منصة تواصل مع رفع صور ومحادثات'] },
+      { key: 'idea', q: 'اشرح فكرة التطبيق ووظيفته الأساسية (حتى لو فكرة جديدة كلياً):', chips: ['لعبة Three.js ثلاثية الأبعاد', 'محرر فيديو/صور Canvas أوفلاين', 'منصة تواصل مع رفع صور ومحادثات'] },
       { key: 'style', q: 'ما الطابع البصري المفضل؟', chips: ['داكن عصري أزرق', 'فاتح طبي أنيق', 'أخضر نيون رياضي', 'بنفسجي إبداعي'] },
       { key: 'features', q: 'ما الميزات الإضافية المطلوبة؟', chips: ['كاميرا ورفع ملفات', 'سجل برقم #0001 وبحث ذكي', 'تسجيل دخول ومحادثات فورية'] }
     ];
@@ -913,10 +915,10 @@
       byId('cloud-bucket').value = state.arch.cloudBucket || 'media';
       var pr = state.arch.perms || {};
       byId('perm-cam').checked = !!pr.cam;
-      byId('perm-mic').checked = !!pr.mic;
       byId('perm-files').checked = !!pr.files;
-      byId('perm-share').checked = !!pr.share;
+      byId('perm-notif').checked = !!pr.notif;
       byId('perm-vibe').checked = !!pr.vibe;
+      byId('perm-3d').checked = !!pr.threeD;
       onCloudModeChange();
     }
 
@@ -934,10 +936,10 @@
       state.arch.cloudBucket = byId('cloud-bucket').value.trim() || 'media';
       state.arch.perms = {
         cam: byId('perm-cam').checked,
-        mic: byId('perm-mic').checked,
         files: byId('perm-files').checked,
-        share: byId('perm-share').checked,
-        vibe: byId('perm-vibe').checked
+        notif: byId('perm-notif').checked,
+        vibe: byId('perm-vibe').checked,
+        threeD: byId('perm-3d').checked
       };
       saveState();
     }
@@ -1019,7 +1021,7 @@
       archAnswers = {};
       byId('arch-chat').innerHTML = '';
       byId('arch-status').textContent = '';
-      addArchMsg('أهلاً بك في V20 Ultra+! سأسألك 4 أسئلة سريعة لبناء أي فكرة تطبيق.', false);
+      addArchMsg('أهلاً بك في V21 Max! سأسألك 4 أسئلة سريعة لبناء أي فكرة تطبيق.', false);
       addArchMsg(archQuestions[0].q, false);
       renderArchChips();
     }
@@ -1032,7 +1034,7 @@
         archAnswers[archQuestions[archStep].key] = txt;
         archStep++;
         if (archStep < archQuestions.length) addArchMsg(archQuestions[archStep].q, false);
-        else addArchMsg('ممتاز! اضغط الآن على الزر الأخضر لتوليد التطبيق بقواعد V20 Ultra+.', false);
+        else addArchMsg('ممتاز! اضغط الآن على الزر الأخضر لتوليد التطبيق بقواعد V21 Max.', false);
       } else {
         archAnswers.extra = (archAnswers.extra ? archAnswers.extra + ' | ' : '') + txt;
         addArchMsg('تمت إضافة ملاحظتك. يمكنك التوليد الآن.', false);
@@ -1065,7 +1067,7 @@
         '<body><div class="card"><h2 style="margin:0 0 6px">' + title + '</h2><p style="color:#94a3b8;margin:0;font-size:12px">' + desc + '</p></div>' +
         '<div class="card"><input id="search" placeholder="ابحث بـ #ID أو العنوان أو الملاحظة..." oninput="render()"><input id="inp" placeholder="العنوان / النتيجة..."><input id="note" placeholder="ملاحظة مميزة (اختياري)..."><button onclick="addItem()">+ حفظ في السجل</button></div>' +
         '<div id="list" class="card">لا توجد عناصر بعد</div>' +
-        '<script>var items=[];try{items=JSON.parse(localStorage.getItem("af_items_v20"))||[];}catch(e){}function save(){try{localStorage.setItem("af_items_v20",JSON.stringify(items));}catch(e){}}function render(){var q=(document.getElementById("search").value||"").toLowerCase();var el=document.getElementById("list");var f=items.filter(function(x){return !q||(x.id+x.t+x.n).toLowerCase().indexOf(q)!==-1;});el.innerHTML=f.length?f.map(function(x){return "<div class=\'item\'><div><b>"+x.id+"</b> • "+x.t+(x.n?"<div style=\'color:#94a3b8;font-size:11px\'>"+x.n+"</div>":"")+"</div><button style=\'width:auto;margin:0;padding:4px 8px;background:#ef4444;color:#fff\' onclick=\'del(\""+x.id+"\")\'>حذف</button></div>";}).join(""):"لا توجد نتائج";}function addItem(){var v=document.getElementById("inp").value.trim();if(!v)return;var n=document.getElementById("note").value.trim();var id="#"+String(items.length+1).padStart(4,"0");items.unshift({id:id,t:v,n:n});document.getElementById("inp").value="";document.getElementById("note").value="";save();render();}function del(id){items=items.filter(function(x){return x.id!==id;});save();render();}render();<\/script></body></html>';
+        '<script>var items=[];try{items=JSON.parse(localStorage.getItem("af_items_v21"))||[];}catch(e){}function save(){try{localStorage.setItem("af_items_v21",JSON.stringify(items));}catch(e){}}function render(){var q=(document.getElementById("search").value||"").toLowerCase();var el=document.getElementById("list");var f=items.filter(function(x){return !q||(x.id+x.t+x.n).toLowerCase().indexOf(q)!==-1;});el.innerHTML=f.length?f.map(function(x){return "<div class=\'item\'><div><b>"+x.id+"</b> • "+x.t+(x.n?"<div style=\'color:#94a3b8;font-size:11px\'>"+x.n+"</div>":"")+"</div><button style=\'width:auto;margin:0;padding:4px 8px;background:#ef4444;color:#fff\' onclick=\'del(\""+x.id+"\")\'>حذف</button></div>";}).join(""):"لا توجد نتائج";}function addItem(){var v=document.getElementById("inp").value.trim();if(!v)return;var n=document.getElementById("note").value.trim();var id="#"+String(items.length+1).padStart(4,"0");items.unshift({id:id,t:v,n:n});document.getElementById("inp").value="";document.getElementById("note").value="";save();render();}function del(id){items=items.filter(function(x){return x.id!==id;});save();render();}render();<\/script></body></html>';
     }
 
     async function callGemini(promptText, statusId, btnId) {
@@ -1096,7 +1098,7 @@
         if (!text || text.toLowerCase().indexOf('<html') === -1) throw new Error('لم يرجع Gemini كود HTML صالحاً.');
         var finish = data.candidates && data.candidates[0] && data.candidates[0].finishReason;
         if (finish === 'MAX_TOKENS' || text.toLowerCase().indexOf('</html>') === -1) {
-          throw new Error('انقطع الكود قبل نهايته. أعد المحاولة أو قلّل التفاصيل.');
+          throw new Error('انقطع الكود قبل نهايته. استخدم زر «+ إضافة ميزة/شاشة جديدة» لبناء التطبيق على مراحل.');
         }
         return text;
       } catch (err) {
@@ -1154,23 +1156,23 @@
       }
 
       var targetEndpoint = proxy ? proxy : ('[https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=)' + apiKey);
-      var permList = [];
+      var pluginList = [];
       var pr = state.arch.perms || {};
-      if (pr.cam) permList.push('كاميرا وصور');
-      if (pr.mic) permList.push('ميكروفون/صوت');
-      if (pr.files) permList.push('رفع ملفات');
-      if (pr.share) permList.push('مشاركة');
-      if (pr.vibe) permList.push('اهتزاز');
+      if (pr.cam) pluginList.push('@capacitor/camera');
+      if (pr.files) pluginList.push('@capacitor/filesystem');
+      if (pr.notif) pluginList.push('@capacitor/local-notifications');
+      if (pr.vibe) pluginList.push('@capacitor/haptics');
 
-      var v20Rules =
-        '\n\n## قواعد V20 Ultra+ الصارمة (إلزامية في كل تطبيق):\n' +
+      var v21Rules =
+        '\n\n## قواعد V21 Max الصارمة (إلزامية في كل تطبيق):\n' +
         '1. الإخراج المباشر بدون سرد: في أي طلب يرسله التطبيق إلى Gemini، أضف في بداية البرومبت هذا التوجيه حرفياً: "أعطِ النتيجة النهائية المباشرة فقط بشكل نقاط مختصرة أو بطاقات قصيرة جداً (سطر واحد لكل بند). ممنوع أي مقدمة مثل (بصفتي...) أو شرح أسباب أو خاتمة أو علامات Markdown مثل ** أو ### أو ---."\n' +
         '2. التقدير الرقمي بدون رفض: في تطبيقات الصور والقياسات، إذا غاب مقياس مرجعي أو تفاصيل دقيقة، قدّم تقديراً رقمياً تقريبياً فوراً ولا ترفض التحليل أبداً.\n' +
         '3. تمييز السجلات والفهرسة للبحث: كل نتيجة تُحفظ في السجل يجب أن تتضمن تلقائياً: (أ) رقم معرّف فريد متسلسل (مثل #0001، #0002) لا يتكرر أبداً، (ب) صورة مصغّرة (thumbnail) للملف المرفوع داخل بطاقة السجل، (ج) عنواناً دقيقاً للعنصر وليس عنواناً عاماً مثل "عملية جديدة"، (د) حفظ نص الملاحظات الإضافية للمستخدم كوسم مميز. ويجب أن يبحث شريط البحث في: المعرّف، العنوان، الملاحظات، التاريخ، والأرقام معاً.\n' +
         '4. استقرار الواجهة والتحميل: أي شريط تنبيه (Toast) يجب أن يختفي تلقائياً بعد ثانيتين أو فوراً عند الضغط عليه، وألا يغطي شريط التنقل السفلي أبداً. وأي زر تحليل يستدعي fetch يجب أن يوقف مؤشر التحميل دائماً داخل finally ويعرض رسالة خطأ واضحة عند الفشل.\n' +
-        '5. قاعدة التكيّف الذكي الشامل والاتصال الصحيح بـ Gemini (تنطبق على أي فكرة تطبيق دون استثناء): قبل كتابة الكود، افهم طبيعة التطبيق ووظيفته الأساسية بدقة وحدّد أين يحتاج المستخدم فعلاً إلى ذكاء اصطناعي (تحليل، توليد، فهم نصوص أو صور، اقتراحات، محادثة، أو أي وظيفة مبتكرة أخرى) وأين يكون التنفيذ المحلي أسرع وأدق. لأي وظيفة تحتاج الذكاء الاصطناعي، استخدم fetch إلى ' + targetEndpoint + ' حصراً بهذه الصيغة: method: "POST"، headers: {"Content-Type": "application/json"}، body: JSON.stringify({ contents: [{ parts: [{ text: PROMPT }] }] }) واستخرج النص من data.candidates[0].content.parts[0].text (ومع inlineData عند وجود صور/ملفات). عند استخدام Cloudflare Proxy URL لا تضف ?key= لنهاية الرابط. ممنوع تماماً إخفاء الخطأ برسالة "تعذر الاتصال بالخادم" أو التحول لوهمي صامت؛ اعرض نص الخطأ الحقيقي (status + message) فقط إذا رجع res.ok === false.\n' +
+        '5. قاعدة التكيّف الذكي الشامل والاتصال الصحيح بـ Gemini (تنطبق على أي فكرة تطبيق دون استثناء): قبل كتابة الكود، افهم طبيعة التطبيق ووظيفته الأساسية بدقة وحدّد أين يحتاج المستخدم فعلاً إلى ذكاء اصطناعي وأين يكون التنفيذ المحلي أسرع وأدق. لأي وظيفة تحتاج الذكاء الاصطناعي، استخدم fetch إلى ' + targetEndpoint + ' حصراً بهذه الصيغة: method: "POST"، headers: {"Content-Type": "application/json"}، body: JSON.stringify({ contents: [{ parts: [{ text: PROMPT }] }] }) واستخرج النص من data.candidates[0].content.parts[0].text (ومع inlineData عند وجود صور/ملفات). عند استخدام Cloudflare Proxy URL لا تضف ?key= لنهاية الرابط. ممنوع تماماً إخفاء الخطأ برسالة "تعذر الاتصال بالخادم" أو التحول لوهمي صامت؛ اعرض نص الخطأ الحقيقي (status + message) فقط إذا رجع res.ok === false.\n' +
         '6. قاعدة التخزين المحلي المتقدم (IndexedDB): إذا كان التطبيق يتعامل مع صور أو ملفات أو سجلات كثيرة أوفلاين، استخدم IndexedDB (مع دوال idbSave / idbGetAll / idbDelete) لتخزين البيانات الكبيرة بدلاً من الاعتماد الكامل على localStorage المحدود (~5MB)، مع إبقاء safeSave / safeLoad فقط للإعدادات الخفيفة.\n' +
-        '7. قاعدة المحركات الثقيلة والألعاب (HTML5 Canvas / WebGL / Web Audio): إذا كانت فكرة التطبيق لعبة تفاعلية، أو محرر صور/فيديو/صوت، فابنِ الواجهة الأساسية باستخدام HTML5 Canvas (مع requestAnimationFrame لحركة 60fps أو فلاتر canvas.filter) وWeb Audio API للمؤثرات أوفلاين، بدلاً من مجرد أزرار HTML ثابتة.\n';
+        '7. قاعدة المحركات الثقيلة والألعاب (HTML5 Canvas / Web Audio / MediaRecorder): إذا كانت فكرة التطبيق لعبة تفاعلية أو محرر صور/فيديو/صوت، فابنِ الواجهة الأساسية باستخدام HTML5 Canvas (مع requestAnimationFrame لحركة 60fps أو فلاتر canvas.filter) وMediaRecorder لتسجيل الفيديو محلياً وWeb Audio API للمؤثرات أوفلاين.\n' +
+        '8. قاعدة الثلاثي الأبعاد والإضافات الأصلية (Three.js + Capacitor): ' + (pr.threeD ? 'فعّل مكتبة Three.js عبر CDN ([https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js](https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js)) لبناء المشهد ثلاثي الأبعاد.' : 'استخدم Three.js فقط إذا طلبت الفكرة رسوميات 3D.') + ' وعند استخدام إضافات أندرويد (' + (pluginList.join(', ') || 'بدون إضافات') + ') استدعها عبر window.Capacitor.Plugins بأمان مع بديل ويب (Web fallback) عند العمل في المتصفح.\n';
 
       var prompt =
         'أنت مهندس برمجيات تطبيقات أندرويد ويب محترف. ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين.\n\n' +
@@ -1178,8 +1180,7 @@
         '- يمنع استخدام alert() أو confirm() نهائياً.\n' +
         '- ممنوع وضع خانة لإدخال API Key داخل واجهة التطبيق الناتج.\n' +
         '- نمط التنقل المطلوب: ' + state.arch.nav + '.\n' +
-        '- صلاحيات الجهاز المطلوبة: ' + (permList.join('، ') || 'الأساسية فقط') + '.\n' +
-        cloudInstruction + v20Rules +
+        cloudInstruction + v21Rules +
         '\nمواصفات التطبيق:\n' +
         Object.keys(archAnswers).map(function(k) { return '- ' + k + ': ' + archAnswers[k]; }).join('\n') +
         '\n\nأعد لي كود HTML كامل فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html> بدون أي شرح أو markdown.';
@@ -1218,6 +1219,30 @@
         syncEditorFromProject();
         setStudioView('preview');
         showToast('تم تحديث التطبيق');
+      }
+    }
+
+    // البناء المرحلي لكسر حد Max Tokens
+    async function addFeatureStage() {
+      var p = getActiveProject();
+      var req = byId('edit-ai-prompt').value.trim();
+      if (!p || !p.html) { showToast('ولّد التطبيق الأساسي أولاً.'); return; }
+      if (!req) { showToast('اكتب الميزة أو الشاشة الجديدة في الخانة أولاً.'); return; }
+      var prompt =
+        'أنت مهندس برمجيات محترف تعمل بنظام «البناء المرحلي». هذا كود التطبيق الحالي:\n\n' + p.html +
+        '\n\nالمطلوب إضافة هذه الميزة أو الشاشة الجديدة فوق الكود الحالي دون حذف أو إتلاف أي ميزة سابقة:\n' + req +
+        '\n\nأعد كود HTML الكامل المحدّث فقط بدون أي شرح أو markdown.';
+      var updated = await callGemini(prompt, 'edit-ai-status', 'stage-add-btn');
+      if (updated) {
+        pushHistory(p, 'قبل إضافة مرحلة: ' + req.slice(0, 20));
+        p.html = updated;
+        p.updated = Date.now();
+        saveState();
+        byId('edit-ai-prompt').value = '';
+        byId('edit-ai-status').textContent = 'تمت إضافة الميزة الجديدة وحفظ النسخة السابقة!';
+        syncEditorFromProject();
+        setStudioView('preview');
+        showToast('تمت إضافة الميزة');
       }
     }
 
@@ -1334,12 +1359,12 @@
       try {
         if (isMulti) {
           var parts = splitHtmlProject(p.html);
-          await uploadSingleGithubFile('app.html', parts.html, 'Update app.html (multi-file) from AppForge V20 Ultra+');
-          if (parts.css) await uploadSingleGithubFile('style.css', parts.css, 'Update style.css from AppForge V20 Ultra+');
-          if (parts.js) await uploadSingleGithubFile('app.js', parts.js, 'Update app.js from AppForge V20 Ultra+');
+          await uploadSingleGithubFile('app.html', parts.html, 'Update app.html (multi-file) from AppForge V21 Max');
+          if (parts.css) await uploadSingleGithubFile('style.css', parts.css, 'Update style.css from AppForge V21 Max');
+          if (parts.js) await uploadSingleGithubFile('app.js', parts.js, 'Update app.js from AppForge V21 Max');
           ghLog('تم رفع app.html + style.css + app.js بنجاح!');
         } else {
-          await uploadSingleGithubFile('app.html', p.html, 'Update app.html from AppForge V20 Ultra+');
+          await uploadSingleGithubFile('app.html', p.html, 'Update app.html from AppForge V21 Max');
           ghLog('تم رفع app.html بنجاح! سيبدأ GitHub Actions بناء الـ APK تلقائياً.');
         }
         showToast('تم الرفع بنجاح');
