@@ -709,6 +709,16 @@
       } else if (cloudMode === 'firebase' && cloudUrl && cloudKey) {
         cloudInstruction = '\n\n## الربط السحابي (Firebase):\n- ادمج Firebase Auth و Firestore باستخدام authDomain/projectId: "' + cloudUrl + '" و apiKey: "' + cloudKey + '" لتكون الحسابات والبيانات مشتركة وحقيقية.\n';
       }
+            var smartAiInstruction = '';
+      if (apiKey) {
+        smartAiInstruction =
+          '\n\n## محرك الذكاء الاصطناعي الشامل (Universal Gemini AI):\n' +
+          '- ممنوع تماماً وضع نتائج وهمية أو أرقام عشوائية (Mock Data) في الشاشة الأساسية لأي تطبيق؛ يجب أن تكون الوظيفة الأساسية حقيقية وتعمل فعلياً.\n' +
+          '- ادمج اتصالاً حقيقياً بـ Gemini API عبر fetch إلى: https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + apiKey + '.\n' +
+          '- كيّف طريقة عمل الذكاء الاصطناعي بالكامل لتناسب مجال وفكرة التطبيق (طبي، صناعي، دراسي/جامعي، إنتاجي، إبداعي، رياضي/حماسي، أو أي فكرة مبتكرة أخرى).\n' +
+          '- إذا كان التطبيق يتعامل مع صور أو كاميرا أو ملفات، حوّل الملف المرفوع إلى base64 (inlineData) وأرسله للتحليل الفعلي مع تخصيص البرومبت حسب نوع التطبيق (مثل: تحليل أبعاد/عدّ أشياء للصناعي، شرح وحل تمارين للدراسي، تحليل بصري للطبي مع تنبيه استشارة مختص، أو توليد محتوى وأفكار للإبداعي والإنتاجي).\n';
+      }
+
 
       var prompt =
         'أنت مدير تصميم منتجات أول ومهندس برمجيات تطبيقات أندرويد ويب. ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين.\n\n' +
