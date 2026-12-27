@@ -1687,17 +1687,33 @@
       if (!isCode) applyPreview(true);
     }
 
-    function applyPreview(stay) {
+        function applyPreview(stay) {
       var p = getActive();
       if (!p) return;
       p.html = byId('code-editor').value;
       saveStore();
-      byId('preview-frame').srcdoc = p.html || '';
+      var consoleEl = byId('preview-console');
+      if (consoleEl) { consoleEl.style.display = 'none'; consoleEl.innerHTML = ''; }
+      var raw = p.html || '';
+      var catcher = '<script>window.addEventListener("error",function(e){parent.postMessage({type:"APPFORGE_ERR",msg:e.message,line:e.lineno},"*");});window.addEventListener("unhandledrejection",function(e){parent.postMessage({type:"APPFORGE_ERR",msg:(e.reason&&e.reason.message)||String(e.reason),line:0},"*");});<\/script>';
+      var finalHtml = raw.indexOf('</head>') !== -1 ? raw.replace('</head>', catcher + '</head>') : catcher + raw;
+      byId('preview-frame').srcdoc = finalHtml;
       if (!stay) {
         setStudioView('preview');
         showToast('تم تحديث المعاينة');
       }
     }
+
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'APPFORGE_ERR') {
+        var consoleEl = byId('preview-console');
+        if (consoleEl) {
+          consoleEl.style.display = 'block';
+          consoleEl.innerHTML += '<div>⚠️ Error (line ' + e.data.line + '): ' + e.data.msg + '</div>';
+        }
+      }
+    });
+
 
     function copyCode() {
       try {
