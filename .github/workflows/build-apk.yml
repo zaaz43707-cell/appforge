@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'app.html'
+      - 'style.css'
+      - 'app.js'
       - 'www/**'
 
 jobs:
@@ -27,7 +30,13 @@ jobs:
       - name: Prepare Web App and Capacitor
         run: |
           mkdir -p www
-          if [ ! -f "www/index.html" ] && [ -f "index.html" ]; then cp index.html www/index.html; fi
+          if [ -f "app.html" ]; then
+            cp app.html www/index.html
+          elif [ ! -f "www/index.html" ] && [ -f "index.html" ]; then
+            cp index.html www/index.html
+          fi
+          if [ -f "style.css" ]; then cp style.css www/style.css; fi
+          if [ -f "app.js" ]; then cp app.js www/app.js; fi
           rm -f package.json package-lock.json capacitor.config.json
           rm -rf android node_modules
           npm init -y
