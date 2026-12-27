@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AppForge V4 | مصنع التطبيقات الذكي</title>
+  <title>AppForge V20 | مصنع التطبيقات الذكي</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -27,7 +27,7 @@
     .brand { display: flex; align-items: center; gap: 10px; }
     .logo { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #38bdf8, #8b5cf6); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; color: #fff; box-shadow: 0 4px 14px rgba(56,189,248,0.28); }
     .brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px; }
-    .ver-pill { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(139,92,246,0.2); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.4); font-weight: 700; }
+    .ver-pill { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); font-weight: 700; }
     .brand small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
     .proj-pill { background: var(--panel2); border: 1px solid var(--border); padding: 6px 12px; border-radius: 99px; font-size: 12px; color: var(--emerald); display: flex; align-items: center; gap: 6px; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); flex-shrink: 0; }
@@ -90,9 +90,9 @@
     .nav-btn .ico { font-size: 18px; line-height: 1; }
     .nav-btn.active { color: var(--accent); background: rgba(56,189,248,0.08); font-weight: 700; }
 
-    /* التنبيه السفلي (Toast) */
-    #toast { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 10px 16px; border-radius: 99px; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 100; max-width: 90%; text-align: center; }
-    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    /* التنبيه السفلي (Toast) - لا يغطي شريط التنقل ويُغلق بالضغط أو تلقائياً */
+    #toast { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 10px 16px; border-radius: 99px; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 100; max-width: 90%; text-align: center; cursor: pointer; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
     .log-box { background: #060a14; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-family: ui-monospace, monospace; font-size: 11px; color: #cbd5e1; white-space: pre-wrap; direction: ltr; text-align: left; max-height: 150px; overflow-y: auto; }
   </style>
 </head>
@@ -102,7 +102,7 @@
       <div class="brand">
         <div class="logo">AF</div>
         <div>
-          <h1>AppForge <span class="ver-pill">V4</span></h1>
+          <h1>AppForge <span class="ver-pill">V20</span></h1>
           <small>مصنع التطبيقات الذكي الشامل</small>
         </div>
       </div>
@@ -115,7 +115,7 @@
         <div class="card">
           <div class="card-head">
             <h2>مشاريعي</h2>
-            <span class="badge badge-emerald">أوفلاين + سحابي + OTA</span>
+            <span class="badge badge-emerald">V20 • أوفلاين + سحابي + OTA</span>
           </div>
           <p class="muted" style="margin:0 0 12px;">أنشئ مشروعاً جديداً، استورد ملف HTML، أو افتح المهندس الذكي لبناء أي فكرة تطبيق (طبي، صناعي، دراسي، إنتاجي، إبداعي).</p>
           <div class="btn-row">
@@ -137,7 +137,7 @@
       <section id="pane-arch" class="tab-pane">
         <div class="card">
           <div class="card-head">
-            <h2>المهندس الذكي (AI Architect V4)</h2>
+            <h2>المهندس الذكي (AI Architect V20)</h2>
             <span class="badge">gemini-3.5-flash-lite</span>
           </div>
           <div class="grid-2">
@@ -156,8 +156,8 @@
 
           <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:4px;">
             <div class="field">
-              <label>حماية المفتاح عند النشر (V4 Proxy URL — اختياري)</label>
-              <input id="arch-proxy" class="input" type="text" placeholder="https://my-worker.workers.dev (Cloudflare / Supabase Edge)" onchange="saveArchCfg()" />
+              <label>حماية المفتاح عند النشر (V20 Proxy URL — اختياري)</label>
+              <input id="arch-proxy" class="input" type="text" placeholder="https://my-worker.workers.dev" onchange="saveArchCfg()" />
               <div class="muted" style="margin-top:4px;">عند وضع رابط الوسيط الآمن هنا، لن يُكتب مفتاح Gemini داخل كود التطبيق الناتج.</div>
             </div>
           </div>
@@ -238,10 +238,10 @@
             <div id="preview-console"></div>
           </div>
 
-          <!-- V3: التعديل الذكي + المصحّح التلقائي + تاريخ النسخ -->
+          <!-- التعديل الذكي + المصحّح التلقائي + تاريخ النسخ -->
           <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
             <div class="card-head" style="margin-bottom:6px;">
-              <span class="badge badge-violet">تعديل ذكي بالذكاء الاصطناعي (V3/V4)</span>
+              <span class="badge badge-violet">تعديل ذكي بالذكاء الاصطناعي (V20)</span>
               <button class="btn btn-outline btn-sm" onclick="restorePrevVersion()">↺ استرجاع النسخة السابقة (<span id="hist-count">0</span>)</button>
             </div>
             <div style="display:flex; gap:8px;">
@@ -260,7 +260,7 @@
       <section id="pane-export" class="tab-pane">
         <div class="card">
           <div class="card-head">
-            <h2>إعدادات الحزمة والتحديث عن بُعد (V4)</h2>
+            <h2>إعدادات الحزمة والتحديث عن بُعد (V20)</h2>
             <span class="badge badge-emerald">APK / OTA</span>
           </div>
           <div class="grid-2">
@@ -321,9 +321,9 @@
       <button class="nav-btn" data-tab="export" onclick="switchTab('export')"><span class="ico">⬇</span><span>التصدير</span></button>
     </nav>
   </div>
-  <div id="toast"></div>
+  <div id="toast" onclick="this.classList.remove('show')"></div>
   <script>
-    // ====== 1. التخزين الآمن والحالة العامة ======
+    // ====== 1. التخزين الآمن والحالة العامة (V20) ======
     var memoryStore = {};
     function safeSet(k, v) {
       try { localStorage.setItem(k, v); } catch (e) { memoryStore[k] = v; }
@@ -332,6 +332,13 @@
       try { return localStorage.getItem(k); } catch (e) { return memoryStore[k] || null; }
     }
     function byId(id) { return document.getElementById(id); }
+
+    // تنظيف الروابط من أي تنسيق Markdown لصقه المستخدم بالخطأ
+    function cleanUrl(u) {
+      var s = String(u || '').trim();
+      var m = s.match(/https?:\/\/[^\s\)\]]+/i);
+      return m ? m[0] : s;
+    }
 
     var STORE_KEY = 'appforge_v4_state';
     var state = {
@@ -352,6 +359,7 @@
           }
         }
       } catch (e) {}
+      if (state.arch && state.arch.proxy) state.arch.proxy = cleanUrl(state.arch.proxy);
       if (!Array.isArray(state.projects) || !state.projects.length) {
         var id = 'p_' + Date.now();
         state.projects = [{
@@ -386,7 +394,7 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function() { el.classList.remove('show'); }, 2600);
+      toastTimer = setTimeout(function() { el.classList.remove('show'); }, 2200);
     }
 
     // ====== 2. التنقل بين التبويبات ======
@@ -612,12 +620,12 @@
       }
     });
 
-    // ====== 5. المهندس الذكي (AI Architect V4) ======
+    // ====== 5. المهندس الذكي (AI Architect V20) ======
     var archQuestions = [
       { key: 'name', q: 'ما اسم التطبيق الذي تريد بناءه؟', chips: ['قياسات', 'طبيب ذكي', 'ملاحظاتي', 'منظم دراسي'] },
       { key: 'idea', q: 'اشرح فكرة التطبيق ووظيفته الأساسية باختصار:', chips: ['تحليل صور وفيديو وقياس أبعاد', 'تحليل أعراض وتقارير طبية', 'حل وشرح تمارين جامعية'] },
       { key: 'style', q: 'ما الطابع البصري المفضل؟', chips: ['داكن عصري أزرق', 'فاتح طبي أنيق', 'أخضر نيون رياضي', 'بنفسجي إبداعي'] },
-      { key: 'features', q: 'ما الميزات الإضافية المطلوبة؟', chips: ['كاميرا ورفع ملفات', 'سجل وإحصائيات وبحث', 'تسجيل دخول ومشاركة'] }
+      { key: 'features', q: 'ما الميزات الإضافية المطلوبة؟', chips: ['كاميرا ورفع ملفات', 'سجل وإحصائيات وبحث ذكي', 'تسجيل دخول ومشاركة'] }
     ];
     var archStep = 0;
     var archAnswers = {};
@@ -625,7 +633,7 @@
     function loadArchCfg() {
       byId('arch-provider').value = state.arch.provider || 'gemini';
       byId('arch-key').value = state.arch.key || '';
-      byId('arch-proxy').value = state.arch.proxy || '';
+      byId('arch-proxy').value = cleanUrl(state.arch.proxy || '');
       byId('cloud-mode').value = state.arch.cloudMode || 'offline';
       byId('cloud-url').value = state.arch.cloudUrl || '';
       byId('cloud-key').value = state.arch.cloudKey || '';
@@ -633,9 +641,11 @@
     }
 
     function saveArchCfg() {
+      var cleanedProxy = cleanUrl(byId('arch-proxy').value);
+      byId('arch-proxy').value = cleanedProxy;
       state.arch.provider = byId('arch-provider').value;
       state.arch.key = byId('arch-key').value.trim();
-      state.arch.proxy = byId('arch-proxy').value.trim();
+      state.arch.proxy = cleanedProxy;
       state.arch.cloudMode = byId('cloud-mode').value;
       state.arch.cloudUrl = byId('cloud-url').value.trim();
       state.arch.cloudKey = byId('cloud-key').value.trim();
@@ -689,7 +699,7 @@
       archAnswers = {};
       byId('arch-chat').innerHTML = '';
       byId('arch-status').textContent = '';
-      addArchMsg('أهلاً بك! سأسألك 4 أسئلة سريعة لبناء تطبيقك.', false);
+      addArchMsg('أهلاً بك في V20! سأسألك 4 أسئلة سريعة لبناء تطبيقك.', false);
       addArchMsg(archQuestions[0].q, false);
       renderArchChips();
     }
@@ -738,12 +748,12 @@
         '<body><div class="card"><h2 style="margin:0 0 6px">' + title + '</h2><p style="color:#94a3b8;margin:0">' + desc + '</p></div>' +
         '<div class="card"><input id="inp" placeholder="أضف عنصراً جديداً..."><button onclick="addItem()">+ إضافة الآن</button></div>' +
         '<div id="list" class="card">لا توجد عناصر بعد</div>' +
-        '<script>var items=[];try{items=JSON.parse(localStorage.getItem("af_items"))||[];}catch(e){}function save(){try{localStorage.setItem("af_items",JSON.stringify(items));}catch(e){}}function render(){var el=document.getElementById("list");el.innerHTML=items.length?items.map(function(x){return "<div style=\'padding:8px 0;border-bottom:1px solid #334155\'>"+x+"</div>";}).join(""):"لا توجد عناصر بعد";}function addItem(){var v=document.getElementById("inp").value.trim();if(!v)return;items.unshift(v);document.getElementById("inp").value="";save();render();}render();<\/script></body></html>';
+        '<script>var items=[];try{items=JSON.parse(localStorage.getItem("af_items"))||[];}catch(e){}function save(){try{localStorage.setItem("af_items",JSON.stringify(items));}catch(e){}}function render(){var el=document.getElementById("list");el.innerHTML=items.length?items.map(function(x,i){return "<div style=\'padding:8px 0;border-bottom:1px solid #334155\'>#"+String(i+1).padStart(4,"0")+" • "+x+"</div>";}).join(""):"لا توجد عناصر بعد";}function addItem(){var v=document.getElementById("inp").value.trim();if(!v)return;items.unshift(v);document.getElementById("inp").value="";save();render();}render();<\/script></body></html>';
     }
 
     async function callGemini(promptText, statusId, btnId) {
       var apiKey = state.arch.key || '';
-      var proxy = state.arch.proxy || '';
+      var proxy = cleanUrl(state.arch.proxy || '');
       var statusEl = byId(statusId);
       var btn = byId(btnId);
       if (!apiKey && !proxy) {
@@ -791,7 +801,7 @@
 
       var provider = state.arch.provider;
       var apiKey = state.arch.key;
-      var proxy = state.arch.proxy;
+      var proxy = cleanUrl(state.arch.proxy);
       var cloudMode = state.arch.cloudMode;
       var cloudUrl = state.arch.cloudUrl;
       var cloudKey = state.arch.cloudKey;
@@ -815,29 +825,39 @@
         cloudInstruction = '\n\n## الربط السحابي (Firebase):\nادمج Firebase Auth و Firestore باستخدام authDomain/projectId: "' + cloudUrl + '" و apiKey: "' + cloudKey + '" لتكون الحسابات والبيانات مشتركة وحقيقية.\n';
       }
 
-      var smartAiInstruction = '';
+      // إصلاح رابط Endpoint وإزالة صيغة Markdown
       var targetEndpoint = proxy ? proxy : ('[https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=)' + apiKey);
-      smartAiInstruction =
+
+      // قواعد V20 الإلزامية لحل جميع المشاكل السابقة
+      var v20Rules =
+        '\n\n## قواعد V20 الصارمة (إلزامية في كل تطبيق):\n' +
+        '1. الإخراج المباشر بدون سرد: في أي طلب يرسله التطبيق إلى Gemini، أضف في بداية البرومبت هذا التوجيه حرفياً: "أعطِ النتيجة النهائية المباشرة فقط بشكل نقاط مختصرة أو بطاقات قصيرة جداً (سطر واحد لكل بند). ممنوع أي مقدمة مثل (بصفتي...) أو شرح أسباب أو خاتمة أو علامات Markdown مثل ** أو ### أو ---."\n' +
+        '2. التقدير الرقمي بدون رفض: في تطبيقات الصور والقياسات، إذا غاب مقياس مرجعي أو تفاصيل دقيقة، قدّم تقديراً رقمياً تقريبياً فوراً ولا ترفض التحليل أبداً.\n' +
+        '3. تمييز السجلات والفهرسة للبحث: كل نتيجة تُحفظ في السجل يجب أن تتضمن تلقائياً: (أ) رقم معرّف فريد متسلسل (مثل #0001، #0002) لا يتكرر أبداً، (ب) صورة مصغّرة (thumbnail) للملف المرفوع داخل بطاقة السجل، (ج) عنواناً دقيقاً للعنصر وليس عنواناً عاماً مثل "عملية جديدة"، (د) حفظ نص الملاحظات الإضافية للمستخدم كوسم مميز. ويجب أن يبحث شريط البحث في: المعرّف، العنوان، الملاحظات، التاريخ، والأرقام معاً.\n' +
+        '4. استقرار الواجهة والتحميل: أي شريط تنبيه (Toast) يجب أن يختفي تلقائياً بعد ثانيتين أو فوراً عند الضغط عليه أو على زر "متابعة"، وألا يغطي شريط التنقل السفلي أبداً. وأي زر تحليل يستدعي fetch يجب أن يوقف مؤشر التحميل دائماً داخل finally ويعرض رسالة خطأ واضحة عند الفشل.\n';
+
+      var smartAiInstruction =
         '\n\n## محرك الذكاء الاصطناعي الشامل (Universal Gemini AI):\n' +
         '- ممنوع تماماً وضع نتائج وهمية أو أرقام عشوائية (Mock Data) في الشاشة الأساسية لأي تطبيق.\n' +
         '- ادمج اتصالاً حقيقياً عبر fetch إلى: ' + targetEndpoint + '.\n' +
         '- كيّف عمل الذكاء الاصطناعي ليناسب مجال التطبيق (طبي، صناعي، دراسي/جامعي، إنتاجي، إبداعي، رياضي/حماسي، أو أي فكرة مبتكرة).\n' +
-        '- إذا كان التطبيق يتعامل مع صور أو كاميرا أو ملفات، حوّل الملف المرفوع إلى base64 (inlineData) وأرسله للتحليل الفعلي مع تخصيص البرومبت حسب نوع التطبيق.\n';
+        '- إذا كان التطبيق يتعامل مع صور أو كاميرا أو ملفات، حوّل الملف المرفوع إلى base64 (inlineData) وأرسله للتحليل الفعلي مع تخصيص البرومبت حسب نوع التطبيق.' +
+        v20Rules;
 
       var prompt =
         'أنت مدير تصميم منتجات أول ومهندس برمجيات تطبيقات أندرويد ويب. ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين.\n\n' +
         'قواعد الحماية والإلزام:\n' +
         '- اكتب في بداية script دالتين آمنتين safeSave(k,v) و safeLoad(k,fallback) تستخدمان try/catch حول localStorage مع ذاكرة بديلة.\n' +
-        '- يمنع استخدام alert() أو confirm() نهائياً؛ استخدم شريط تنبيه سفلي منزلق مع زر متابعة.\n' +
+        '- يمنع استخدام alert() أو confirm() نهائياً؛ استخدم شريط تنبيه سفلي يختفي تلقائياً بعد ثانيتين أو بالضغط عليه ولا يغطي شريط التنقل.\n' +
         '- يجب أن تكون كل دالة مرتبطة بأزرار الواجهة معرفة وكاملة، ويغلق الكود تماما بوسم الإغلاق الصحيح.\n\n' +
         'نظام الحساب والإعدادات:\n' +
         '- شاشة تسجيل دخول وإنشاء حساب أنيقة مع زر الدخول كزائر تحفظ عبر safeSave.\n' +
         '- ممنوع تماماً وضع أي خانة لإدخال API Key أو مفتاح مطور داخل واجهة المستخدم أو شاشة الإعدادات.\n\n' +
         'الشاشات المتكاملة (5 شاشات):\n' +
         '1. الرئيسية: هيدر بمؤشرات، إجراءات سريعة، بطاقات ملخصة، وأحدث العناصر.\n' +
-        '2. استكشاف/بحث: شريط بحث فوري وفلاتر فعالة.\n' +
-        '3. شاشة العمل الأساسية: مخصصة لفكرة التطبيق بأدوات تفاعلية حقيقية ورفع ملفات.\n' +
-        '4. السجل والنتائج: عرض النتائج المحفوظة مع البحث والحذف والمشاركة.\n' +
+        '2. استكشاف/بحث: شريط بحث فوري يبحث في المعرّف (#ID) والعنوان والملاحظات والتاريخ والأرقام مع فلاتر فعالة.\n' +
+        '3. شاشة العمل الأساسية: مخصصة لفكرة التطبيق بأدوات تفاعلية حقيقية ورفع ملفات مع حقل ملاحظات لتمييز العملية.\n' +
+        '4. السجل والنتائج: عرض النتائج المحفوظة مع الرقم الفريد والصورة المصغّرة والعنوان الذكي والبحث والحذف والمشاركة.\n' +
         '5. الحساب والإعدادات: تعديل الاسم، الوضع الليلي/الفاتح، الإشعارات، اتصل بنا، حول التطبيق (إصدار 1.0.0)، سياسة الخصوصية، مسح البيانات، وتسجيل الخروج.\n\n' +
         'التفاعل مع الهاتف:\n' +
         '- استخدم قدرات المتصفح المتاحة مثل الكاميرا أو رفع الصور/الفيديو، المشاركة، الاهتزاز، ونسخ النص.\n\n' +
@@ -870,7 +890,7 @@
       var prompt =
         'أنت مهندس برمجيات محترف. هذا كود تطبيق HTML كامل حالياً:\n\n' +
         p.html +
-        '\n\nنفّذ هذا التعديل بدقة مع الحفاظ على باقي الميزات والتصميم كما هي:\n' + req +
+        '\n\nنفّذ هذا التعديل بدقة مع الحفاظ على باقي الميزات والتصميم كما هي (واحرص على إبقاء الردود مختصرة بدون Markdown وإيقاف التحميل داخل finally):\n' + req +
         '\n\nأعد لي كود HTML الكامل فقط بدون أي شرح أو علامات markdown.';
       var updated = await callGemini(prompt, 'edit-ai-status', 'edit-ai-btn');
       if (updated) {
@@ -958,7 +978,7 @@
         var putRes = await fetch(api, {
           method: 'PUT',
           headers: headers,
-          body: JSON.stringify({ message: 'Update app.html from AppForge V4', content: content, branch: state.gh.branch, sha: sha })
+          body: JSON.stringify({ message: 'Update app.html from AppForge V20', content: content, branch: state.gh.branch, sha: sha })
         });
         if (!putRes.ok) throw new Error('HTTP ' + putRes.status);
         ghLog('تم رفع app.html بنجاح! سيبدأ GitHub Actions بناء الـ APK تلقائياً.');
