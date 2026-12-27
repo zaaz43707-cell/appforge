@@ -2103,7 +2103,7 @@
       }
     }
 
-    async function checkBuildStatus() {
+        async function checkBuildStatus() {
       var repo = byId('gh-repo').value.trim();
       var token = byId('gh-token').value.trim();
       if (!repo || !token) {
@@ -2121,7 +2121,7 @@
         });
 
         if (!res.ok) {
-          logCloud('تعذّر جلب الحالة: ' + res.status);
+          logCloud('تعذر جلب الحالة: ' + res.status);
           return;
         }
 
@@ -2133,14 +2133,35 @@
 
         var run = data.workflow_runs[0];
         var msg =
+          'البناء: #' + run.run_number + '\n' +
           'الحالة: ' + run.status + '\n' +
           'النتيجة: ' + (run.conclusion || 'قيد التنفيذ...') + '\n' +
-          'الرابط: ' + run.html_url;
+          'صفحة البناء: ' + run.html_url;
+
+        if (run.status === 'completed' && run.conclusion === 'success') {
+          var artRes = await fetch('https://api.github.com/repos/' + repo + '/actions/runs/' + run.id + '/artifacts', {
+            headers: {
+              'Authorization': 'Bearer ' + token,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (artRes.ok) {
+            var artData = await artRes.json();
+            if (artData.artifacts && artData.artifacts.length > 0) {
+              var apkArt = artData.artifacts[0];
+              msg += '\n📦 ملف الـ APK: ' + apkArt.name + '\n🔗 التحميل المباشر: ' + apkArt.archive_download_url;
+            } else {
+              msg += '\n⚠️ البناء نجح لكن لا يوجد Artifact مرفوع.';
+            }
+          }
+        }
+
         logCloud(msg);
       } catch (err) {
         logCloud('Error: ' + err.message);
       }
     }
+
 
 
     function downloadFile(name) {
