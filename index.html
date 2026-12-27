@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AppForge V20 Ultra | مصنع التطبيقات الذكي الشامل</title>
+  <title>AppForge V20 Ultra+ | مصنع التطبيقات الذكي الشامل</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -117,8 +117,8 @@
       <div class="brand">
         <div class="logo">AF</div>
         <div>
-          <h1>AppForge <span class="ver-pill">V20 ULTRA</span></h1>
-          <small>مصنع التطبيقات الذكي (IndexedDB + متعدد الملفات)</small>
+          <h1>AppForge <span class="ver-pill">V20 ULTRA+</span></h1>
+          <small>IndexedDB + متعدد الملفات + Canvas + سحابة حقيقية</small>
         </div>
       </div>
       <div class="proj-pill" onclick="switchTab('projects')" title="تبديل المشروع"><span class="dot"></span><span id="hdr-proj-name">مشروع تجريبي</span></div>
@@ -130,7 +130,7 @@
         <div class="card">
           <div class="card-head">
             <h2>إدارة المشاريع</h2>
-            <span class="badge badge-emerald">IndexedDB + سحابي + OTA</span>
+            <span class="badge badge-emerald">Canvas + سحابة + OTA</span>
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <button class="btn btn-primary" onclick="createNewProject()">+ مشروع جديد</button>
@@ -152,13 +152,13 @@
           <h3>قوالب احترافية مستوحاة من التطبيقات العالمية</h3>
           <div class="grid-4">
             <button class="tpl-card" onclick="applyStarterTemplate('reels')"><div class="t-ico">🎬</div><div class="t-name">فيديو قصير</div><div class="t-desc">مثل تيك توك/ريلز</div></button>
-            <button class="tpl-card" onclick="applyStarterTemplate('editor')"><div class="t-ico">✂️</div><div class="t-name">محرر وسائط</div><div class="t-desc">فلاتر وقص وحفظ</div></button>
-            <button class="tpl-card" onclick="applyStarterTemplate('social')"><div class="t-ico">🌐</div><div class="t-name">شبكة تواصل</div><div class="t-desc">منشورات وإعجابات</div></button>
+            <button class="tpl-card" onclick="applyStarterTemplate('editor')"><div class="t-ico">✂️</div><div class="t-name">محرر وسائط</div><div class="t-desc">Canvas فلاتر وحفظ</div></button>
+            <button class="tpl-card" onclick="applyStarterTemplate('social')"><div class="t-ico">🌐</div><div class="t-name">شبكة تواصل</div><div class="t-desc">منشورات + سحابة</div></button>
             <button class="tpl-card" onclick="applyStarterTemplate('measure')"><div class="t-ico">📐</div><div class="t-name">قياسات ذكية</div><div class="t-desc">كاميرا + #ID + بحث</div></button>
             <button class="tpl-card" onclick="applyStarterTemplate('doctor')"><div class="t-ico">🩺</div><div class="t-name">طبيب ذكي</div><div class="t-desc">أعراض + تقارير</div></button>
             <button class="tpl-card" onclick="applyStarterTemplate('finance')"><div class="t-ico">💰</div><div class="t-name">مالية ومصاريف</div><div class="t-desc">دخل + مصروف + صافي</div></button>
             <button class="tpl-card" onclick="applyStarterTemplate('notes')"><div class="t-ico">🗂️</div><div class="t-name">ملاحظات ومهام</div><div class="t-desc">وسوم + بحث فوري</div></button>
-            <button class="tpl-card" onclick="applyStarterTemplate('game')"><div class="t-ico">🎮</div><div class="t-name">لعبة تفاعلية</div><div class="t-desc">مستويات + نقاط أوفلاين</div></button>
+            <button class="tpl-card" onclick="applyStarterTemplate('game')"><div class="t-ico">🎮</div><div class="t-name">لعبة Canvas</div><div class="t-desc">60fps أوفلاين</div></button>
           </div>
         </div>
 
@@ -222,11 +222,11 @@
 
           <div class="grid-2">
             <div class="field">
-              <label>قاعدة البيانات والحسابات</label>
+              <label>قاعدة البيانات والسحابة</label>
               <select id="cloud-mode" class="select" onchange="onCloudModeChange()">
-                <option value="offline">أوفلاين متقدم (IndexedDB للصور والملفات + localStorage)</option>
-                <option value="supabase">Supabase (حسابات + إيميل + بيانات مشتركة)</option>
-                <option value="firebase">Firebase (Auth + Firestore)</option>
+                <option value="offline">أوفلاين متقدم (IndexedDB + Canvas)</option>
+                <option value="supabase">Supabase (Auth + Storage + Realtime)</option>
+                <option value="firebase">Firebase (Auth + Storage + Firestore)</option>
               </select>
             </div>
             <div class="field">
@@ -241,14 +241,20 @@
             </div>
           </div>
 
-          <div id="cloud-fields" class="hidden grid-2">
-            <div class="field">
-              <label id="cloud-url-label">Project URL</label>
-              <input id="cloud-url" class="input" type="text" placeholder="https://xxxx.supabase.co" onchange="saveArchCfg()" />
+          <div id="cloud-fields" class="hidden">
+            <div class="grid-2">
+              <div class="field">
+                <label id="cloud-url-label">Project URL</label>
+                <input id="cloud-url" class="input" type="text" placeholder="https://xxxx.supabase.co" onchange="saveArchCfg()" />
+              </div>
+              <div class="field">
+                <label id="cloud-key-label">Public Anon / Web API Key</label>
+                <input id="cloud-key" class="input" type="password" placeholder="المفتاح العام للمشروع" onchange="saveArchCfg()" />
+              </div>
             </div>
             <div class="field">
-              <label id="cloud-key-label">Public Anon / Web API Key</label>
-              <input id="cloud-key" class="input" type="password" placeholder="المفتاح العام للمشروع" onchange="saveArchCfg()" />
+              <label>اسم حاوية الملفات والصور (Storage Bucket)</label>
+              <input id="cloud-bucket" class="input" type="text" placeholder="media" onchange="saveArchCfg()" />
             </div>
           </div>
         </div>
@@ -268,7 +274,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="skipArchQ()">تخطي</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="resetArch()">بدء من جديد</button>
           </div>
-          <button id="arch-gen-btn" type="button" class="btn btn-emerald" style="width:100%;" onclick="generateFromArch()">✦ توليد التطبيق الآن (V20 Ultra) ونقله للاستوديو</button>
+          <button id="arch-gen-btn" type="button" class="btn btn-emerald" style="width:100%;" onclick="generateFromArch()">✦ توليد التطبيق الآن (V20 Ultra+) ونقله للاستوديو</button>
           <div id="arch-status" class="muted" style="margin-top:8px;"></div>
         </div>
       </section>
@@ -303,7 +309,7 @@
             <div id="phone-frame" class="phone-frame">
               <div class="phone-bar">
                 <span>100%</span>
-                <span>Live Preview • V20 Ultra</span>
+                <span>Live Preview • V20 Ultra+</span>
                 <span>12:00</span>
               </div>
               <iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-same-origin"></iframe>
@@ -315,7 +321,7 @@
           <!-- التعديل الذكي + المصحّح التلقائي + تاريخ النسخ -->
           <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
             <div class="card-head" style="margin-bottom:6px;">
-              <span class="badge badge-violet">تعديل ذكي بالذكاء الاصطناعي (V20 Ultra)</span>
+              <span class="badge badge-violet">تعديل ذكي بالذكاء الاصطناعي (V20 Ultra+)</span>
               <button class="btn btn-outline btn-sm" onclick="toggleHistoryList()">↺ سجل النسخ (<span id="hist-count">0</span>)</button>
             </div>
             <div style="display:flex; gap:8px;">
@@ -335,7 +341,7 @@
       <section id="pane-export" class="tab-pane">
         <div class="card">
           <div class="card-head">
-            <h2>إعدادات الحزمة والتحديث عن بُعد (V20 Ultra)</h2>
+            <h2>إعدادات الحزمة والتحديث عن بُعد (V20 Ultra+)</h2>
             <span class="badge badge-emerald">APK / OTA</span>
           </div>
           <div class="grid-2">
@@ -400,7 +406,7 @@
   </div>
   <div id="toast" onclick="this.classList.remove('show')"></div>
   <script>
-    // ====== 1. التخزين الآمن والحالة العامة (V20 Ultra) ======
+    // ====== 1. التخزين الآمن والحالة العامة (V20 Ultra+) ======
     var memoryStore = {};
     function safeSet(k, v) {
       try { localStorage.setItem(k, v); } catch (e) { memoryStore[k] = v; }
@@ -430,6 +436,7 @@
         cloudMode: 'offline',
         cloudUrl: '',
         cloudKey: '',
+        cloudBucket: 'media',
         perms: { cam: true, mic: false, files: false, share: true, vibe: false }
       },
       exp: { appId: 'com.appforge.app', ver: '1.0.0', ota: '' },
@@ -450,6 +457,7 @@
       if (!state.arch.perms) state.arch.perms = { cam: true, mic: false, files: false, share: true, vibe: false };
       if (!state.arch.nav) state.arch.nav = 'bottom';
       if (!state.arch.buildMode) state.arch.buildMode = 'single';
+      if (!state.arch.cloudBucket) state.arch.cloudBucket = 'media';
       if (state.arch.proxy) state.arch.proxy = cleanUrl(state.arch.proxy);
 
       if (!Array.isArray(state.projects) || !state.projects.length) {
@@ -631,7 +639,7 @@
     function exportBackupJson() {
       var payload = JSON.stringify({
         exportedAt: new Date().toISOString(),
-        version: 'V20 Ultra',
+        version: 'V20 Ultra+',
         projects: state.projects,
         exp: state.exp
       }, null, 2);
@@ -663,19 +671,36 @@
       ev.target.value = '';
     }
 
+    function buildCanvasGameStarter() {
+      return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">' +
+        '<style>body{margin:0;background:#0b1120;color:#f8fafc;font-family:system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden}canvas{background:#0f172a;border:2px solid #334155;border-radius:14px;touch-action:none}.hud{width:340px;display:flex;justify-content:space-between;margin-bottom:8px;font-weight:700;font-size:14px}button{margin-top:10px;padding:9px 20px;border:none;border-radius:10px;background:#38bdf8;color:#0b1120;font-weight:700;cursor:pointer}</style></head>' +
+        '<body><div class="hud"><span>النقاط: <b id="sc">0</b></span><span>الأعلى: <b id="hi">0</b></span></div><canvas id="c" width="340" height="420"></canvas><button onclick="resetGame()">إعادة اللعب</button>' +
+        '<script>var c=document.getElementById("c"),ctx=c.getContext("2d"),score=0,hi=0;try{hi=+localStorage.getItem("af_hi")||0;}catch(e){}document.getElementById("hi").textContent=hi;var px=150,py=380,pw=60,ph=14,balls=[{x:170,y:40,r:10,vx:2.6,vy:3.2}];function move(clientX){var r=c.getBoundingClientRect();px=Math.max(0,Math.min(c.width-pw,(clientX-r.left)*(c.width/r.width)-pw/2));}c.addEventListener("pointermove",function(e){move(e.clientX);});c.addEventListener("pointerdown",function(e){move(e.clientX);});function resetGame(){score=0;document.getElementById("sc").textContent=0;balls=[{x:170,y:40,r:10,vx:2.6,vy:3.2}];}function loop(){ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle="#38bdf8";ctx.fillRect(px,py,pw,ph);for(var i=0;i<balls.length;i++){var b=balls[i];b.x+=b.vx;b.y+=b.vy;if(b.x<b.r||b.x>c.width-b.r)b.vx*=-1;if(b.y<b.r)b.vy*=-1;if(b.y+b.r>=py&&b.y-b.r<=py+ph&&b.x>=px&&b.x<=px+pw&&b.vy>0){b.vy*=-1.04;score++;document.getElementById("sc").textContent=score;if(score>hi){hi=score;document.getElementById("hi").textContent=hi;try{localStorage.setItem("af_hi",hi);}catch(e){}}}if(b.y>c.height+20){resetGame();}ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fillStyle="#10b981";ctx.fill();}requestAnimationFrame(loop);}loop();<\/script></body></html>';
+    }
+
+    function buildCanvasEditorStarter() {
+      return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<style>body{margin:0;padding:14px;background:#0b1120;color:#f8fafc;font-family:system-ui}.card{background:#111827;border:1px solid #1e293b;border-radius:14px;padding:12px;margin-bottom:10px}canvas{width:100%;max-height:300px;background:#0f172a;border-radius:10px;display:block;margin:8px 0}label{display:block;font-size:12px;color:#94a3b8;margin-top:6px}input[type=range]{width:100%}button,.lbl-btn{display:inline-block;padding:9px 14px;border:none;border-radius:10px;background:#38bdf8;color:#0b1120;font-weight:700;cursor:pointer;font-size:12px;margin-left:6px;margin-top:6px}</style></head>' +
+        '<body><div class="card"><h3 style="margin:0 0 6px">محرر الصور (HTML5 Canvas)</h3><label class="lbl-btn">📷 اختيار صورة<input type="file" accept="image/*" style="display:none" onchange="loadImg(event)"></label><canvas id="cv" width="600" height="380"></canvas>' +
+        '<label>السطوع</label><input id="br" type="range" min="40" max="200" value="100" oninput="draw()"><label>التباين</label><input id="ct" type="range" min="40" max="200" value="100" oninput="draw()"><label>التشبع</label><input id="st" type="range" min="0" max="200" value="100" oninput="draw()">' +
+        '<button onclick="resetF()">إعادة</button><button style="background:#10b981" onclick="saveImg()">تنزيل الصورة</button></div>' +
+        '<script>var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),img=null;function loadImg(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){img=new Image();img.onload=function(){cv.width=img.width;cv.height=img.height;draw();};img.src=ev.target.result;};r.readAsDataURL(f);}function draw(){ctx.clearRect(0,0,cv.width,cv.height);if(!img){ctx.fillStyle="#64748b";ctx.font="20px system-ui";ctx.textAlign="center";ctx.fillText("اختر صورة للبدء بالتعديل",cv.width/2,cv.height/2);return;}ctx.filter="brightness("+br.value+"%) contrast("+ct.value+"%) saturate("+st.value+"%)";ctx.drawImage(img,0,0,cv.width,cv.height);ctx.filter="none";}function resetF(){br.value=100;ct.value=100;st.value=100;draw();}function saveImg(){if(!img)return;var a=document.createElement("a");a.download="edited.png";a.href=cv.toDataURL("image/png");a.click();}draw();<\/script></body></html>';
+    }
+
     function applyStarterTemplate(type) {
       var meta = {
-        reels: { name: 'فيديو قصير (Reels)', idea: 'تطبيق فيديوهات قصيرة عمودي مثل تيك توك وريلز مع إعجابات وتعليقات ومشاركة وحسابات', style: 'داكن عصري أزرق', features: 'رفع فيديو/صور + تغذية عمودية + إعجابات + تعليقات' },
-        editor: { name: 'محرر وسائط', idea: 'تطبيق تعديل صور وفيديو مثل CapCut وPhotoroom مع فلاتر وتباين وسطوع وقص وحفظ', style: 'داكن عصري أزرق', features: 'رفع وسائط + فلاتر + معاينة فورية + تنزيل' },
-        social: { name: 'شبكة تواصل', idea: 'منصة تواصل اجتماعي مثل فيسبوك وإكس بمنشورات وصور وإعجابات وتعليقات وبحث فوري', style: 'داكن عصري أزرق', features: 'نشر + إعجابات + تعليقات + بحث' },
+        reels: { name: 'فيديو قصير (Reels)', idea: 'تطبيق فيديوهات قصيرة عمودي مثل تيك توك وريلز مع إعجابات وتعليقات ومشاركة وحسابات ورفع عبر Storage', style: 'داكن عصري أزرق', features: 'رفع فيديو/صور + تغذية عمودية + إعجابات + تعليقات' },
+        editor: { name: 'محرر وسائط (Canvas)', idea: 'تطبيق تعديل صور وفيديو باستخدام HTML5 Canvas و Web Audio مع فلاتر وتباين وسطوع وقص وحفظ أوفلاين', style: 'داكن عصري أزرق', features: 'رفع وسائط + فلاتر + معاينة فورية + تنزيل' },
+        social: { name: 'شبكة تواصل', idea: 'منصة تواصل اجتماعي مثل فيسبوك وإكس بمنشورات وصور وتخزين سحابي Supabase/Firebase ومحادثات فورية وبحث', style: 'داكن عصري أزرق', features: 'نشر + صور سحابية + إعجابات + تعليقات + بحث' },
         measure: { name: 'قياسات ذكية', idea: 'تحليل صور وفيديو وتقدير أبعاد فوري بالأرقام بدون سرد طويل مع كاميرا وملاحظات', style: 'داكن عصري أزرق', features: 'كاميرا ورفع ملفات + سجل برقم فريد #0001 + صورة مصغرة + بحث ذكي' },
         doctor: { name: 'طبيب ذكي', idea: 'تحليل أعراض وتقارير طبية وإعطاء ملخص مباشر بدون مقدمات مع حفظ السجل', style: 'فاتح طبي أنيق', features: 'رفع تقارير + سجل برقم فريد #0001 + بحث فوري' },
         finance: { name: 'مالية ومصاريف', idea: 'تسجيل دخل ومصروف يومي وحساب الصافي تلقائياً مع بحث وتصفية', style: 'داكن عصري أزرق', features: 'إحصائيات + سجل برقم فريد #0001 + بحث' },
         notes: { name: 'ملاحظات ومهام', idea: 'تدوين ملاحظات ومهام مع وسوم مميزة وبحث فوري وسجل مرتب', style: 'بنفسجي إبداعي', features: 'وسوم + سجل برقم فريد #0001 + نسخ ومشاركة' },
-        game: { name: 'لعبة تفاعلية', idea: 'لعبة محيبس عراقية تفاعلية متطورة تعمل أوفلاين بمستويات صعوبة ونقاط وجولات وأنميشن ناعم', style: 'داكن عصري أزرق مع لمسات ذهبية', features: 'مستويات صعوبة + عداد وقت + اهتزاز + سجل نقاط' }
+        game: { name: 'لعبة Canvas (60fps)', idea: 'لعبة تفاعلية سلسة مبنية على HTML5 Canvas بسرعة 60 إطار بالثانية تعمل أوفلاين مع حفظ أعلى نقاط', style: 'داكن عصري أزرق', features: 'لمس/تحريك سلس + عداد نقاط + حفظ أعلى نتيجة' }
       }[type];
       if (!meta) return;
-      createNewProject(meta.name, buildOfflineFallback(meta));
+      var starterHtml = (type === 'game') ? buildCanvasGameStarter() : ((type === 'editor') ? buildCanvasEditorStarter() : buildOfflineFallback(meta));
+      createNewProject(meta.name, starterHtml);
       archAnswers = Object.assign({}, meta);
       archStep = archQuestions.length;
       switchTab('studio');
@@ -725,6 +750,7 @@
       else if (/fetch\s*\(/.test(h)) issues.push('⚠️ توجد دالة fetch بدون كتلة finally (قد يعلق زر التحميل).');
       if (/indexedDB/i.test(h)) oks.push('✅ تخزين IndexedDB مفعّل للملفات والصور الكبيرة.');
       else if (/safeSave|localStorage/.test(h)) oks.push('✅ التخزين المحلي (localStorage) مفعّل.');
+      if (/<canvas/i.test(h)) oks.push('✅ محرك HTML5 Canvas مفعّل.');
 
       box.innerHTML = (issues.length ? issues.join('<br>') + '<br>' : '') + oks.join('<br>');
       box.classList.remove('hidden');
@@ -865,12 +891,12 @@
       }
     });
 
-    // ====== 5. المهندس الذكي (AI Architect V20 Ultra) ======
+    // ====== 5. المهندس الذكي (AI Architect V20 Ultra+) ======
     var archQuestions = [
       { key: 'name', q: 'ما اسم التطبيق الذي تريد بناءه؟', chips: ['فيديو قصير', 'محرر صور', 'قياسات ذكية', 'محيبس'] },
-      { key: 'idea', q: 'اشرح فكرة التطبيق ووظيفته الأساسية (حتى لو فكرة جديدة كلياً):', chips: ['تحليل صور وتقدير أبعاد فوري', 'محادثة ومساعد ذكي متخصص', 'منصة فيديوهات قصيرة مثل تيك توك'] },
+      { key: 'idea', q: 'اشرح فكرة التطبيق ووظيفته الأساسية (حتى لو فكرة جديدة كلياً):', chips: ['لعبة Canvas تفاعلية 60fps', 'محرر صور وفلاتر Canvas أوفلاين', 'منصة تواصل مع رفع صور ومحادثات'] },
       { key: 'style', q: 'ما الطابع البصري المفضل؟', chips: ['داكن عصري أزرق', 'فاتح طبي أنيق', 'أخضر نيون رياضي', 'بنفسجي إبداعي'] },
-      { key: 'features', q: 'ما الميزات الإضافية المطلوبة؟', chips: ['كاميرا ورفع ملفات', 'سجل برقم #0001 وبحث ذكي', 'تسجيل دخول ومشاركة'] }
+      { key: 'features', q: 'ما الميزات الإضافية المطلوبة؟', chips: ['كاميرا ورفع ملفات', 'سجل برقم #0001 وبحث ذكي', 'تسجيل دخول ومحادثات فورية'] }
     ];
     var archStep = 0;
     var archAnswers = {};
@@ -884,6 +910,7 @@
       byId('cloud-mode').value = state.arch.cloudMode || 'offline';
       byId('cloud-url').value = state.arch.cloudUrl || '';
       byId('cloud-key').value = state.arch.cloudKey || '';
+      byId('cloud-bucket').value = state.arch.cloudBucket || 'media';
       var pr = state.arch.perms || {};
       byId('perm-cam').checked = !!pr.cam;
       byId('perm-mic').checked = !!pr.mic;
@@ -904,6 +931,7 @@
       state.arch.cloudMode = byId('cloud-mode').value;
       state.arch.cloudUrl = byId('cloud-url').value.trim();
       state.arch.cloudKey = byId('cloud-key').value.trim();
+      state.arch.cloudBucket = byId('cloud-bucket').value.trim() || 'media';
       state.arch.perms = {
         cam: byId('perm-cam').checked,
         mic: byId('perm-mic').checked,
@@ -991,7 +1019,7 @@
       archAnswers = {};
       byId('arch-chat').innerHTML = '';
       byId('arch-status').textContent = '';
-      addArchMsg('أهلاً بك في V20 Ultra! سأسألك 4 أسئلة سريعة لبناء أي فكرة تطبيق.', false);
+      addArchMsg('أهلاً بك في V20 Ultra+! سأسألك 4 أسئلة سريعة لبناء أي فكرة تطبيق.', false);
       addArchMsg(archQuestions[0].q, false);
       renderArchChips();
     }
@@ -1004,7 +1032,7 @@
         archAnswers[archQuestions[archStep].key] = txt;
         archStep++;
         if (archStep < archQuestions.length) addArchMsg(archQuestions[archStep].q, false);
-        else addArchMsg('ممتاز! اضغط الآن على الزر الأخضر لتوليد التطبيق بقواعد V20 Ultra.', false);
+        else addArchMsg('ممتاز! اضغط الآن على الزر الأخضر لتوليد التطبيق بقواعد V20 Ultra+.', false);
       } else {
         archAnswers.extra = (archAnswers.extra ? archAnswers.extra + ' | ' : '') + txt;
         addArchMsg('تمت إضافة ملاحظتك. يمكنك التوليد الآن.', false);
@@ -1092,6 +1120,7 @@
       var cloudMode = state.arch.cloudMode;
       var cloudUrl = state.arch.cloudUrl;
       var cloudKey = state.arch.cloudKey;
+      var cloudBucket = state.arch.cloudBucket || 'media';
 
       if (provider !== 'gemini' || (!apiKey && !proxy)) {
         pushHistory(p, 'قبل التوليد المحلي');
@@ -1107,9 +1136,21 @@
 
       var cloudInstruction = '';
       if (cloudMode === 'supabase' && cloudUrl && cloudKey) {
-        cloudInstruction = '\n\n## الربط السحابي (Supabase):\nادمج Supabase JS عبر CDN ([https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)) باستخدام URL: "' + cloudUrl + '" و ANON KEY: "' + cloudKey + '".\n';
+        cloudInstruction =
+          '\n\n## الربط السحابي الحقيقي (Supabase Auth + Storage + Realtime):\n' +
+          'ادمج Supabase JS عبر CDN ([https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)) باستخدام:\n' +
+          '- URL: "' + cloudUrl + '"\n' +
+          '- ANON KEY: "' + cloudKey + '"\n' +
+          '- Storage Bucket لرفع الصور والملفات: "' + cloudBucket + '"\n' +
+          'فعّل: تسجيل الدخول/حساب جديد، رفع الملفات والصور إلى Storage واسترجاع الرابط العام، ومزامنة البيانات والمحادثات الفورية (Realtime) بين المستخدمين.\n';
       } else if (cloudMode === 'firebase' && cloudUrl && cloudKey) {
-        cloudInstruction = '\n\n## الربط السحابي (Firebase):\nادمج Firebase Auth و Firestore باستخدام authDomain/projectId: "' + cloudUrl + '" و apiKey: "' + cloudKey + '".\n';
+        cloudInstruction =
+          '\n\n## الربط السحابي الحقيقي (Firebase Auth + Storage + Firestore):\n' +
+          'ادمج Firebase باستخدام:\n' +
+          '- authDomain/projectId: "' + cloudUrl + '"\n' +
+          '- apiKey: "' + cloudKey + '"\n' +
+          '- Storage Bucket: "' + cloudBucket + '"\n' +
+          'فعّل: تسجيل الدخول، رفع الصور والملفات إلى Firebase Storage، وحفظ/مزامنة المنشورات والمحادثات لحظياً في Firestore.\n';
       }
 
       var targetEndpoint = proxy ? proxy : ('[https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=)' + apiKey);
@@ -1122,13 +1163,14 @@
       if (pr.vibe) permList.push('اهتزاز');
 
       var v20Rules =
-        '\n\n## قواعد V20 Ultra الصارمة (إلزامية في كل تطبيق):\n' +
+        '\n\n## قواعد V20 Ultra+ الصارمة (إلزامية في كل تطبيق):\n' +
         '1. الإخراج المباشر بدون سرد: في أي طلب يرسله التطبيق إلى Gemini، أضف في بداية البرومبت هذا التوجيه حرفياً: "أعطِ النتيجة النهائية المباشرة فقط بشكل نقاط مختصرة أو بطاقات قصيرة جداً (سطر واحد لكل بند). ممنوع أي مقدمة مثل (بصفتي...) أو شرح أسباب أو خاتمة أو علامات Markdown مثل ** أو ### أو ---."\n' +
         '2. التقدير الرقمي بدون رفض: في تطبيقات الصور والقياسات، إذا غاب مقياس مرجعي أو تفاصيل دقيقة، قدّم تقديراً رقمياً تقريبياً فوراً ولا ترفض التحليل أبداً.\n' +
         '3. تمييز السجلات والفهرسة للبحث: كل نتيجة تُحفظ في السجل يجب أن تتضمن تلقائياً: (أ) رقم معرّف فريد متسلسل (مثل #0001، #0002) لا يتكرر أبداً، (ب) صورة مصغّرة (thumbnail) للملف المرفوع داخل بطاقة السجل، (ج) عنواناً دقيقاً للعنصر وليس عنواناً عاماً مثل "عملية جديدة"، (د) حفظ نص الملاحظات الإضافية للمستخدم كوسم مميز. ويجب أن يبحث شريط البحث في: المعرّف، العنوان، الملاحظات، التاريخ، والأرقام معاً.\n' +
         '4. استقرار الواجهة والتحميل: أي شريط تنبيه (Toast) يجب أن يختفي تلقائياً بعد ثانيتين أو فوراً عند الضغط عليه، وألا يغطي شريط التنقل السفلي أبداً. وأي زر تحليل يستدعي fetch يجب أن يوقف مؤشر التحميل دائماً داخل finally ويعرض رسالة خطأ واضحة عند الفشل.\n' +
         '5. قاعدة التكيّف الذكي الشامل والاتصال الصحيح بـ Gemini (تنطبق على أي فكرة تطبيق دون استثناء): قبل كتابة الكود، افهم طبيعة التطبيق ووظيفته الأساسية بدقة وحدّد أين يحتاج المستخدم فعلاً إلى ذكاء اصطناعي (تحليل، توليد، فهم نصوص أو صور، اقتراحات، محادثة، أو أي وظيفة مبتكرة أخرى) وأين يكون التنفيذ المحلي أسرع وأدق. لأي وظيفة تحتاج الذكاء الاصطناعي، استخدم fetch إلى ' + targetEndpoint + ' حصراً بهذه الصيغة: method: "POST"، headers: {"Content-Type": "application/json"}، body: JSON.stringify({ contents: [{ parts: [{ text: PROMPT }] }] }) واستخرج النص من data.candidates[0].content.parts[0].text (ومع inlineData عند وجود صور/ملفات). عند استخدام Cloudflare Proxy URL لا تضف ?key= لنهاية الرابط. ممنوع تماماً إخفاء الخطأ برسالة "تعذر الاتصال بالخادم" أو التحول لوهمي صامت؛ اعرض نص الخطأ الحقيقي (status + message) فقط إذا رجع res.ok === false.\n' +
-        '6. قاعدة التخزين المحلي المتقدم (IndexedDB): إذا كان التطبيق يتعامل مع صور أو ملفات أو سجلات كثيرة أوفلاين، استخدم IndexedDB (مع دالة مساعدة idbSave / idbGetAll / idbDelete) لتخزين البيانات الكبيرة بدلاً من الاعتماد الكامل على localStorage المحدود (~5MB)، مع إبقاء safeSave / safeLoad فقط للإعدادات الخفيفة.\n';
+        '6. قاعدة التخزين المحلي المتقدم (IndexedDB): إذا كان التطبيق يتعامل مع صور أو ملفات أو سجلات كثيرة أوفلاين، استخدم IndexedDB (مع دوال idbSave / idbGetAll / idbDelete) لتخزين البيانات الكبيرة بدلاً من الاعتماد الكامل على localStorage المحدود (~5MB)، مع إبقاء safeSave / safeLoad فقط للإعدادات الخفيفة.\n' +
+        '7. قاعدة المحركات الثقيلة والألعاب (HTML5 Canvas / WebGL / Web Audio): إذا كانت فكرة التطبيق لعبة تفاعلية، أو محرر صور/فيديو/صوت، فابنِ الواجهة الأساسية باستخدام HTML5 Canvas (مع requestAnimationFrame لحركة 60fps أو فلاتر canvas.filter) وWeb Audio API للمؤثرات أوفلاين، بدلاً من مجرد أزرار HTML ثابتة.\n';
 
       var prompt =
         'أنت مهندس برمجيات تطبيقات أندرويد ويب محترف. ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين.\n\n' +
@@ -1292,12 +1334,12 @@
       try {
         if (isMulti) {
           var parts = splitHtmlProject(p.html);
-          await uploadSingleGithubFile('app.html', parts.html, 'Update app.html (multi-file) from AppForge V20 Ultra');
-          if (parts.css) await uploadSingleGithubFile('style.css', parts.css, 'Update style.css from AppForge V20 Ultra');
-          if (parts.js) await uploadSingleGithubFile('app.js', parts.js, 'Update app.js from AppForge V20 Ultra');
+          await uploadSingleGithubFile('app.html', parts.html, 'Update app.html (multi-file) from AppForge V20 Ultra+');
+          if (parts.css) await uploadSingleGithubFile('style.css', parts.css, 'Update style.css from AppForge V20 Ultra+');
+          if (parts.js) await uploadSingleGithubFile('app.js', parts.js, 'Update app.js from AppForge V20 Ultra+');
           ghLog('تم رفع app.html + style.css + app.js بنجاح!');
         } else {
-          await uploadSingleGithubFile('app.html', p.html, 'Update app.html from AppForge V20 Ultra');
+          await uploadSingleGithubFile('app.html', p.html, 'Update app.html from AppForge V20 Ultra+');
           ghLog('تم رفع app.html بنجاح! سيبدأ GitHub Actions بناء الـ APK تلقائياً.');
         }
         showToast('تم الرفع بنجاح');
