@@ -1625,6 +1625,11 @@
           if (!text || text.toLowerCase().indexOf('<html') === -1) {
             throw new Error('لم يُرجِع Gemini كود HTML صالحاً.');
           }
+          var finish = data.candidates && data.candidates[0] && data.candidates[0].finishReason;
+if (finish === 'MAX_TOKENS' || text.toLowerCase().indexOf('</html>') === -1) {
+  throw new Error('انقطع الكود قبل نهايته. أعد المحاولة أو قلل عدد التفاصيل في الوصف.');
+}
+
 
           p.html = text;
           saveStore();
