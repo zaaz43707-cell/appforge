@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AppForge | آب فورج - مصنع التطبيقات الذكي</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AppForge | مصنع التطبيقات الذكي</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -15,2155 +15,873 @@
       --accent: #38bdf8;
       --emerald: #10b981;
       --violet: #8b5cf6;
-      --amber: #f59e0b;
-      --rose: #f43f5e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
       --radius: 14px;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
+    .ltr { direction: ltr; text-align: left; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      overflow: hidden;
-      line-height: 1.5;
-    }
-
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Header */
-    .header {
-      flex-shrink: 0;
-      height: 56px;
-      background: var(--panel2);
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(11, 17, 32, 0.92); backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 0 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      z-index: 20;
+      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--violet), var(--accent));
+      display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800;
     }
-
-    .logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--violet));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+    .brand-title { font-size: 1.15rem; font-weight: 800; line-height: 1.1; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); }
+    .proj-pill {
+      background: var(--panel); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem;
+      display: flex; align-items: center; gap: 6px; max-width: 160px;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); flex-shrink: 0; }
 
-    .brand-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: #fff;
-      line-height: 1.1;
-    }
+    main { max-width: 820px; margin: 0 auto; padding: 14px; }
+    .tab-pane { display: none; animation: fadeIn 0.2s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-    .brand-sub {
-      font-size: 10px;
-      color: var(--muted);
-    }
-
-    .active-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 11px;
-      font-weight: 700;
-      max-width: 145px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--emerald);
-      flex-shrink: 0;
-    }
-
-    /* Scrollable Main Area */
-    .main {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 12px 12px 86px 12px;
-    }
-
-    .tab-pane {
-      display: none;
-      max-width: 920px;
-      margin: 0 auto;
-    }
-
-    .tab-pane.active {
-      display: block;
-    }
-
-    /* Cards */
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 12px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
     }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    .card-title { font-size: 1rem; font-weight: 700; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge-accent { background: rgba(56, 189, 248, 0.14); color: var(--accent); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.14); color: var(--emerald); }
+    .badge-violet { background: rgba(139, 92, 246, 0.14); color: var(--violet); }
 
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+    .input, .select, .textarea {
+      width: 100%; background: var(--panel2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 0.92rem; outline: none;
     }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { min-height: 90px; resize: vertical; }
 
-    h2 {
-      font-size: 15px;
-      font-weight: 800;
-      color: #fff;
-    }
-
-    h3 {
-      font-size: 13px;
-      font-weight: 800;
-      color: #fff;
-    }
-
-    .muted {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 700;
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--accent);
-    }
-
-    .badge-emerald {
-      background: rgba(16, 185, 129, 0.16);
-      color: #6ee7b7;
-    }
-
-    .badge-violet {
-      background: rgba(139, 92, 246, 0.2);
-      color: #c4b5fd;
-    }
-
-    .badge-amber {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fcd34d;
-    }
-
-    /* Buttons */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      padding: 9px 13px;
-      font-size: 12px;
-      font-weight: 700;
-      font-family: inherit;
-      cursor: pointer;
-      color: #fff;
-      background: var(--panel2);
+      border: none; border-radius: 10px; padding: 10px 14px;
+      font-size: 0.88rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
     }
+    .btn:active { transform: translateY(1px); }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; }
+    .btn-full { width: 100%; }
+    .btn-primary { background: var(--accent); color: #0b1120; }
+    .btn-emerald { background: var(--emerald); color: #062118; }
+    .btn-violet { background: var(--violet); color: #ffffff; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
 
-    .btn:active {
-      opacity: 0.85;
-      transform: scale(0.98);
+    .proj-list { display: grid; gap: 10px; }
+    .proj-item {
+      background: var(--panel2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #082f49;
-    }
-
-    .btn-emerald {
-      background: var(--emerald);
-      color: #052e16;
-    }
-
-    .btn-violet {
-      background: var(--violet);
-      color: #fff;
-    }
-
-    .btn-danger {
-      background: rgba(244, 63, 94, 0.15);
-      border-color: rgba(244, 63, 94, 0.35);
-      color: #fda4af;
-    }
-
-    .btn-outline {
-      background: var(--bg);
-      border-color: var(--border);
-      color: var(--text);
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 11px;
-      border-radius: 8px;
-    }
-
-    .btn-full {
-      width: 100%;
-    }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    /* Forms */
-    .field {
-      margin-bottom: 11px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: #cbd5e1;
-      margin-bottom: 4px;
-    }
-
-    .input, .select {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      padding: 9px 11px;
-      font-size: 13px;
-      font-family: inherit;
-      outline: none;
-    }
-
-    .input:focus, .select:focus {
-      border-color: var(--accent);
-    }
-
-    .ltr {
-      direction: ltr;
-      text-align: left;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
-    @media (min-width: 640px) {
-      .grid-2 {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    /* Projects Grid */
-    .proj-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
-    @media (min-width: 640px) {
-      .proj-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    .proj-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .proj-card.selected {
-      border-color: var(--accent);
-    }
-
-    .proj-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .proj-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      font-size: 20px;
-    }
-
-    .proj-icon img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .proj-info {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .proj-name {
-      font-size: 14px;
-      font-weight: 800;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .proj-pkg {
-      font-size: 11px;
-      color: var(--muted);
-      direction: ltr;
-      text-align: right;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* AI Architect */
-    .progress-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin: 10px 0;
-    }
-
-    .progress-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      margin-bottom: 5px;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .progress-bar {
-      width: 100%;
-      height: 7px;
-      background: var(--panel2);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 5%;
-      background: linear-gradient(90deg, var(--accent), var(--violet));
-      transition: width 0.2s ease;
-    }
+    .proj-item.active { border-color: var(--accent); }
 
     .chat-box {
-      background: #070b14;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      height: 260px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 10px;
+      background: var(--panel2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; height: 250px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
     }
+    .msg { max-width: 88%; padding: 9px 12px; border-radius: 12px; font-size: 0.88rem; line-height: 1.45; }
+    .msg-ai { align-self: flex-start; background: #1e293b; color: var(--text); border-bottom-right-radius: 4px; }
+    .msg-user { align-self: flex-end; background: var(--accent); color: #0b1120; font-weight: 600; border-bottom-left-radius: 4px; }
 
-    .msg {
-      max-width: 88%;
-      padding: 8px 11px;
-      border-radius: 12px;
-      font-size: 12px;
-      white-space: pre-wrap;
-    }
-
-    .msg-ai {
-      align-self: flex-start;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-    }
-
-    .msg-user {
-      align-self: flex-end;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #e0f2fe;
-    }
-
-    .chips-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .chip {
-      background: var(--panel2);
-      border: 1px solid var(--border);
-      color: #cbd5e1;
-      border-radius: 999px;
-      padding: 6px 10px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
+      background: #1e293b; color: var(--text); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 999px; font-size: 0.78rem; cursor: pointer;
     }
-
-    .chat-form {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .summary-box {
-      background: #070b14;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      border-radius: 10px;
-      padding: 10px;
-      margin-top: 10px;
-      font-size: 11px;
-      color: #d1fae5;
-      max-height: 180px;
-      overflow-y: auto;
-    }
-
-    /* Studio */
-    .studio-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 4px;
-      border-radius: 10px;
-      margin-bottom: 10px;
-    }
+    .chip:hover { border-color: var(--accent); }
 
     .code-area {
-      width: 100%;
-      height: 340px;
-      background: #070b14;
-      color: #e2e8f0;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px;
-      font-size: 12px;
-      line-height: 1.5;
-      direction: ltr;
-      text-align: left;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      resize: vertical;
-      outline: none;
+      width: 100%; height: 380px; background: #070c17; color: #e2e8f0;
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+      direction: ltr; text-align: left; resize: vertical; outline: none; line-height: 1.5;
     }
-
-    .stats-bar {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 6px;
-    }
+    .stats-bar { display: flex; gap: 14px; font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
 
     .phone-frame {
-      margin: 0 auto;
-      width: 100%;
-      max-width: 340px;
-      height: 500px;
-      background: #020617;
-      border: 7px solid #263248;
-      border-radius: 26px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      margin: 0 auto; max-width: 390px; background: #000;
+      border: 3px solid #334155; border-radius: 26px; overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
     }
-
     .phone-status {
-      height: 22px;
-      background: #020617;
-      color: #94a3b8;
-      font-size: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      flex-shrink: 0;
+      background: #0f172a; color: #94a3b8; font-size: 0.72rem;
+      padding: 6px 14px; display: flex; justify-content: space-between;
+    }
+    #preview-frame { width: 100%; height: 520px; border: none; background: #0f172a; display: block; }
+    #preview-console {
+      display: none; background: #2a0f14; color: #fca5a5;
+      font-family: monospace; font-size: 11.5px; padding: 8px 10px;
+      max-height: 120px; overflow-y: auto; border-top: 2px solid var(--danger); direction: ltr; text-align: left;
     }
 
-    .phone-frame iframe {
-      flex: 1;
-      width: 100%;
-      border: 0;
-      background: #fff;
-    }
-
-    /* Switch Row */
-    .switch-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-    }
-
-    .key-box {
-      background: #070b14;
-      border: 1px dashed var(--accent);
-      border-radius: 10px;
-      padding: 10px;
-      font-family: ui-monospace, monospace;
-      font-size: 13px;
-      font-weight: 800;
-      color: #6ee7b7;
-      text-align: center;
-      direction: ltr;
-      margin: 10px 0;
-      word-break: break-all;
-    }
-
-    .log-box {
-      background: #070b14;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 11px;
-      color: #cbd5e1;
-      font-family: ui-monospace, monospace;
-      min-height: 60px;
-      max-height: 160px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-      margin-top: 10px;
-      direction: ltr;
-      text-align: left;
-    }
-
-    /* Scrollable Bottom Nav (7 Tabs) */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 66px;
-      background: var(--panel2);
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
-      display: flex;
-      overflow-x: auto;
-      z-index: 30;
+      display: flex; justify-content: space-around; padding: 8px 4px;
     }
-
-    .bottom-nav::-webkit-scrollbar {
-      display: none;
-    }
-
     .nav-btn {
-      flex: 1 0 74px;
-      background: transparent;
-      border: 0;
-      border-top: 2px solid transparent;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      font-size: 10px;
-      font-weight: 700;
-      font-family: inherit;
-      cursor: pointer;
-      padding: 0 6px;
-      white-space: nowrap;
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.72rem; font-weight: 600; padding: 4px 10px; cursor: pointer;
     }
+    .nav-btn.active { color: var(--accent); }
+    .nav-ico { font-size: 1.15rem; }
 
-    .nav-btn svg {
-      width: 19px;
-      height: 19px;
+    #toast {
+      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1e293b; color: #f8fafc; border: 1px solid var(--accent);
+      padding: 9px 16px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 999;
     }
-
-    .nav-btn.active {
-      color: var(--accent);
-      border-top-color: var(--accent);
-    }
-
-    /* Modal */
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 60;
-    }
-
-    .modal-bg.open {
-      display: flex;
-    }
-
-    .modal {
-      width: 100%;
-      max-width: 400px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      top: 64px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--panel);
-      border: 1px solid var(--emerald);
-      color: #fff;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      z-index: 100;
-      display: none;
-      white-space: nowrap;
-    }
-
-    .hidden {
-      display: none !important;
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .console-log {
+      background: #070c17; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-family: monospace; font-size: 12px; color: #cbd5e1;
+      direction: ltr; text-align: left; min-height: 54px; margin-top: 10px; white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <div id="toast" class="toast"></div>
-
-    <!-- Header -->
-    <header class="header">
-      <div class="brand">
-        <div class="logo">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
-            <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke-linejoin="round"/>
-            <path d="M12 22V12M3 7l9 5 9-5" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title">AppForge</div>
-          <div class="brand-sub">مصنع التطبيقات الذكي</div>
-        </div>
-      </div>
-      <div class="active-pill">
-        <span class="dot"></span>
-        <span id="hdr-active-name">ديرما لاب</span>
-      </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="main">
-
-      <!-- 1) مشاريعي -->
-      <section id="pane-projects" class="tab-pane active">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2>مشاريعي</h2>
-              <p class="muted">أنشئ مشروعاً جديداً، استورد ملف HTML، أو افتح أي مشروع في الاستوديو.</p>
-            </div>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" onclick="openNewModal()">+ مشروع جديد</button>
-            <label class="btn btn-outline" style="cursor:pointer;">
-              ↑ استيراد HTML
-              <input type="file" accept=".html,.htm,text/html" class="hidden" onchange="importHtmlProject(event)" />
-            </label>
-            <button type="button" class="btn btn-violet" onclick="switchTab('architect')">✦ المهندس الذكي</button>
-          </div>
-        </div>
-        <div id="projects-grid" class="proj-grid"></div>
-      </section>
-
-      <!-- 2) المهندس الذكي -->
-      <section id="pane-architect" class="tab-pane">
-        <div class="card" style="border-color: rgba(139, 92, 246, 0.5);">
-          <div class="card-head">
-            <div>
-              <h2>المهندس الذكي (AI Architect)</h2>
-              <p class="muted">20 سؤالاً هندسياً عبر 6 مراحل لتفصيل كل شيء قبل بناء تطبيقك.</p>
-            </div>
-            <span id="arch-step-badge" class="badge badge-violet">سؤال 1 من 20</span>
-          </div>
-
-          <div class="grid-2">
-            <div class="field" style="margin-bottom:6px;">
-              <label>المزوّد</label>
-              <select id="arch-provider" class="select" onchange="saveArchCfg()">
-                <option value="offline">الوضع المحلي الذكي (بدون مفتاح)</option>
-                <option value="gemini">Gemini API</option>
-                <option value="openai">OpenAI / ChatGPT API</option>
-              </select>
-            </div>
-            <div class="field" style="margin-bottom:6px;">
-              <label>مفتاح API Key (اختياري)</label>
-              <input id="arch-key" class="input ltr" type="password" placeholder="AIza... أو sk-..." oninput="saveArchCfg()" />
-            </div>
-          </div>
-
-          <div class="progress-box">
-            <div class="progress-meta">
-              <span id="arch-phase-label" style="color:var(--accent);font-weight:800;">المرحلة 1: الهوية والفكرة</span>
-              <span id="arch-progress-pct">5%</span>
-            </div>
-            <div class="progress-bar">
-              <div id="arch-progress-fill" class="progress-fill"></div>
-            </div>
-          </div>
-
-          <div id="arch-chat-box" class="chat-box"></div>
-          <div id="arch-chips" class="chips-wrap"></div>
-
-          <form class="chat-form" onsubmit="return sendArchAnswer(event)">
-            <input id="arch-input" class="input" type="text" placeholder="اكتب إجابتك أو اختر من الأزرار أعلاه..." />
-            <button type="submit" class="btn btn-primary">إرسال</button>
-          </form>
-
-          <div class="btn-row" style="margin-bottom:8px;">
-            <button type="button" id="arch-prev-btn" class="btn btn-outline btn-sm" onclick="prevArchQ()">→ السابق</button>
-            <button type="button" id="arch-skip-btn" class="btn btn-outline btn-sm" onclick="skipArchQ()">تخطي / الافتراضي</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="resetArch()">↺ بدء من جديد</button>
-          </div>
-
-          <button type="button" id="arch-gen-btn" class="btn btn-emerald btn-full" onclick="generateFromArch()">
-            ✨ توليد التطبيق الآن ونقله للاستوديو
-          </button>
-          <p id="arch-status" class="muted" style="margin-top:8px;"></p>
-          <div id="arch-summary" class="summary-box hidden"></div>
-        </div>
-      </section>
-
-      <!-- 3) الاستوديو -->
-      <section id="pane-studio" class="tab-pane">
-        <div class="card">
-          <div class="card-head" style="margin-bottom:8px;">
-            <span class="badge badge-emerald">محرر ومعاينة حية</span>
-            <button type="button" class="btn btn-violet btn-sm" onclick="switchTab('export')">↗ التصدير و APK</button>
-          </div>
-
-          <div class="studio-switch">
-            <button type="button" id="st-btn-code" class="btn btn-primary btn-sm" onclick="setStudioView('code')">الكود</button>
-            <button type="button" id="st-btn-prev" class="btn btn-outline btn-sm" onclick="setStudioView('preview')">المعاينة الحية</button>
-          </div>
-
-          <div class="btn-row" style="margin-bottom:10px;">
-            <button type="button" class="btn btn-emerald btn-sm" onclick="applyPreview(false)">▶ تطبيق في المعاينة</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="copyCode()">نسخ</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="clearCode()">مسح</button>
-          </div>
-
-          <div id="studio-code-wrap">
-            <textarea id="code-editor" class="code-area" spellcheck="false" oninput="onCodeEdit()" placeholder="اكتب أو الصق كود HTML هنا..."></textarea>
-            <div class="stats-bar">
-              <span id="stat-lines">0 سطر</span>
-              <span id="stat-chars">0 حرف</span>
-            </div>
-          </div>
-
-          <div id="studio-preview-wrap" class="hidden">
-            <div style="text-align:center;margin-bottom:8px;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="applyPreview(true)">↻ تحديث المعاينة</button>
-            </div>
-            <div class="phone-frame">
-              <div class="phone-status">
-                <span>12:00</span>
-                <span>Live Preview</span>
-                <span>100%</span>
-              </div>
-              <iframe id="preview-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
-              <div id="preview-console" style="display:none;background:#1e1b1e;color:#f87171;font-family:monospace;font-size:12px;padding:8px 12px;border-top:2px solid #ef4444;max-height:90px;overflow-y:auto;direction:ltr;text-align:left;"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4) الذكاء (AI Injector) -->
-      <section id="pane-ai" class="tab-pane">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2>حاقن الذكاء الاصطناعي (AI Injector)</h2>
-              <p class="muted">أضف زر ومحادثة ذكية عائمة داخل كود المشروع النشط بنقرة واحدة.</p>
-            </div>
-            <span class="badge">Offline / API</span>
-          </div>
-
-          <div class="grid-2">
-            <div class="field">
-              <label>اسم المساعد</label>
-              <input id="ai-name" class="input" type="text" value="المساعد الذكي" />
-            </div>
-            <div class="field">
-              <label>المزوّد</label>
-              <select id="ai-provider" class="select">
-                <option value="offline">وضع أوفلاين (محاكاة بدون نت)</option>
-                <option value="gemini">Gemini API</option>
-                <option value="openai">OpenAI / ChatGPT API</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>لون الزر</label>
-              <input id="ai-color" class="input" type="color" value="#38bdf8" style="height:40px;padding:4px;" />
-            </div>
-            <div class="field">
-              <label>تخصص المساعد / مجال التطبيق (اختياري)</label>
-              <input id="ai-domain" class="input" type="text" placeholder="مثال: استشارات صحية، متجر إلكتروني، تعليم..." />
-            </div>
-          </div>
-
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" onclick="injectAiWidget()">✨ حقن المساعد في التطبيق</button>
-            <button type="button" class="btn btn-danger" onclick="removeAiWidget()">إزالة المساعد</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5) التحكم والملكية -->
-      <section id="pane-control" class="tab-pane">
-        <div class="card">
-          <div class="card-head">
-            <h2>حقوق الملكية الفكرية (Copyright)</h2>
-            <span class="badge badge-emerald">يعمل أوفلاين</span>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>اسم المالك / المطور</label>
-              <input id="ctl-owner" class="input" type="text" placeholder="مثال: علي محمد" oninput="saveControl()" />
-            </div>
-            <div class="field">
-              <label>اسم الشركة / العلامة</label>
-              <input id="ctl-brand" class="input" type="text" placeholder="مثال: Ali Studio" oninput="saveControl()" />
-            </div>
-          </div>
-          <div class="field">
-            <label>رابط التواصل / الموقع</label>
-            <input id="ctl-contact" class="input ltr" type="text" placeholder="https://example.com" oninput="saveControl()" />
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2>مولّد أكواد التفعيل الأوفلاين (License Keys)</h2>
-            <span class="badge badge-emerald">تشفير محلي</span>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>معرّف المستخدم (User ID)</label>
-              <input id="lic-user" class="input ltr" type="text" value="USER-1001" />
-            </div>
-            <div class="field">
-              <label>نوع الخطة</label>
-              <select id="lic-plan" class="select">
-                <option value="LIFE">مدى الحياة (Lifetime)</option>
-                <option value="MON">شهري (Monthly)</option>
-              </select>
-            </div>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" onclick="genLicenseKey()">🔑 توليد مفتاح تفعيل</button>
-            <button type="button" class="btn btn-outline" onclick="copyLicenseKey()">نسخ المفتاح</button>
-          </div>
-          <div id="lic-output" class="key-box">اضغط "توليد مفتاح تفعيل" لإنشاء كود مشفّر</div>
-
-          <div class="btn-row" style="margin-top:8px;">
-            <input id="lic-verify-in" class="input ltr" style="flex:1;" type="text" placeholder="الصق المفتاح للتحقق..." />
-            <button type="button" class="btn btn-emerald" onclick="verifyLicenseKey()">فحص</button>
-          </div>
-          <p id="lic-verify-out" class="muted" style="margin-top:6px;"></p>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2>الإيقاف عن بُعد والتحديث الهوائي (Kill Switch & OTA)</h2>
-            <span class="badge badge-amber">Hybrid Control</span>
-          </div>
-          <div class="field">
-            <label>تاريخ انتهاء النسخة التجريبية (أوفلاين — اختياري)</label>
-            <input id="ctl-expiry" class="input ltr" type="date" oninput="saveControl()" />
-          </div>
-          <div class="switch-row">
-            <div>
-              <div style="font-size:13px;font-weight:800;">حالة التطبيق (Kill Switch)</div>
-              <div class="muted" style="font-size:11px;">إيقاف التطبيق برسالة الصيانة</div>
-            </div>
-            <select id="ctl-status" class="select" style="width:130px;" onchange="saveControl()">
-              <option value="active">نشط (Active)</option>
-              <option value="stopped">متوقف (Stopped)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>رسالة الإيقاف / الصيانة</label>
-            <input id="ctl-msg" class="input" type="text" value="تم إيقاف التطبيق مؤقتاً للصيانة والتحديث." oninput="saveControl()" />
-          </div>
-          <div class="field">
-            <label>رابط التحديث الهوائي (OTA / control.json URL)</label>
-            <input id="ctl-url" class="input ltr" type="url" placeholder="https://your-site.com/control.json" oninput="saveControl()" />
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" onclick="injectControlEngine()">🛡️ حقن محرك الحماية</button>
-            <button type="button" class="btn btn-danger" onclick="removeControlEngine()">إزالة</button>
-            <button type="button" class="btn btn-outline" onclick="downloadFile('control.json')">⬇ control.json</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 6) الإعدادات -->
-      <section id="pane-settings" class="tab-pane">
-        <div class="card">
-          <h2 style="margin-bottom:10px;">إعدادات التطبيق</h2>
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-            <div id="set-icon-preview" class="proj-icon" style="width:56px;height:56px;">📱</div>
-            <div class="btn-row">
-              <label class="btn btn-primary btn-sm" style="cursor:pointer;">
-                رفع أيقونة
-                <input type="file" accept="image/*" class="hidden" onchange="uploadIcon(event)" />
-              </label>
-              <button type="button" class="btn btn-outline btn-sm" onclick="clearIcon()">حذف</button>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="field">
-              <label>اسم التطبيق</label>
-              <input id="set-name" class="input" type="text" oninput="updateProj('name', this.value)" />
-            </div>
-            <div class="field">
-              <label>معرّف الحزمة (Package Name)</label>
-              <input id="set-pkg" class="input ltr" type="text" oninput="updateProj('packageId', this.value)" />
-            </div>
-            <div class="field">
-              <label>الإصدار (Version)</label>
-              <input id="set-ver" class="input ltr" type="text" oninput="updateProj('version', this.value)" />
-            </div>
-            <div class="field">
-              <label>لون السمة (Theme Color)</label>
-              <input id="set-color" class="input" type="color" style="height:40px;padding:4px;" oninput="updateProj('themeColor', this.value)" />
-            </div>
-            <div class="field">
-              <label>اتجاه الشاشة</label>
-              <select id="set-orient" class="select" onchange="updateProj('orientation', this.value)">
-                <option value="portrait">عمودي (Portrait)</option>
-                <option value="landscape">أفقي (Landscape)</option>
-                <option value="any">تلقائي (Any)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="switch-row">
-            <div>
-              <div style="font-size:13px;font-weight:700;">وضع الأوفلاين (Offline-First)</div>
-              <div class="muted" style="font-size:11px;">يعمل بدون إنترنت داخل الهاتف</div>
-            </div>
-            <input id="set-offline" type="checkbox" style="width:20px;height:20px;" onchange="updateProj('offline', this.checked)" />
-          </div>
-        </div>
-      </section>
-
-      <!-- 7) التصدير و APK -->
-      <section id="pane-export" class="tab-pane">
-        <div class="card" style="border-color: var(--accent);">
-          <div class="card-head">
-            <h2>بناء APK السحابي (Cloud APK Builder)</h2>
-            <span class="badge">GitHub API</span>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>المستودع (owner/repo)</label>
-              <input id="gh-repo" class="input ltr" type="text" placeholder="ali/my-app" oninput="saveCloudCfg()" />
-            </div>
-            <div class="field">
-              <label>الفرع (Branch)</label>
-              <input id="gh-branch" class="input ltr" type="text" value="main" oninput="saveCloudCfg()" />
-            </div>
-          </div>
-          <div class="field">
-            <label>GitHub Token</label>
-            <input id="gh-token" class="input ltr" type="password" placeholder="ghp_xxxxxxxx" oninput="saveCloudCfg()" />
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-emerald" onclick="buildApkNow()">🚀 ابنِ APK الآن</button>
-            <button type="button" class="btn btn-outline" onclick="checkBuildStatus()">↻ فحص الحالة</button>
-          </div>
-          <div id="cloud-log" class="log-box">Ready.</div>
-        </div>
-
-        <div class="card">
-          <h2 style="margin-bottom:10px;">تحميل ملفات المشروع</h2>
-          <div class="grid-2">
-            <button type="button" class="btn btn-outline btn-full" onclick="downloadFile('app.html')">⬇ app.html</button>
-            <button type="button" class="btn btn-outline btn-full" onclick="downloadFile('manifest.json')">⬇ manifest.json</button>
-            <button type="button" class="btn btn-outline btn-full" onclick="downloadFile('capacitor.config.json')">⬇ capacitor.config.json</button>
-            <button type="button" class="btn btn-outline btn-full" onclick="downloadFile('control.json')">⬇ control.json</button>
-            <button type="button" class="btn btn-outline btn-full" onclick="downloadFile('build-apk.yml')">⬇ build-apk.yml</button>
-          </div>
-        </div>
-      </section>
-
-    </main>
-
-    <!-- Bottom Nav -->
-    <nav class="bottom-nav">
-      <button type="button" class="nav-btn active" data-tab="projects" onclick="switchTab('projects')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
-        <span>مشاريعي</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="architect" onclick="switchTab('architect')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2L12 2z" stroke-linejoin="round"/></svg>
-        <span>المهندس</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="studio" onclick="switchTab('studio')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>الاستوديو</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="ai" onclick="switchTab('ai')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01" stroke-linecap="round"/></svg>
-        <span>الذكاء</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="control" onclick="switchTab('control')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z" stroke-linejoin="round"/></svg>
-        <span>الحماية</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h.08a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.08a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        <span>الإعدادات</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="export" onclick="switchTab('export')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>التصدير</span>
-      </button>
-    </nav>
-
-    <!-- New Project Modal -->
-    <div id="modal-new" class="modal-bg" onclick="closeNewModal()">
-      <div class="modal" onclick="event.stopPropagation()">
-        <h2 style="margin-bottom:10px;">إنشاء مشروع جديد</h2>
-        <div class="field">
-          <label>اسم التطبيق</label>
-          <input id="np-name" class="input" type="text" value="تطبيقي الجديد" />
-        </div>
-        <div class="field">
-          <label>Package Name</label>
-          <input id="np-pkg" class="input ltr" type="text" value="com.ali.myapp" />
-        </div>
-        <div class="btn-row" style="justify-content:flex-end;">
-          <button type="button" class="btn btn-outline" onclick="closeNewModal()">إلغاء</button>
-          <button type="button" class="btn btn-primary" onclick="confirmNewProject()">إنشاء وفتح</button>
-        </div>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">AF</div>
+      <div>
+        <div class="brand-title">AppForge</div>
+        <div class="brand-sub">مصنع التطبيقات الذكي</div>
       </div>
     </div>
-  </div>
+    <div class="proj-pill"><span class="dot"></span><span id="hdr-proj-name">مشروع جديد</span></div>
+  </header>
+
+  <main>
+    <!-- 1. مشاريعي -->
+    <section id="pane-projects" class="tab-pane active">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">مشاريعي</div>
+          <span class="badge badge-accent">أوفلاين + سحابي</span>
+        </div>
+        <p class="muted" style="margin-bottom:10px;">أنشئ مشروعاً جديداً، استورد ملف HTML، أو ابدأ من المهندس الذكي.</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="createNewProject()">+ مشروع جديد</button>
+          <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">↑ استيراد HTML</button>
+          <button class="btn btn-violet" onclick="switchTab('arch')">✦ المهندس الذكي</button>
+        </div>
+        <input id="import-file" type="file" accept=".html,.htm" class="hidden" onchange="importHtmlFile(event)" />
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">المشاريع المحفوظة</div>
+        <div id="projects-list" class="proj-list"></div>
+      </div>
+    </section>
+
+    <!-- 2. المهندس الذكي -->
+    <section id="pane-arch" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">المهندس الذكي (AI Architect)</div>
+          <span class="badge badge-violet">gemini-3.5-flash-lite</span>
+        </div>
+        <div class="field">
+          <label>مزود التوليد</label>
+          <select id="arch-provider" class="select" onchange="saveArchCfg()">
+            <option value="gemini">Gemini API (توليد حقيقي كامل)</option>
+            <option value="offline">الوضع المحلي الذكي (بدون مفتاح)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>مفتاح Gemini API Key (يبدأ بـ AIza...)</label>
+          <input id="arch-key" class="input ltr" type="password" placeholder="AIza..." oninput="saveArchCfg()" />
+        </div>
+      </div>
+
+      <!-- قسم الربط السحابي الجديد -->
+      <div class="card" style="border-color: rgba(139, 92, 246, 0.45);">
+        <div class="card-head">
+          <div class="card-title">الربط السحابي (Supabase / Firebase)</div>
+          <span class="badge badge-violet">اختياري للحسابات والمحادثات</span>
+        </div>
+        <div class="field">
+          <label>وضع قاعدة البيانات والحسابات للتطبيق الناتج</label>
+          <select id="cloud-mode" class="select" onchange="onCloudModeChange()">
+            <option value="offline">أوفلاين بالكامل (للأدوات المحلية مثل «قياسات»)</option>
+            <option value="supabase">Supabase (حسابات حقيقية + إيميل تأكيد + محادثات)</option>
+            <option value="firebase">Firebase (Auth + Firestore للتواصل الحقيقي)</option>
+          </select>
+        </div>
+        <div id="cloud-fields" class="hidden">
+          <div class="field">
+            <label id="cloud-url-label">Project URL</label>
+            <input id="cloud-url" class="input ltr" type="text" placeholder="https://xxxx.supabase.co" oninput="saveArchCfg()" />
+          </div>
+          <div class="field">
+            <label id="cloud-key-label">Anon / Public API Key</label>
+            <input id="cloud-key" class="input ltr" type="password" placeholder="eyJ... أو AIza..." oninput="saveArchCfg()" />
+          </div>
+          <p class="muted">سيتم حقن هذه الإعدادات تلقائياً داخل التطبيق الناتج لتعمل الحسابات ورسائل التأكيد والمحادثات بشكل فعلي.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">وصف التطبيق ومواصفاته</div>
+          <span class="muted" id="arch-step-badge">أسئلة سريعة</span>
+        </div>
+        <div id="arch-chat" class="chat-box"></div>
+        <div id="arch-chips" class="chips"></div>
+        <form onsubmit="return sendArchMsg(event)" style="display:flex; gap:8px; margin-bottom:10px;">
+          <input id="arch-input" class="input" type="text" placeholder="اكتب فكرة التطبيق أو إجابتك هنا..." />
+          <button class="btn btn-primary" type="submit">إرسال</button>
+        </form>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn btn-outline btn-sm" onclick="skipArchQ()">تخطي</button>
+          <button class="btn btn-outline btn-sm" onclick="resetArch()">بدء من جديد</button>
+        </div>
+        <button id="arch-gen-btn" class="btn btn-emerald btn-full" onclick="generateFromArch()">✦ توليد التطبيق الآن ونقله للاستوديو</button>
+        <p id="arch-status" class="muted" style="margin-top:8px;"></p>
+      </div>
+    </section>
+
+    <!-- 3. الاستوديو -->
+    <section id="pane-studio" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <span class="badge badge-emerald">محرر ومعاينة حية</span>
+          <button class="btn btn-violet btn-sm" onclick="switchTab('export')">التصدير و APK</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button id="st-btn-code" class="btn btn-primary btn-sm" onclick="setStudioView('code')">الكود</button>
+          <button id="st-btn-prev" class="btn btn-outline btn-sm" onclick="setStudioView('preview')">المعاينة الحية</button>
+          <button class="btn btn-emerald btn-sm" onclick="applyPreview()">▶ تطبيق في المعاينة</button>
+          <button class="btn btn-outline btn-sm" onclick="copyCode()">نسخ</button>
+          <button class="btn btn-danger btn-sm" onclick="clearCode()">مسح</button>
+        </div>
+        <div id="studio-code-wrap">
+          <textarea id="code-editor" class="code-area" spellcheck="false" oninput="onCodeEdit()" placeholder="اكتب أو الصق كود HTML هنا..."></textarea>
+          <div class="stats-bar">
+            <span id="stat-lines">0 سطر</span>
+            <span id="stat-chars">0 حرف</span>
+          </div>
+        </div>
+        <div id="studio-preview-wrap" class="hidden">
+          <div class="phone-frame">
+            <div class="phone-status"><span>12:00</span><span>Live Preview</span><span>100%</span></div>
+            <iframe id="preview-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
+            <div id="preview-console"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. التصدير وبناء APK -->
+    <section id="pane-export" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">بناء APK السحابي (GitHub Actions)</div>
+          <span class="badge badge-accent">GitHub API</span>
+        </div>
+        <div class="field">
+          <label>المستودع (owner/repo)</label>
+          <input id="gh-repo" class="input ltr" type="text" placeholder="zaaz43707-cell/appforge" oninput="saveGhCfg()" />
+        </div>
+        <div class="field">
+          <label>الفرع (Branch)</label>
+          <input id="gh-branch" class="input ltr" type="text" value="main" oninput="saveGhCfg()" />
+        </div>
+        <div class="field">
+          <label>GitHub Token</label>
+          <input id="gh-token" class="input ltr" type="password" placeholder="ghp_xxxxxxxx" oninput="saveGhCfg()" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-emerald" onclick="buildApkOnGithub()">🚀 ابنِ APK الآن</button>
+          <button class="btn btn-outline" onclick="checkGhStatus()">↻ فحص الحالة</button>
+        </div>
+        <div id="gh-log" class="console-log">جاهز للبناء...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">تحميل ملفات المشروع</div>
+        <div class="btn-row">
+          <button class="btn btn-outline btn-full" onclick="downloadFile('app.html', getActiveCode(), 'text/html')">app.html ↓</button>
+          <button class="btn btn-outline btn-full" onclick="downloadManifest()">manifest.json ↓</button>
+          <button class="btn btn-outline btn-full" onclick="downloadCapacitor()">capacitor.config.json ↓</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="projects" onclick="switchTab('projects')"><span class="nav-ico">🗂️</span>مشاريعي</button>
+    <button class="nav-btn" data-tab="arch" onclick="switchTab('arch')"><span class="nav-ico">✦</span>المهندس</button>
+    <button class="nav-btn" data-tab="studio" onclick="switchTab('studio')"><span class="nav-ico">&lt;/&gt;</span>الاستوديو</button>
+    <button class="nav-btn" data-tab="export" onclick="switchTab('export')"><span class="nav-ico">⬇️</span>التصدير</button>
+  </nav>
+
+  <div id="toast"></div>
   <script>
-    var STORE_KEY = 'appforge_v6_store';
-    var CLOUD_KEY = 'appforge_v6_cloud';
-    var ARCH_KEY = 'appforge_v6_arch';
+    // ====== 1. التخزين الآمن والحالة العامة ======
+    var STORE_KEY = 'appforge_v2_store';
+    var memoryStore = {};
+    function safeSet(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+      memoryStore[k] = v;
+    }
+    function safeGet(k, fallback) {
+      try {
+        var raw = localStorage.getItem(k);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return memoryStore[k] !== undefined ? memoryStore[k] : fallback;
+    }
 
-    var DEMO_DERMA_HTML =
-      '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">' +
-      '<style>body{font-family:sans-serif;background:#f0fdfa;color:#0f172a;margin:0;padding:16px}.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid #ccfbf1}h1{color:#0f766e;font-size:20px;margin:0 0 6px}button{background:#0f766e;color:#fff;border:0;padding:10px;border-radius:10px;width:100%;font-weight:bold}</style>' +
-      '</head><body><div class="card"><h1>ديرما لاب</h1><p>دليل سريع للحالات الجلدية الشائعة يعمل أوفلاين.</p></div>' +
-      '<div class="card"><h3>الإكزيما (Eczema)</h3><p>حكة شديدة وجفاف في طيات الجلد. الترطيب اليومي ضروري.</p></div>' +
-      '<button onclick="document.getElementById(\'ok\').innerText=\'تمت المراجعة\'">تسجيل المراجعة</button>' +
-      '<p id="ok" style="text-align:center;color:#0f766e;font-weight:bold"></p></body></html>';
+    var state = safeGet(STORE_KEY, {
+      projects: [
+        { id: 'p1', name: 'تطبيق تجريبي', html: '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>تطبيق تجريبي</title><style>body{background:#0f172a;color:#f8fafc;font-family:system-ui;padding:24px;text-align:center}button{background:#38bdf8;color:#0f172a;border:none;padding:12px 20px;border-radius:12px;font-weight:700;margin-top:12px}</style></head><body><h2>مرحباً بك في AppForge</h2><p>ابدأ بتوليد تطبيقك من تبويب المهندس الذكي.</p><button onclick="alert(\'يعمل بنجاح!\')">اختبار الزر</button></body></html>', updated: Date.now() }
+      ],
+      activeId: 'p1',
+      arch: { provider: 'gemini', key: '', cloudMode: 'offline', cloudUrl: '', cloudKey: '' },
+      gh: { repo: 'zaaz43707-cell/appforge', branch: 'main', token: '' }
+    });
 
-    var DEMO_NOTES_HTML =
-      '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">' +
-      '<style>body{font-family:sans-serif;background:#0b1120;color:#f8fafc;margin:0;padding:16px}h1{font-size:19px;color:#38bdf8}input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #1e293b;background:#111827;color:#fff;margin-bottom:8px}button{width:100%;padding:10px;border:0;border-radius:10px;background:#10b981;color:#052e16;font-weight:bold}.item{background:#111827;padding:10px;border-radius:10px;margin-top:8px;border:1px solid #1e293b}</style>' +
-      '</head><body><h1>مفكرة ذكية أوفلاين</h1><input id="n" placeholder="اكتب ملاحظتك هنا..."/>' +
-      '<button onclick="addN()">+ إضافة ملاحظة</button><div id="list"><div class="item">مرحباً بك! التطبيق يعمل بدون إنترنت.</div></div>' +
-      '<scr' + 'ipt>function addN(){var e=document.getElementById("n");var v=e.value.trim();if(!v)return;var d=document.createElement("div");d.className="item";d.textContent=v;document.getElementById("list").prepend(d);e.value="";}</scr' + 'ipt></body></html>';
-
-    var DEFAULT_PROJECTS = [
-      {
-        id: 'demo_derma',
-        name: 'ديرما لاب',
-        packageId: 'com.ali.dermalab',
-        version: '1.0.0',
-        themeColor: '#0f766e',
-        orientation: 'portrait',
-        offline: true,
-        icon: '',
-        html: DEMO_DERMA_HTML,
-        control: { owner: 'Ali Studio', brand: 'DermaLab', contact: '', expiry: '', status: 'active', message: 'تم إيقاف التطبيق مؤقتاً للصيانة والتحديث.', otaUrl: '' }
-      },
-      {
-        id: 'demo_notes',
-        name: 'مفكرة ذكية أوفلاين',
-        packageId: 'com.ali.smartnotes',
-        version: '1.0.0',
-        themeColor: '#38bdf8',
-        orientation: 'portrait',
-        offline: true,
-        icon: '',
-        html: DEMO_NOTES_HTML,
-        control: { owner: 'Ali Studio', brand: 'SmartNotes', contact: '', expiry: '', status: 'active', message: 'تم إيقاف التطبيق مؤقتاً للصيانة والتحديث.', otaUrl: '' }
-      }
-    ];
-
-    var store = { projects: DEFAULT_PROJECTS.slice(), activeId: 'demo_derma' };
-
+    function saveState() { safeSet(STORE_KEY, state); }
     function byId(id) { return document.getElementById(id); }
 
-    function esc(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
     function showToast(msg) {
-      try {
-        var t = byId('toast');
-        if (!t) return;
-        t.textContent = msg;
-        t.style.display = 'block';
-        clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(function () { t.style.display = 'none'; }, 2200);
-      } catch (e) {}
+      var t = byId('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2600);
     }
 
-    function loadStore() {
-      try {
-        var raw = localStorage.getItem(STORE_KEY);
-        if (raw) {
-          var parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
-            store = parsed;
-          }
-        }
-      } catch (e) {}
+    function getActiveProject() {
+      var p = state.projects.find(function(x) { return x.id === state.activeId; });
+      if (!p && state.projects.length) { p = state.projects[0]; state.activeId = p.id; }
+      return p;
     }
 
-    function saveStore() {
-      try {
-        localStorage.setItem(STORE_KEY, JSON.stringify(store));
-      } catch (e) {}
+    function getActiveCode() {
+      var p = getActiveProject();
+      return p ? (p.html || '') : '';
     }
 
-    function getActive() {
-      var i;
-      for (i = 0; i < store.projects.length; i++) {
-        if (store.projects[i].id === store.activeId) {
-          if (!store.projects[i].control) {
-            store.projects[i].control = { owner: '', brand: '', contact: '', expiry: '', status: 'active', message: 'تم إيقاف التطبيق مؤقتاً للصيانة والتحديث.', otaUrl: '' };
-          }
-          return store.projects[i];
-        }
-      }
-      store.activeId = store.projects[0].id;
-      return store.projects[0];
+    // ====== 2. التنقل بين التبويبات ======
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-pane').forEach(function(el) { el.classList.remove('active'); });
+      document.querySelectorAll('.nav-btn').forEach(function(el) { el.classList.remove('active'); });
+      var pane = byId('pane-' + tab);
+      if (pane) pane.classList.add('active');
+      var btn = document.querySelector('.nav-btn[data-tab="' + tab + '"]');
+      if (btn) btn.classList.add('active');
+      if (tab === 'studio') syncEditorFromProject();
+      if (tab === 'projects') renderProjects();
     }
 
-    function updateHeader() {
-      var p = getActive();
-      if (p && byId('hdr-active-name')) {
-        byId('hdr-active-name').textContent = p.name;
-      }
-    }
-
-    function stripBlock(html, tag) {
-      var re = new RegExp('<!--' + tag + '_START-->[\\s\\S]*?<!--' + tag + '_END-->', 'g');
-      return String(html || '').replace(re, '');
-    }
-
-    // Navigation
-    function switchTab(tabId) {
-      var tabs = ['projects', 'architect', 'studio', 'ai', 'control', 'settings', 'export'];
-      var i;
-      for (i = 0; i < tabs.length; i++) {
-        var pane = byId('pane-' + tabs[i]);
-        if (pane) {
-          pane.className = 'tab-pane' + (tabs[i] === tabId ? ' active' : '');
-        }
-      }
-      var btns = document.querySelectorAll('.nav-btn');
-      for (i = 0; i < btns.length; i++) {
-        var active = btns[i].getAttribute('data-tab') === tabId;
-        btns[i].className = 'nav-btn' + (active ? ' active' : '');
-      }
-      if (tabId === 'projects') renderProjects();
-      if (tabId === 'architect') loadArchCfg();
-      if (tabId === 'studio') syncStudio();
-      if (tabId === 'control') syncControl();
-      if (tabId === 'settings') syncSettings();
-      if (tabId === 'export') loadCloudCfg();
-      updateHeader();
-    }
-
-    // 1) Projects
+    // ====== 3. إدارة المشاريع ======
     function renderProjects() {
-      var grid = byId('projects-grid');
-      if (!grid) return;
-      var html = '';
-      var i;
-      for (i = 0; i < store.projects.length; i++) {
-        var p = store.projects[i];
-        var sel = p.id === store.activeId;
-        html += '<div class="proj-card' + (sel ? ' selected' : '') + '">';
-        html += '<div class="proj-head">';
-        html += '<div class="proj-icon">' + (p.icon ? '<img src="' + p.icon + '" alt="icon"/>' : '📱') + '</div>';
-        html += '<div class="proj-info">';
-        html += '<div class="proj-name">' + esc(p.name) + '</div>';
-        html += '<div class="proj-pkg">' + esc(p.packageId) + '</div>';
-        html += '</div></div>';
-        html += '<div class="btn-row">';
-        html += '<button type="button" class="btn btn-primary btn-sm" onclick="openProject(\'' + p.id + '\')">فتح في الاستوديو</button>';
-        html += '<button type="button" class="btn btn-outline btn-sm" onclick="dupProject(\'' + p.id + '\')">نسخ</button>';
-        html += '<button type="button" class="btn btn-danger btn-sm" onclick="delProject(\'' + p.id + '\')">حذف</button>';
-        html += '</div></div>';
+      var active = getActiveProject();
+      if (active) byId('hdr-proj-name').textContent = active.name;
+      var wrap = byId('projects-list');
+      if (!wrap) return;
+      if (!state.projects.length) {
+        wrap.innerHTML = '<div class="muted">لا توجد مشاريع بعد. اضغط "+ مشروع جديد" للبدء.</div>';
+        return;
       }
-      grid.innerHTML = html;
+      wrap.innerHTML = state.projects.map(function(p) {
+        var isAct = p.id === state.activeId;
+        var escName = p.name.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return '<div class="proj-item ' + (isAct ? 'active' : '') + '">' +
+          '<div><div style="font-weight:700;">' + escName + '</div><div class="muted">' + (p.html ? p.html.length : 0) + ' حرف</div></div>' +
+          '<div class="btn-row">' +
+            '<button class="btn btn-primary btn-sm" onclick="openProject(\'' + p.id + '\')">فتح</button>' +
+            '<button class="btn btn-danger btn-sm" onclick="deleteProject(\'' + p.id + '\')">حذف</button>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    function createNewProject() {
+      var name = prompt('اسم المشروع الجديد:', 'تطبيق جديد');
+      if (!name) return;
+      var id = 'p_' + Date.now();
+      state.projects.unshift({ id: id, name: name.trim(), html: '', updated: Date.now() });
+      state.activeId = id;
+      saveState();
+      renderProjects();
+      switchTab('arch');
+      showToast('تم إنشاء مشروع: ' + name.trim());
     }
 
     function openProject(id) {
-      store.activeId = id;
-      saveStore();
-      updateHeader();
+      state.activeId = id;
+      saveState();
+      renderProjects();
       switchTab('studio');
+      setStudioView('preview');
+      applyPreview();
     }
 
-    function dupProject(id) {
-      var src = null;
-      var i;
-      for (i = 0; i < store.projects.length; i++) {
-        if (store.projects[i].id === id) src = store.projects[i];
-      }
-      if (!src) return;
-      var copy = JSON.parse(JSON.stringify(src));
-      copy.id = 'proj_' + Date.now();
-      copy.name = src.name + ' (نسخة)';
-      store.projects.unshift(copy);
-      saveStore();
+    function deleteProject(id) {
+      if (state.projects.length <= 1) { showToast('يجب أن يبقى مشروع واحد على الأقل.'); return; }
+      state.projects = state.projects.filter(function(x) { return x.id !== id; });
+      if (state.activeId === id) state.activeId = state.projects[0].id;
+      saveState();
       renderProjects();
-      showToast('تم نسخ المشروع');
-    }
-
-    function delProject(id) {
-      if (store.projects.length <= 1) {
-        showToast('لا يمكن حذف آخر مشروع');
-        return;
-      }
-      store.projects = store.projects.filter(function (x) { return x.id !== id; });
-      if (store.activeId === id) store.activeId = store.projects[0].id;
-      saveStore();
-      renderProjects();
-      updateHeader();
       showToast('تم حذف المشروع');
     }
 
-    function openNewModal() {
-      byId('modal-new').className = 'modal-bg open';
-    }
-
-    function closeNewModal() {
-      byId('modal-new').className = 'modal-bg';
-    }
-
-    function confirmNewProject() {
-      var name = (byId('np-name').value || 'تطبيقي الجديد').trim();
-      var pkg = (byId('np-pkg').value || 'com.ali.myapp').trim();
-      var p = {
-        id: 'proj_' + Date.now(),
-        name: name,
-        packageId: pkg,
-        version: '1.0.0',
-        themeColor: '#38bdf8',
-        orientation: 'portrait',
-        offline: true,
-        icon: '',
-        html: '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head><body style="font-family:sans-serif;padding:20px;"><h2>' + esc(name) + '</h2><p>تطبيقك الجديد جاهز للتعديل.</p></body></html>',
-        control: { owner: '', brand: '', contact: '', expiry: '', status: 'active', message: 'تم إيقاف التطبيق مؤقتاً للصيانة والتحديث.', otaUrl: '' }
+    function importHtmlFile(e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(evt) {
+        var id = 'p_' + Date.now();
+        var name = file.name.replace(/\.html?$/i, '') || 'مستورد';
+        state.projects.unshift({ id: id, name: name, html: String(evt.target.result || ''), updated: Date.now() });
+        state.activeId = id;
+        saveState();
+        renderProjects();
+        switchTab('studio');
+        setStudioView('preview');
+        applyPreview();
+        showToast('تم استيراد ' + file.name);
       };
-      store.projects.unshift(p);
-      store.activeId = p.id;
-      saveStore();
-      closeNewModal();
-      switchTab('studio');
-      showToast('تم إنشاء المشروع');
+      reader.readAsText(file);
+      e.target.value = '';
     }
 
-    function importHtmlProject(e) {
-      try {
-        var f = e.target.files && e.target.files[0];
-        if (!f) return;
-        var r = new FileReader();
-        r.onload = function (ev) {
-          var name = f.name.replace(/\.html?$/i, '') || 'مشروع مستورد';
-          var p = {
-            id: 'proj_' + Date.now(),
-            name: name,
-            packageId: 'com.ali.imported',
-            version: '1.0.0',
-            themeColor: '#38bdf8',
-            orientation: 'portrait',
-            offline: true,
-            icon: '',
-            html: String(ev.target.result || ''),
-            control: { owner: '', brand: '', contact: '', expiry: '', status: 'active', message: 'تم إيقاف التطبيق مؤقتاً للصيانة والتحديث.', otaUrl: '' }
-          };
-          store.projects.unshift(p);
-          store.activeId = p.id;
-          saveStore();
-          switchTab('studio');
-          showToast('تم استيراد المشروع');
-        };
-        r.readAsText(f);
-        e.target.value = '';
-      } catch (err) {}
-    }
-
-    // 2) AI Architect (20 Questions / 6 Stages)
-    var ARCH_STEPS = [
-      { key: 'appName', phase: 'المرحلة 1: الهوية والفكرة', def: 'تطبيقي الذكي', q: '1) ما هو اسم التطبيق؟', chips: ['فكرتي الجديدة', 'مساعد يومي', 'أداة إبداعية', 'مشروعي الخاص'] },
-      { key: 'goal', phase: 'المرحلة 1: الهوية والفكرة', def: 'تطبيق عملي لتنظيم المهام والبيانات', q: '2) ما هي فكرة التطبيق الأساسية والمشكلة التي يحلها؟', chips: ['تنظيم المهام اليومية', 'عرض حالات طبية', 'حساب المصاريف', 'ملاحظات أوفلاين'] },
-      { key: 'audience', phase: 'المرحلة 1: الهوية والفكرة', def: 'المستخدمون العرب', q: '3) من هي الفئة المستهدفة؟', chips: ['طلاب وأطباء', 'أصحاب مشاريع', 'عامة المستخدمين'] },
-      { key: 'lang', phase: 'المرحلة 1: الهوية والفكرة', def: 'عربي RTL', q: '4) ما هي لغة التطبيق واتجاهه؟', chips: ['عربي RTL', 'إنجليزي LTR', 'ثنائي اللغة'] },
-      { key: 'theme', phase: 'المرحلة 2: التصميم والواجهة', def: 'داكن احترافي', q: '5) ما هو نمط التصميم العام؟', chips: ['داكن احترافي', 'فاتح عصري', 'تدرجات ملونة'] },
-      { key: 'color', phase: 'المرحلة 2: التصميم والواجهة', def: 'أزرق سماوي (#38bdf8)', q: '6) ما هو اللون الأساسي؟', chips: ['أزرق سماوي (#38bdf8)', 'أخضر زمردي (#10b981)', 'بنفسجي (#8b5cf6)', 'برتقالي (#f59e0b)'] },
-      { key: 'shape', phase: 'المرحلة 2: التصميم والواجهة', def: 'حواف دائرية', q: '7) ما شكل الأزرار والبطاقات؟', chips: ['حواف دائرية', 'زوايا حادة', 'زجاجية'] },
-      { key: 'nav', phase: 'المرحلة 2: التصميم والواجهة', def: 'شريط سفلي', q: '8) ما نوع التنقل المفضل؟', chips: ['شريط سفلي', 'تبويبات علوية', 'شاشة واحدة'] },
-      { key: 'splash', phase: 'المرحلة 2: التصميم والواجهة', def: 'بدون شاشة بداية', q: '9) هل تريد شاشة بداية (Splash) أو نوع أيقونة معين؟', chips: ['نعم — شاشة بداية', 'بدون شاشة بداية', 'أيقونة طبية'] },
-      { key: 'sections', phase: 'المرحلة 3: الشاشات والميزات', def: 'الرئيسية، البحث، المفضلة، الإعدادات', q: '10) ما هي الأقسام الرئيسية المطلوبة؟', chips: ['الرئيسية، البحث، المفضلة، الإعدادات', 'الرئيسية، إضافة جديد، التقارير'] },
-      { key: 'actions', phase: 'المرحلة 3: الشاشات والميزات', def: 'إضافة عنصر، حفظ، نسخ', q: '11) ما هي أهم الأزرار والإجراءات السريعة؟', chips: ['إضافة عنصر وحذف', 'نسخ ومشاركة', 'بدء محاكي'] },
-      { key: 'searchFav', phase: 'المرحلة 3: الشاشات والميزات', def: 'نعم بحث ومفضلة', q: '12) هل يحتاج بحث وفلاتر ومفضلة؟', chips: ['نعم بحث + مفضلة', 'بحث فقط', 'لا يحتاج'] },
-      { key: 'reports', phase: 'المرحلة 3: الشاشات والميزات', def: 'تقارير مبسطة', q: '13) هل يحتاج رسوم بيانية أو تصدير بيانات؟', chips: ['تصدير JSON', 'تقارير مبسطة', 'لا يحتاج'] },
-      { key: 'mode', phase: 'المرحلة 4: البيانات والاتصال', def: 'أوفلاين 100%', q: '14) نمط العمل بالإنترنت؟', chips: ['أوفلاين 100%', 'أونلاين', 'هجين'] },
-      { key: 'storage', phase: 'المرحلة 4: البيانات والاتصال', def: 'localStorage محلي', q: '15) طريقة حفظ البيانات؟', chips: ['localStorage محلي', 'ملف JSON', 'سحابي API'] },
-      { key: 'monetize', phase: 'المرحلة 5: الاشتراكات والحماية', def: 'مجاني بالكامل', q: '16) نموذج الربح والاشتراك؟', chips: ['مجاني بالكامل', 'License Key', 'مدى الحياة', 'تجريبي بتاريخ انتهاء'] },
-      { key: 'locked', phase: 'المرحلة 5: الاشتراكات والحماية', def: 'لا يوجد', q: '17) ما هي الميزات المقفلة بالرسوم؟', chips: ['لا يوجد', 'التقارير والتصدير', 'مساعد الذكاء'] },
-      { key: 'owner', phase: 'المرحلة 5: الاشتراكات والحماية', def: 'Ali Studio', q: '18) اسم المالك/الشركة لحقوق الملكية؟', chips: ['Ali Studio', 'مطور مستقل'] },
-      { key: 'aiDomain', phase: 'المرحلة 6: الذكاء وتفاصيل دقيقة', def: 'عام حسب التطبيق', q: '19) إذا كنت ستحقن المساعد الذكي لاحقاً، ما هو تخصصه الدقيق؟', chips: ['مخصص لفكرة التطبيق', 'تحليل ومساعدة فورية', 'إدارة وتنظيم ذكي', 'مساعد إبداعي مفتوح'] },
-      { key: 'extra', phase: 'المرحلة 6: الذكاء وتفاصيل دقيقة', def: 'خط واضح ومتجاوب', q: '20) أي تفاصيل إضافية دقيقة؟', chips: ['خط كبير وواضح', 'مؤقت وتذكيرات', 'لا توجد تفاصيل إضافية'] }
-    ];
-
-    var archState = { step: 0, answers: {}, messages: [] };
-
-    function loadArchCfg() {
-      try {
-        var raw = localStorage.getItem(ARCH_KEY);
-        if (!raw) return;
-        var c = JSON.parse(raw);
-        byId('arch-provider').value = c.provider || 'offline';
-        byId('arch-key').value = c.key || '';
-      } catch (e) {}
-    }
-
-    function saveArchCfg() {
-      try {
-        localStorage.setItem(ARCH_KEY, JSON.stringify({
-          provider: byId('arch-provider').value,
-          key: (byId('arch-key').value || '').trim()
-        }));
-      } catch (e) {}
-    }
-
-    function renderArch() {
-      var box = byId('arch-chat-box');
-      var chips = byId('arch-chips');
-      var badge = byId('arch-step-badge');
-      var phase = byId('arch-phase-label');
-      var pctEl = byId('arch-progress-pct');
-      var fill = byId('arch-progress-fill');
-      if (!box) return;
-
-      var mHtml = '';
-      var i;
-      for (i = 0; i < archState.messages.length; i++) {
-        var m = archState.messages[i];
-        mHtml += '<div class="msg ' + (m.role === 'ai' ? 'msg-ai' : 'msg-user') + '">' + esc(m.text) + '</div>';
-      }
-      box.innerHTML = mHtml;
-      box.scrollTop = box.scrollHeight;
-
-      var total = ARCH_STEPS.length;
-      var pct = Math.round((Math.min(archState.step, total) / total) * 100);
-      pctEl.textContent = pct + '%';
-      fill.style.width = Math.max(5, pct) + '%';
-
-      if (archState.step < total) {
-        var st = ARCH_STEPS[archState.step];
-        badge.textContent = 'سؤال ' + (archState.step + 1) + ' من ' + total;
-        phase.textContent = st.phase;
-        var cHtml = '';
-        for (i = 0; i < st.chips.length; i++) {
-          var txt = st.chips[i];
-          cHtml += '<button type="button" class="chip" data-chip="' + esc(txt) + '" onclick="pickArchChip(this.getAttribute(\'data-chip\'))">' + esc(txt) + '</button>';
-        }
-        chips.innerHTML = cHtml;
-      } else {
-        badge.textContent = 'مكتمل 20/20';
-        phase.textContent = 'اكتملت جميع المراحل — جاهز للتوليد';
-        chips.innerHTML = '';
-      }
-    }
-
-    function resetArch() {
-      archState = {
-        step: 0,
-        answers: {},
-        messages: [{ role: 'ai', text: 'مرحباً! أنا المهندس الذكي. سأطرح عليك 20 سؤالاً عبر 6 مراحل لتصميم تطبيقك بالكامل.\n\n' + ARCH_STEPS[0].q }]
-      };
-      byId('arch-status').textContent = '';
-      byId('arch-summary').className = 'summary-box hidden';
-      renderArch();
-    }
-
-    function pickArchChip(txt) {
-      byId('arch-input').value = txt;
-      sendArchAnswer(null);
-    }
-
-    function sendArchAnswer(e) {
-      if (e && e.preventDefault) e.preventDefault();
-      var inp = byId('arch-input');
-      var val = (inp.value || '').trim();
-      if (!val) return false;
-      inp.value = '';
-      archState.messages.push({ role: 'user', text: val });
-      if (archState.step < ARCH_STEPS.length) {
-        archState.answers[ARCH_STEPS[archState.step].key] = val;
-        archState.step += 1;
-        if (archState.step < ARCH_STEPS.length) {
-          archState.messages.push({ role: 'ai', text: 'تم الحفظ.\n' + ARCH_STEPS[archState.step].q });
-        } else {
-          archState.messages.push({ role: 'ai', text: 'ممتاز! اكتملت الأسئلة الـ 20. اضغط على "توليد التطبيق الآن".' });
-        }
-      }
-      renderArch();
-      return false;
-    }
-
-    function prevArchQ() {
-      if (archState.step <= 0) return;
-      archState.step -= 1;
-      archState.messages.push({ role: 'ai', text: 'رجوع إلى السؤال:\n' + ARCH_STEPS[archState.step].q });
-      renderArch();
-    }
-
-    function skipArchQ() {
-      if (archState.step >= ARCH_STEPS.length) return;
-      var st = ARCH_STEPS[archState.step];
-      archState.answers[st.key] = st.def;
-      archState.messages.push({ role: 'user', text: 'الافتراضي: ' + st.def });
-      archState.step += 1;
-      if (archState.step < ARCH_STEPS.length) {
-        archState.messages.push({ role: 'ai', text: ARCH_STEPS[archState.step].q });
-      } else {
-        archState.messages.push({ role: 'ai', text: 'اكتملت الأسئلة الـ 20. اضغط "توليد التطبيق الآن".' });
-      }
-      renderArch();
-    }
-
-    function pickColor(str) {
-      var s = String(str || '');
-      if (s.indexOf('أخضر') !== -1) return '#10b981';
-      if (s.indexOf('بنفسجي') !== -1) return '#8b5cf6';
-      if (s.indexOf('برتقالي') !== -1) return '#f59e0b';
-      return '#38bdf8';
-    }
-
-    function buildLocalApp(ans) {
-      var title = esc(ans.appName || 'تطبيقي الذكي');
-      var goal = esc(ans.goal || 'تطبيق عملي مرتب');
-      var color = pickColor(ans.color);
-      var isLight = String(ans.theme || '').indexOf('فاتح') !== -1;
-      var bg = isLight ? '#f1f5f9' : '#0b1120';
-      var card = isLight ? '#ffffff' : '#111827';
-      var txt = isLight ? '#0f172a' : '#f8fafc';
-      var owner = esc(ans.owner || 'Ali Studio');
-      return (
-        '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">' +
-        '<style>*{box-sizing:border-box;font-family:sans-serif}body{margin:0;padding:16px;background:' + bg + ';color:' + txt + '}header{background:' + card + ';padding:14px;border-radius:14px;margin-bottom:12px;border:1px solid #334155}h1{margin:0;font-size:18px;color:' + color + '}.card{background:' + card + ';padding:14px;border-radius:14px;margin-bottom:10px;border:1px solid #334155}input{width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:' + bg + ';color:' + txt + ';margin-bottom:8px}button{width:100%;padding:10px;border:0;border-radius:10px;background:' + color + ';color:#082f49;font-weight:bold}.item{padding:9px;margin-top:8px;border-radius:10px;background:' + bg + ';border:1px solid #334155;display:flex;justify-content:space-between}</style>' +
-        '</head><body><header><h1>' + title + '</h1><p style="font-size:12px;opacity:.8;margin:4px 0 0">' + goal + '</p></header>' +
-        '<div class="card"><input id="in" placeholder="أضف عنصراً جديداً..."/><button onclick="addI()">+ إضافة الآن</button><div id="list"></div></div>' +
-        '<p style="text-align:center;font-size:10px;opacity:.6">© ' + new Date().getFullYear() + ' ' + owner + '</p>' +
-        '<scr' + 'ipt>var K="af_gen";var A=[];try{A=JSON.parse(localStorage.getItem(K)||"[]");}catch(e){}function draw(){var b=document.getElementById("list");b.innerHTML=A.map(function(t,i){return "<div class=\'item\'><span>"+t+"</span><span onclick=\'delI("+i+")\' style=\'color:#f43f5e\'>✕</span></div>";}).join("");}function addI(){var e=document.getElementById("in");var v=e.value.trim();if(!v)return;A.unshift(v);e.value="";try{localStorage.setItem(K,JSON.stringify(A));}catch(x){}draw();}function delI(i){A.splice(i,1);try{localStorage.setItem(K,JSON.stringify(A));}catch(x){}draw();}draw();</scr' + 'ipt></body></html>'
-      );
-    }
-
-    async function generateFromArch() {
-      var p = getActive();
-      if (!p) return;
-      var ans = {};
-      var i;
-      for (i = 0; i < ARCH_STEPS.length; i++) {
-        var st = ARCH_STEPS[i];
-        ans[st.key] = archState.answers[st.key] || st.def;
-      }
-
-      var sum = '<strong>ملخص المواصفات المطبقة (20/20):</strong><br/>';
-      for (i = 0; i < ARCH_STEPS.length; i++) {
-        sum += (i + 1) + '. ' + esc(ans[ARCH_STEPS[i].key]) + '<br/>';
-      }
-      byId('arch-summary').innerHTML = sum;
-      byId('arch-summary').className = 'summary-box';
-
-      p.name = String(ans.appName || p.name).slice(0, 32);
-      p.themeColor = pickColor(ans.color);
-      p.control.owner = ans.owner || 'Ali Studio';
-
-      var providerEl = byId('arch-provider');
-      var keyEl = byId('arch-key');
-      var provider = providerEl ? providerEl.value : 'offline';
-      var apiKey = keyEl ? keyEl.value.trim() : '';
-
-      if (provider === 'gemini' && apiKey) {
-        byId('arch-status').textContent = 'جاري الاتصال بـ Gemini وتوليد التطبيق الحقيقي...';
-        try {
-                  var prompt =
-          'أنت مدير تصميم منتجات أول ومهندس برمجيات تطبيقات أندرويد ويب (Principal UI/UX & Mobile Architect). ابنِ تطبيق HTML كامل في ملف واحد (Single-file HTML) باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين ويعمل أوفلاين بالكامل.\n\n' +
-          '## 0. قواعد الحماية والإلزام:\n' +
-          '- اكتب في بداية <script> دالتين آمنتين safeSave(k,v) و safeLoad(k,fallback) تستخدمان try/catch حول localStorage مع ذاكرة بديلة (memoryStore).\n' +
-          '- يمنع استخدام alert() أو confirm() نهائياً؛ استخدم شريط تنبيه سفلي منزلق (Slide-up Feedback Sheet / Toast) مع زر "متابعة".\n' +
-          '- يجب أن تكون كل دالة مرتبطة بأزرار الواجهة معرّفة وكاملة، ويُغلق الكود تماماً بـ </script></body></html>.\n\n' +
-          '## 1. نظام الحساب والملف الشخصي (Auth):\n' +
-          '- شاشة تسجيل دخول/إنشاء حساب أنيقة (إيميل/هاتف + كلمة مرور) مع زر "الدخول كزائر / تجربة سريعة" تُحفظ عبر safeSave.\n' +
-          '- **ممنوع منعاً باتاً** وضع أي خانة لإدخال API Key أو مفتاح مطور داخل واجهة المستخدم أو شاشة الحساب/الإعدادات.\n\n' +
-          '## 2. الهوية البصرية والتصميم:\n' +
-          '- تصميم عصري متكامل يشبه التطبيقات الاحترافية الحقيقية: بطاقات بحواف دائرية (16px–20px)، تباين واضح، ألوان متناسقة، وأزرار ملموسة (:active translateY).\n' +
-          '- شريط تنقل سفلي ثابت بأيقونات SVG نظيفة.\n\n' +
-          '## 3. الشاشات المتكاملة (5 شاشات):\n' +
-          '1. **الرئيسية (Home):** هيدر غني بمؤشرات اليوم/الحالة، إجراءات سريعة، بطاقات ملخصة، وأحدث العناصر/النشاطات.\n' +
-          '2. **استكشاف / تصنيفات / بحث:** شريط بحث فوري وفلاتر فعالة بالترتيب والتصنيف والمفضلة.\n' +
-          '3. **شاشة العمل الأساسية (Core Action):** مخصصة بالكامل لفكرة التطبيق بأدوات تفاعلية حقيقية (نماذج، حسابات، رفع ملفات `<input type="file">`).\n' +
-          '4. **السجل والنتائج / الإحصائيات:** عرض النتائج المحفوظة مع إمكانية البحث والحذف والتعديل والمشاركة.\n' +
-          '5. **الحساب والإعدادات المتكاملة (Profile & Settings):** يجب أن تكون شاشة متكاملة مثل تطبيقات المتجر الحقيقية وتضم:\n' +
-          '   - بطاقة الحساب الشخصي (الاسم، الإيميل، إمكانية تعديل الاسم).\n' +
-          '   - تفضيلات التطبيق (مفتاح الوضع الليلي/الفاتح Dark/Light Mode، مفتاح الإشعارات والتنبيهات الصوتية، اختيار اللغة/الوحدات).\n' +
-          '   - قسم المساعدة والمعلومات: نافذة "اتصل بنا" (دعم عبر واتساب/إيميل)، نافذة "حول التطبيق" (الاسم، رقم الإصدار 1.0.0، اسم المطور)، ونافذة "سياسة الخصوصية".\n' +
-          '   - خيار "مسح جميع البيانات المحلية" وزر "تسجيل الخروج".\n\n' +
-          '## 4. التفاعل الحقيقي مع الهاتف (Web/Device Capabilities):\n' +
-          '- استخدم قدرات المتصفح/الهاتف الحقيقية متى ناسبت فكرة التطبيق: الكاميرا الحية (`navigator.mediaDevices.getUserMedia`) أو رفع الصور/الفيديو، المشاركة الفعلية عبر (`navigator.share`) مع بديل واتساب، الاهتزاز عند الضغط (`navigator.vibrate(30)`), ونسخ النص (`navigator.clipboard`).\n\n' +
-          '## 5. بيانات تجريبية غنية:\n' +
-          '- ضع 5 إلى 6 عناصر تجريبية واقعية جاهزة داخل مصفوفة JavaScript لتظهر الشاشات ممتلئة وتعمل من أول لحظة.\n\n' +
-          '## 6. عدم التعارض:\n' +
-          '- لا تُضف أي زر محادثة عائم (AI Chat Button) داخل التطبيق تلقائياً لأن AppForge يضيفه لاحقاً.\n\n' +
-          '## مواصفات التطبيق المطلوب من المستخدم:\n' +
-          Object.keys(ans).map(function(k) { return '- ' + k + ': ' + ans[k]; }).join('\n') +
-          '\n\nأعد لي كود HTML كامل فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html> بدون أي شرح أو علامات markdown.';
-
-
-          var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
-          var res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.5, maxOutputTokens: 32768 }
-            })
-          });
-
-          var data = await res.json();
-          if (!res.ok) {
-            throw new Error((data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status));
-          }
-
-          var text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) || '';
-          text = text.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
-
-          if (!text || text.toLowerCase().indexOf('<html') === -1) {
-            throw new Error('لم يُرجِع Gemini كود HTML صالحاً.');
-          }
-          var finish = data.candidates && data.candidates[0] && data.candidates[0].finishReason;
-if (finish === 'MAX_TOKENS' || text.toLowerCase().indexOf('</html>') === -1) {
-  throw new Error('انقطع الكود قبل نهايته. أعد المحاولة أو قلل عدد التفاصيل في الوصف.');
-}
-
-
-          p.html = text;
-          saveStore();
-          byId('arch-status').textContent = 'تم توليد التطبيق بنجاح ونقله إلى الاستوديو';
-          showToast('تم توليد التطبيق عبر Gemini');
-          switchTab('studio');
-          setStudioView('preview');
-          return;
-        } catch (err) {
-          byId('arch-status').textContent = 'خطأ في Gemini API: ' + err.message;
-          alert('فشل التوليد عبر Gemini API:\n' + err.message);
-          return;
-        }
-      }
-
-      p.html = buildLocalApp(ans);
-      saveStore();
-      byId('arch-status').textContent = 'تم توليد التطبيق بنجاح ونقله إلى الاستوديو';
-      showToast('تم توليد التطبيق');
-      switchTab('studio');
-      setStudioView('preview');
-    }
-
-    // 3) Studio
-    function syncStudio() {
-      var p = getActive();
-      if (!p) return;
-      byId('code-editor').value = p.html || '';
-      updateStats();
-      applyPreview(true);
-    }
-
-    function updateStats() {
-      var v = byId('code-editor').value || '';
-      byId('stat-lines').textContent = (v ? v.split('\n').length : 0) + ' سطر';
-      byId('stat-chars').textContent = v.length + ' حرف';
+    // ====== 4. الاستوديو والمعاينة الحية ======
+    function syncEditorFromProject() {
+      var ed = byId('code-editor');
+      if (!ed) return;
+      ed.value = getActiveCode();
+      updateCodeStats();
     }
 
     function onCodeEdit() {
-      var p = getActive();
+      var p = getActiveProject();
       if (!p) return;
       p.html = byId('code-editor').value;
-      updateStats();
-      saveStore();
+      p.updated = Date.now();
+      saveState();
+      updateCodeStats();
+    }
+
+    function updateCodeStats() {
+      var txt = byId('code-editor') ? byId('code-editor').value : '';
+      var lines = txt ? txt.split('\n').length : 0;
+      byId('stat-lines').textContent = lines + ' سطر';
+      byId('stat-chars').textContent = txt.length + ' حرف';
     }
 
     function setStudioView(mode) {
       var isCode = mode === 'code';
-      byId('studio-code-wrap').className = isCode ? '' : 'hidden';
-      byId('studio-preview-wrap').className = isCode ? 'hidden' : '';
-      byId('st-btn-code').className = 'btn btn-sm ' + (isCode ? 'btn-primary' : 'btn-outline');
-      byId('st-btn-prev').className = 'btn btn-sm ' + (!isCode ? 'btn-primary' : 'btn-outline');
-      if (!isCode) applyPreview(true);
+      byId('studio-code-wrap').classList.toggle('hidden', !isCode);
+      byId('studio-preview-wrap').classList.toggle('hidden', isCode);
+      byId('st-btn-code').className = isCode ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      byId('st-btn-prev').className = !isCode ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      if (!isCode) applyPreview();
     }
 
-    function applyPreview(stay) {
-      var p = getActive();
-      if (!p) return;
-      p.html = byId('code-editor').value;
-      saveStore();
-      var consoleEl = byId('preview-console');
-      if (consoleEl) { consoleEl.style.display = 'none'; consoleEl.innerHTML = ''; }
-      var raw = p.html || '';
-      var catcher = '<script>window.addEventListener("error",function(e){parent.postMessage({type:"APPFORGE_ERR",msg:e.message,line:e.lineno},"*");});window.addEventListener("unhandledrejection",function(e){parent.postMessage({type:"APPFORGE_ERR",msg:(e.reason&&e.reason.message)||String(e.reason),line:0},"*");});<\/script>';
-      var finalHtml = raw.indexOf('</head>') !== -1 ? raw.replace('</head>', catcher + '</head>') : catcher + raw;
-      byId('preview-frame').srcdoc = finalHtml;
-      if (!stay) {
-        setStudioView('preview');
-        showToast('تم تحديث المعاينة');
-      }
+    function applyPreview() {
+      var code = byId('code-editor').value || getActiveCode();
+      var con = byId('preview-console');
+      con.style.display = 'none';
+      con.innerHTML = '';
+      var frame = byId('preview-frame');
+      var catcher = '<script>window.onerror=function(m,s,l){try{parent.postMessage({type:"af_err",msg:String(m)+" (line "+l+")"},"*");}catch(e){}};<\/script>';
+      var finalHtml = code.indexOf('<head>') !== -1 ? code.replace('<head>', '<head>' + catcher) : (catcher + code);
+      frame.srcdoc = finalHtml || '<div style="color:#fff;padding:20px;font-family:system-ui;">لا يوجد كود للمعاينة بعد.</div>';
     }
 
-    window.addEventListener('message', function(e) {
-      if (e.data && e.data.type === 'APPFORGE_ERR') {
-        var consoleEl = byId('preview-console');
-        if (consoleEl) {
-          consoleEl.style.display = 'block';
-          consoleEl.innerHTML += '<div>⚠️ Error (line ' + e.data.line + '): ' + e.data.msg + '</div>';
-        }
+    window.addEventListener('message', function(ev) {
+      if (ev.data && ev.data.type === 'af_err') {
+        var con = byId('preview-console');
+        con.style.display = 'block';
+        var div = document.createElement('div');
+        div.textContent = '⚠ Error: ' + ev.data.msg;
+        con.appendChild(div);
       }
     });
 
     function copyCode() {
-      try {
+      var txt = byId('code-editor').value;
+      if (!txt) { showToast('لا يوجد كود للنسخ'); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function() { showToast('تم نسخ الكود'); });
+      } else {
         byId('code-editor').select();
         document.execCommand('copy');
         showToast('تم نسخ الكود');
-      } catch (e) {}
+      }
     }
 
     function clearCode() {
+      var p = getActiveProject();
+      if (!p) return;
+      p.html = '';
       byId('code-editor').value = '';
-      onCodeEdit();
-      applyPreview(true);
-      showToast('تم مسح المحرر');
+      saveState();
+      updateCodeStats();
+      showToast('تم مسح الكود');
     }
 
-    // 4) AI Injector
-    function injectAiWidget() {
-      var p = getActive();
-      if (!p) return;
-      var name = esc(byId('ai-name').value || 'المساعد الذكي');
-      var color = byId('ai-color').value || '#38bdf8';
-      var provider = byId('ai-provider').value || 'gemini';
-      var appDomain = esc((byId('ai-domain') && byId('ai-domain').value.trim()) || p.name || 'التطبيق الحالي');
+    // ====== 5. المهندس الذكي والربط السحابي ======
+    var archQuestions = [
+      { key: 'name', q: 'ما اسم التطبيق الذي تريد بناءه؟', chips: ['قياسات', 'روتيني', 'تواصل', 'ديرما لاب'] },
+      { key: 'idea', q: 'اشرح فكرة التطبيق ووظيفته الأساسية باختصار:', chips: ['تحليل صور وفيديو وقياس أبعاد', 'إدارة مهام وروتين يومي', 'دردشة ومشاركة بين المستخدمين'] },
+      { key: 'style', q: 'ما الطابع البصري المفضل؟', chips: ['داكن عصري أزرق', 'فاتح أنيق أخضر', 'بنفسجي تقني داكن'] },
+      { key: 'features', q: 'ما الميزات الإضافية المطلوبة؟', chips: ['كاميرا ورفع ملفات', 'سجل وإحصائيات وبحث', 'تسجيل دخول ومشاركة'] }
+    ];
+    var archStep = 0;
+    var archAnswers = {};
 
-      var widgetScript =
-        '<script>' +
-        '(function(){' +
-        'var btn=document.getElementById("af-pro-ai-btn");' +
-        'if(btn){' +
-        'var sx=0,sy=0,ox=0,oy=0,moved=false;' +
-        'try{var pos=JSON.parse(localStorage.getItem("af_pro_ai_pos")||"null");if(pos){btn.style.left=pos.x+"px";btn.style.top=pos.y+"px";btn.style.bottom="auto";btn.style.right="auto";}}catch(e){}' +
-        'btn.addEventListener("pointerdown",function(e){moved=false;sx=e.clientX;sy=e.clientY;var r=btn.getBoundingClientRect();ox=r.left;oy=r.top;btn.setPointerCapture(e.pointerId);});' +
-        'btn.addEventListener("pointermove",function(e){if(!btn.hasPointerCapture(e.pointerId))return;var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>5||Math.abs(dy)>5)moved=true;var nx=Math.max(8,Math.min(window.innerWidth-58,ox+dx));var ny=Math.max(8,Math.min(window.innerHeight-58,oy+dy));btn.style.left=nx+"px";btn.style.top=ny+"px";btn.style.bottom="auto";btn.style.right="auto";});' +
-        'btn.addEventListener("pointerup",function(e){if(btn.hasPointerCapture(e.pointerId))btn.releasePointerCapture(e.pointerId);if(moved){try{localStorage.setItem("af_pro_ai_pos",JSON.stringify({x:parseInt(btn.style.left),y:parseInt(btn.style.top)}));}catch(err){}}else{var b=document.getElementById("af-pro-ai");if(b)b.style.display=b.style.display==="flex"?"none":"flex";}});' +
-        '}' +
-        'window.__afProMedia=null;' +
-        'window.__afProPick=function(inp){' +
-        'var f=inp.files&&inp.files[0];if(!f)return;' +
-        'var fr=new FileReader();' +
-        'fr.onload=function(ev){var b64=(ev.target.result||"").split(",")[1];window.__afProMedia={mime:f.type||"image/jpeg",data:b64,name:f.name};var st=document.getElementById("af-pro-ai-fst");if(st)st.textContent="📎 "+f.name;};' +
-        'fr.readAsDataURL(f);};' +
-        'window.__afProVoice=function(){' +
-        'var SR=window.SpeechRecognition||window.webkitSpeechRecognition;' +
-        'if(!SR){alert("المتصفح لا يدعم الإملاء الصوتي المباشر.");return;}' +
-        'var rec=new SR();rec.lang="ar-IQ";rec.interimResults=false;' +
-        'var inp=document.getElementById("af-pro-ai-in");if(inp)inp.placeholder="جاري الاستماع...";' +
-        'rec.onresult=function(e){if(inp){inp.value=e.results[0][0].transcript;inp.placeholder="اكتب سؤالك...";}};' +
-        'rec.onerror=rec.onend=function(){if(inp)inp.placeholder="اكتب سؤالك...";};' +
-        'rec.start();};' +
-        'window.__afProSend=async function(){' +
-        'var i=document.getElementById("af-pro-ai-in");' +
-        'var log=document.getElementById("af-pro-ai-log");' +
-        'var st=document.getElementById("af-pro-ai-fst");' +
-        'var q=(i.value||"").trim();' +
-        'if(!q&&!window.__afProMedia)return;' +
-        'i.value="";' +
-        'var label=q+(window.__afProMedia?"\\n📎 ["+window.__afProMedia.name+"]":"");' +
-        'log.innerHTML+="<div style=\'margin:4px 0;color:#fff;background:#0284c7;padding:6px 9px;border-radius:10px;text-align:right;white-space:pre-wrap;\'>"+label.replace(/</g,"&lt;")+"</div>";' +
-        'log.scrollTop=log.scrollHeight;' +
-        'var k=localStorage.getItem("af_gemini_key")||localStorage.getItem("gemini_api_key")||"";' +
-        'if("' + provider + '"==="offline"||!k){' +
-        'var nk=prompt("أدخل مفتاح Gemini API ليُحفظ محلياً في جهازك فقط:");' +
-        'if(nk&&nk.trim()){k=nk.trim();try{localStorage.setItem("af_gemini_key",k);}catch(e){}}else{log.innerHTML+="<div style=\'margin:4px 0;color:#e2e8f0;background:#1e293b;padding:6px 9px;border-radius:10px;text-align:right;\'>⚠️ لم يتم إدخال مفتاح Gemini API بعد.</div>";log.scrollTop=log.scrollHeight;return;}}' +
-        'var parts=[{text:q||"حلل هذا الملف المرفق بدقة ضمن تخصص التطبيق."}];' +
-        'if(window.__afProMedia){parts.push({inlineData:{mimeType:window.__afProMedia.mime,data:window.__afProMedia.data}});window.__afProMedia=null;if(st)st.textContent="";}' +
-        'var sys="أنت المساعد الذكي المتخصص حصرياً في مجال تطبيق (' + appDomain + '). أجب فقط على الأسئلة المتعلقة بهذا التخصص، واعتذر بلطف عن أي سؤال خارج الاختصاص. استخدم البحث الحي عند الحاجة لأحدث المعلومات، وأجب باللغة العربية بوضوح وإيجاز.";' +
-        'var lid="af_pl_"+Date.now();' +
-        'log.innerHTML+="<div id=\'"+lid+"\' style=\'margin:4px 0;color:#94a3b8;font-size:11px;\'>جاري البحث والتحليل...</div>";' +
-        'log.scrollTop=log.scrollHeight;' +
-        'try{' +
-        'var r=await fetch("[https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=)"+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[{role:"user",parts:parts}],tools:[{google_search:{}}]})});' +
-        'var d=await r.json();' +
-        'var txt=(d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts&&d.candidates[0].content.parts[0].text)||"لم أتمكن من الرد حالياً.";' +
-        'document.getElementById(lid).outerHTML="<div style=\'margin:4px 0;color:#f8fafc;background:#1e293b;padding:6px 9px;border-radius:10px;text-align:right;white-space:pre-wrap;\'>"+txt.replace(/</g,"&lt;")+"</div>";' +
-        '}catch(err){' +
-        'document.getElementById(lid).outerHTML="<div style=\'margin:4px 0;color:#f87171;background:#1e293b;padding:6px 9px;border-radius:10px;\'>خطأ اتصال: "+err.message+"</div>";' +
-        '}log.scrollTop=log.scrollHeight;};' +
-        '})();' +
-        '<\/script>';
-
-      var block =
-        '<!--AF_AI_START-->' +
-        '<button id="af-pro-ai-btn" type="button" style="position:fixed;bottom:92px;left:16px;z-index:99999;background:' + color + ';color:#082f49;border:2px solid #fff;border-radius:50%;width:52px;height:52px;font-weight:bold;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:grab;touch-action:none;">AI</button>' +
-        '<div id="af-pro-ai" style="display:none;position:fixed;bottom:76px;left:12px;right:12px;max-width:390px;height:68vh;background:#0f172a;border:1px solid #334155;border-radius:16px;flex-direction:column;overflow:hidden;z-index:100000;box-shadow:0 12px 30px rgba(0,0,0,.65);direction:rtl;margin:0 auto;">' +
-        '<div style="background:' + color + ';color:#082f49;padding:10px 14px;font-weight:bold;font-size:14px;display:flex;justify-content:space-between;align-items:center;"><span>' + name + ' (' + appDomain + ')</span><span style="cursor:pointer;font-size:16px;" onclick="document.getElementById(\'af-pro-ai\').style.display=\'none\'">✕</span></div>' +
-        '<div id="af-pro-ai-log" style="flex:1;overflow-y:auto;padding:10px;font-size:13px;line-height:1.5;"><div style="color:#94a3b8;text-align:center;margin-bottom:8px;">مرحباً! أنا متخصص في ' + appDomain + ' وأدعم البحث الحي والصور والفيديو والصوت.</div></div>' +
-        '<div id="af-pro-ai-fst" style="font-size:11px;color:#38bdf8;padding:0 10px 4px;background:#020617;"></div>' +
-        '<form onsubmit="event.preventDefault();window.__afProSend();" style="display:flex;gap:5px;padding:8px;border-top:1px solid #334155;background:#020617;align-items:center;">' +
-        '<label style="background:#1e293b;color:#fff;padding:7px 9px;border-radius:10px;cursor:pointer;font-size:14px;" title="صورة/فيديو/صوت">📎<input type="file" accept="image/*,video/*,audio/*" style="display:none;" onchange="window.__afProPick(this)"></label>' +
-        '<button type="button" onclick="window.__afProVoice()" style="background:#1e293b;color:#fff;border:none;padding:7px 9px;border-radius:10px;cursor:pointer;font-size:14px;" title="إملاء صوتي">🎤</button>' +
-        '<input id="af-pro-ai-in" placeholder="اكتب سؤالك..." style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;outline:none;">' +
-        '<button type="submit" style="background:' + color + ';color:#082f49;border:none;border-radius:10px;padding:8px 12px;font-weight:bold;font-size:12px;cursor:pointer;">إرسال</button>' +
-        '</form></div>' + widgetScript + '<!--AF_AI_END-->';
-
-      var clean = stripBlock(p.html, 'AF_AI');
-      p.html = clean.indexOf('</body>') !== -1 ? clean.replace('</body>', block + '</body>') : clean + block;
-      saveStore();
-      showToast('تم حقن المساعد المتقدم بدون تعارض أو تسريب مفتاح');
-      switchTab('studio');
+    function loadArchCfg() {
+      byId('arch-provider').value = state.arch.provider || 'gemini';
+      byId('arch-key').value = state.arch.key || '';
+      byId('cloud-mode').value = state.arch.cloudMode || 'offline';
+      byId('cloud-url').value = state.arch.cloudUrl || '';
+      byId('cloud-key').value = state.arch.cloudKey || '';
+      onCloudModeChange();
     }
 
-    function removeAiWidget() {
-      var p = getActive();
-      if (!p) return;
-      p.html = stripBlock(p.html, 'AF_AI');
-      saveStore();
-      showToast('تمت إزالة المساعد');
-    }
-
-    // 5) Control & Monetize
-    function simpleHash(str) {
-      var h = 2166136261;
-      for (var i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
-      }
-      return (h >>> 0).toString(16).toUpperCase().padStart(8, '0').slice(0, 6);
-    }
-
-    function syncControl() {
-      var p = getActive();
-      if (!p) return;
-      byId('ctl-owner').value = p.control.owner || '';
-      byId('ctl-brand').value = p.control.brand || '';
-      byId('ctl-contact').value = p.control.contact || '';
-      byId('ctl-expiry').value = p.control.expiry || '';
-      byId('ctl-status').value = p.control.status || 'active';
-      byId('ctl-msg').value = p.control.message || '';
-      byId('ctl-url').value = p.control.otaUrl || '';
-    }
-
-    function saveControl() {
-      var p = getActive();
-      if (!p) return;
-      p.control.owner = byId('ctl-owner').value.trim();
-      p.control.brand = byId('ctl-brand').value.trim();
-      p.control.contact = byId('ctl-contact').value.trim();
-      p.control.expiry = byId('ctl-expiry').value;
-      p.control.status = byId('ctl-status').value;
-      p.control.message = byId('ctl-msg').value.trim();
-      p.control.otaUrl = byId('ctl-url').value.trim();
-      saveStore();
-    }
-
-    function genLicenseKey() {
-      var p = getActive();
-      if (!p) return;
-      var user = (byId('lic-user').value || 'USER').trim().toUpperCase();
-      var plan = byId('lic-plan').value;
-      var sig = simpleHash(p.packageId + '|' + user + '|' + plan + '|APPFORGE');
-      var key = 'AF-' + plan + '-' + user + '-' + sig;
-      byId('lic-output').textContent = key;
-      byId('lic-verify-in').value = key;
-      showToast('تم توليد المفتاح');
-    }
-
-    function copyLicenseKey() {
-      var t = byId('lic-output').textContent;
-      if (t.indexOf('AF-') !== 0) return;
-      var ta = document.createElement('textarea');
-      ta.value = t;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); showToast('تم نسخ المفتاح'); } catch (e) {}
-      ta.remove();
-    }
-
-    function verifyLicenseKey() {
-      var p = getActive();
-      if (!p) return;
-      var parts = (byId('lic-verify-in').value || '').trim().toUpperCase().split('-');
-      var out = byId('lic-verify-out');
-      if (parts.length < 4 || parts[0] !== 'AF') {
-        out.style.color = '#fda4af';
-        out.textContent = 'صيغة المفتاح غير صحيحة';
-        return;
-      }
-      var plan = parts[1];
-      var sig = parts[parts.length - 1];
-      var user = parts.slice(2, parts.length - 1).join('-');
-      var exp = simpleHash(p.packageId + '|' + user + '|' + plan + '|APPFORGE');
-      if (sig === exp) {
-        out.style.color = '#6ee7b7';
-        out.textContent = 'مفتاح صحيح — الخطة: ' + (plan === 'LIFE' ? 'مدى الحياة' : 'شهري') + ' | المستخدم: ' + user;
-      } else {
-        out.style.color = '#fda4af';
-        out.textContent = 'المفتاح غير مطابق لهذا التطبيق';
-      }
-    }
-
-    function injectControlEngine() {
-      var p = getActive();
-      if (!p) return;
-      saveControl();
-      var c = p.control;
-      var label = esc((c.owner || c.brand) ? ('© ' + new Date().getFullYear() + ' ' + c.owner + ' ' + c.brand) : '© AppForge');
-      var block =
-        '<!--AF_CTL_START-->' +
-        '<div style="position:fixed;bottom:4px;right:8px;font-size:10px;opacity:.6;z-index:9997;pointer-events:none;">' + label + '</div>' +
-        (c.status === 'stopped' ? '<div style="position:fixed;inset:0;background:#0b1120;color:#fff;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif;direction:rtl;"><div><h2>التطبيق متوقف</h2><p style="color:#94a3b8">' + esc(c.message) + '</p></div></div>' : '') +
-        '<!--AF_CTL_END-->';
-      var clean = stripBlock(p.html, 'AF_CTL');
-      p.html = clean.indexOf('</body>') !== -1 ? clean.replace('</body>', block + '</body>') : clean + block;
-      saveStore();
-      showToast('تم حقن محرك الحماية');
-      switchTab('studio');
-    }
-
-    function removeControlEngine() {
-      var p = getActive();
-      if (!p) return;
-      p.html = stripBlock(p.html, 'AF_CTL');
-      saveStore();
-      showToast('تمت إزالة محرك الحماية');
-    }
-
-    // 6) Settings
-    function syncSettings() {
-      var p = getActive();
-      if (!p) return;
-      byId('set-name').value = p.name || '';
-      byId('set-pkg').value = p.packageId || '';
-      byId('set-ver').value = p.version || '1.0.0';
-      byId('set-color').value = p.themeColor || '#38bdf8';
-      byId('set-orient').value = p.orientation || 'portrait';
-      byId('set-offline').checked = !!p.offline;
-      byId('set-icon-preview').innerHTML = p.icon ? '<img src="' + p.icon + '" alt="icon"/>' : '📱';
-    }
-
-    function updateProj(k, v) {
-      var p = getActive();
-      if (!p) return;
-      p[k] = v;
-      saveStore();
-      updateHeader();
-    }
-
-    function uploadIcon(e) {
-      var f = e.target.files && e.target.files[0];
-      if (!f) return;
-      var r = new FileReader();
-      r.onload = function (ev) {
-        var p = getActive();
-        p.icon = ev.target.result;
-        saveStore();
-        syncSettings();
-        showToast('تم رفع الأيقونة');
+    function saveArchCfg() {
+      state.arch = {
+        provider: byId('arch-provider').value,
+        key: byId('arch-key').value.trim(),
+        cloudMode: byId('cloud-mode').value,
+        cloudUrl: byId('cloud-url').value.trim(),
+        cloudKey: byId('cloud-key').value.trim()
       };
-      r.readAsDataURL(f);
+      saveState();
     }
 
-    function clearIcon() {
-      var p = getActive();
-      p.icon = '';
-      saveStore();
-      syncSettings();
+    function onCloudModeChange() {
+      var mode = byId('cloud-mode').value;
+      var wrap = byId('cloud-fields');
+      wrap.classList.toggle('hidden', mode === 'offline');
+      if (mode === 'supabase') {
+        byId('cloud-url-label').textContent = 'Supabase Project URL';
+        byId('cloud-url').placeholder = 'https://xxxx.supabase.co';
+        byId('cloud-key-label').textContent = 'Supabase Anon Key';
+      } else if (mode === 'firebase') {
+        byId('cloud-url-label').textContent = 'Firebase Auth Domain / Project ID';
+        byId('cloud-url').placeholder = 'my-app.firebaseapp.com';
+        byId('cloud-key-label').textContent = 'Firebase Web API Key';
+      }
+      saveArchCfg();
     }
 
-    // 7) Export & Cloud Build
-    function loadCloudCfg() {
-      try {
-        var raw = localStorage.getItem(CLOUD_KEY);
-        if (!raw) return;
-        var c = JSON.parse(raw);
-        byId('gh-repo').value = c.repo || '';
-        byId('gh-branch').value = c.branch || 'main';
-        byId('gh-token').value = c.token || '';
-      } catch (e) {}
+    function addArchMsg(text, isUser) {
+      var box = byId('arch-chat');
+      var d = document.createElement('div');
+      d.className = 'msg ' + (isUser ? 'msg-user' : 'msg-ai');
+      d.textContent = text;
+      box.appendChild(d);
+      box.scrollTop = box.scrollHeight;
     }
 
-    function saveCloudCfg() {
-      try {
-        localStorage.setItem(CLOUD_KEY, JSON.stringify({
-          repo: byId('gh-repo').value.trim(),
-          branch: byId('gh-branch').value.trim(),
-          token: byId('gh-token').value.trim()
-        }));
-      } catch (e) {}
+    function renderArchChips() {
+      var wrap = byId('arch-chips');
+      wrap.innerHTML = '';
+      if (archStep >= archQuestions.length) {
+        byId('arch-step-badge').textContent = 'جاهز للتوليد';
+        return;
+      }
+      byId('arch-step-badge').textContent = 'سؤال ' + (archStep + 1) + ' من ' + archQuestions.length;
+      archQuestions[archStep].chips.forEach(function(ch) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.textContent = ch;
+        b.onclick = function() { submitArchAnswer(ch); };
+        wrap.appendChild(b);
+      });
     }
 
-    function logCloud(msg) { byId('cloud-log').textContent = msg; }
+    function resetArch() {
+      archStep = 0;
+      archAnswers = {};
+      byId('arch-chat').innerHTML = '';
+      byId('arch-status').textContent = '';
+      addArchMsg('أهلاً بك! سأسألك 4 أسئلة سريعة لبناء تطبيقك.', false);
+      addArchMsg(archQuestions[0].q, false);
+      renderArchChips();
+    }
 
-    async function buildApkNow() {
-      var repo = byId('gh-repo').value.trim();
-      var branch = byId('gh-branch').value.trim() || 'main';
-      var token = byId('gh-token').value.trim();
-      var p = getActive();
+    function submitArchAnswer(val) {
+      var txt = String(val || '').trim();
+      if (!txt) return;
+      addArchMsg(txt, true);
+      if (archStep < archQuestions.length) {
+        archAnswers[archQuestions[archStep].key] = txt;
+        archStep++;
+        if (archStep < archQuestions.length) {
+          addArchMsg(archQuestions[archStep].q, false);
+        } else {
+          addArchMsg('ممتاز! اضغط الآن على الزر الأخضر "توليد التطبيق الآن ونقله للاستوديو".', false);
+        }
+      } else {
+        archAnswers.extra = (archAnswers.extra ? archAnswers.extra + ' | ' : '') + txt;
+        addArchMsg('تمت إضافة ملاحظتك. يمكنك التوليد الآن.', false);
+      }
+      renderArchChips();
+    }
 
-      if (!repo || !token) {
-        logCloud('Error: Enter GitHub repo (owner/repo) and token.');
-        showToast('أكمل بيانات GitHub');
+    function sendArchMsg(e) {
+      e.preventDefault();
+      var inp = byId('arch-input');
+      submitArchAnswer(inp.value);
+      inp.value = '';
+      return false;
+    }
+
+    function skipArchQ() {
+      if (archStep < archQuestions.length) {
+        archStep++;
+        if (archStep < archQuestions.length) addArchMsg(archQuestions[archStep].q, false);
+        else addArchMsg('ممتاز! اضغط الآن على زر التوليد.', false);
+        renderArchChips();
+      }
+    }
+
+    function buildOfflineFallback(ans) {
+      var title = ans.name || 'تطبيقي';
+      var desc = ans.idea || 'تطبيق عربي سريع يعمل أوفلاين.';
+      return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>' + title + '</title>' +
+        '<style>body{background:#0f172a;color:#f8fafc;font-family:system-ui;margin:0;padding:18px}.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin-bottom:12px}input{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;box-sizing:border-box}button{width:100%;padding:12px;border:none;border-radius:10px;background:#38bdf8;color:#0f172a;font-weight:700;margin-top:10px;cursor:pointer}.item{display:flex;justify-content:space-between;background:#0f172a;padding:10px;border-radius:10px;margin-top:8px}</style></head>' +
+        '<body><div class="card"><h2>' + title + '</h2><p style="color:#94a3b8">' + desc + '</p></div>' +
+        '<div class="card"><input id="inp" placeholder="أضف عنصراً جديداً..."><button onclick="addItem()">+ إضافة الآن</button></div>' +
+        '<div id="list" class="card"></div>' +
+        '<script>var items=JSON.parse(localStorage.getItem("af_items")||"[]");function render(){var el=document.getElementById("list");el.innerHTML=items.length?items.map(function(x,i){return "<div class=\'item\'><span>"+x+"</span><a href=\'#\' style=\'color:#ef4444\' onclick=\'del("+i+")\'>حذف</a></div>"}).join(""):"<span style=\'color:#94a3b8\'>لا توجد عناصر بعد</span>"}function addItem(){var v=document.getElementById("inp").value.trim();if(!v)return;items.unshift(v);localStorage.setItem("af_items",JSON.stringify(items));document.getElementById("inp").value="";render()}function del(i){items.splice(i,1);localStorage.setItem("af_items",JSON.stringify(items));render()}render();<\/script></body></html>';
+    }
+
+    async function generateFromArch() {
+      var p = getActiveProject();
+      if (!p) return;
+      if (archAnswers.name) p.name = archAnswers.name;
+      var provider = byId('arch-provider').value;
+      var apiKey = byId('arch-key').value.trim();
+      var cloudMode = byId('cloud-mode').value;
+      var cloudUrl = byId('cloud-url').value.trim();
+      var cloudKey = byId('cloud-key').value.trim();
+      var statusEl = byId('arch-status');
+      var genBtn = byId('arch-gen-btn');
+
+      if (provider !== 'gemini' || !apiKey) {
+        p.html = buildOfflineFallback(archAnswers);
+        saveState();
+        renderProjects();
+        statusEl.textContent = 'تم توليد القالب المحلي (أدخل Gemini API Key لتوليد التطبيق الكامل).';
+        switchTab('studio');
+        setStudioView('preview');
+        applyPreview();
         return;
       }
 
-      logCloud('1/3 جاري رفع كود المشروع إلى ' + repo + ' ...');
-      showToast('جاري تجهيز البناء...');
+      var cloudInstruction = '';
+      if (cloudMode === 'supabase' && cloudUrl && cloudKey) {
+        cloudInstruction = '\n\n## الربط السحابي (Supabase):\n- ادمج مكتبة Supabase JS عبر CDN (https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2) باستخدام URL: "' + cloudUrl + '" و ANON KEY: "' + cloudKey + '".\n- اربط تسجيل الدخول وإنشاء الحساب بـ supabase.auth.signInWithPassword و signUp (لإرسال رسالة تأكيد حقيقية للإيميل) مع الإبقاء على زر الدخول كزائر للتجربة.\n';
+      } else if (cloudMode === 'firebase' && cloudUrl && cloudKey) {
+        cloudInstruction = '\n\n## الربط السحابي (Firebase):\n- ادمج Firebase Auth و Firestore باستخدام authDomain/projectId: "' + cloudUrl + '" و apiKey: "' + cloudKey + '" لتكون الحسابات والبيانات مشتركة وحقيقية.\n';
+      }
+
+      var prompt =
+        'أنت مدير تصميم منتجات أول ومهندس برمجيات تطبيقات أندرويد ويب. ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين.\n\n' +
+        'قواعد الحماية والإلزام:\n' +
+        '- اكتب في بداية script دالتين آمنتين safeSave(k,v) و safeLoad(k,fallback) تستخدمان try/catch حول localStorage مع ذاكرة بديلة.\n' +
+        '- يمنع استخدام alert() أو confirm() نهائيا؛ استخدم شريط تنبيه سفلي منزلق مع زر متابعة.\n' +
+        '- يجب أن تكون كل دالة مرتبطة بأزرار الواجهة معرفة وكاملة، ويغلق الكود تماما بـ </script></body></html>.\n\n' +
+        'نظام الحساب والإعدادات:\n' +
+        '- شاشة تسجيل دخول وإنشاء حساب أنيقة مع زر الدخول كزائر تحفظ عبر safeSave.\n' +
+        '- ممنوع تماما وضع أي خانة لإدخال API Key أو مفتاح مطور داخل واجهة المستخدم أو شاشة الحساب والإعدادات.\n\n' +
+        'الشاشات المتكاملة (5 شاشات):\n' +
+        '1. الرئيسية: هيدر بمؤشرات، إجراءات سريعة، بطاقات ملخصة، وأحدث العناصر.\n' +
+        '2. استكشاف/تصنيفات/بحث: شريط بحث فوري وفلاتر فعالة.\n' +
+        '3. شاشة العمل الأساسية: مخصصة لفكرة التطبيق بأدوات تفاعلية حقيقية ورفع ملفات.\n' +
+        '4. السجل والنتائج: عرض النتائج المحفوظة مع البحث والحذف والمشاركة.\n' +
+        '5. الحساب والإعدادات المتكاملة: تعديل الاسم، الوضع الليلي/الفاتح، الإشعارات، اتصل بنا، حول التطبيق (إصدار 1.0.0)، سياسة الخصوصية، مسح البيانات، وتسجيل الخروج.\n\n' +
+        'التفاعل مع الهاتف:\n' +
+        '- استخدم قدرات المتصفح المتاحة مثل الكاميرا أو رفع الصور/الفيديو، المشاركة، الاهتزاز، ونسخ النص.\n\n' +
+        'بيانات تجريبية:\n' +
+        '- ضع 5 إلى 6 عناصر تجريبية جاهزة لتعمل الشاشات من أول لحظة.' +
+        cloudInstruction +
+        '\n\nمواصفات التطبيق المطلوب:\n' +
+        Object.keys(archAnswers).map(function(k) { return '- ' + k + ': ' + archAnswers[k]; }).join('\n') +
+        '\n\nأعد لي كود HTML كامل فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html> بدون أي شرح أو علامات markdown.';
+
+      statusEl.textContent = 'جاري الاتصال بـ Gemini وتوليد التطبيق الحقيقي...';
+      genBtn.disabled = true;
 
       try {
-        // 1) فحص إن كان ملف www/index.html موجود مسبقاً للحصول على sha
-        var fileUrl = '[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/contents/www/index.html?ref=' + branch;
-        var headers = {
-          'Authorization': 'Bearer ' + token,
-          'Accept': 'application/vnd.github+json',
-          'Content-Type': 'application/json'
-        };
-
-        var sha = null;
-        var getRes = await fetch(fileUrl, { headers: headers });
-        if (getRes.ok) {
-          var existing = await getRes.json();
-          sha = existing.sha;
-        }
-
-        // 2) رفع كود المشروع النشط
-        var contentB64 = btoa(unescape(encodeURIComponent(p.html || '')));
-        var putBody = {
-          message: 'Update www/index.html from AppForge',
-          content: contentB64,
-          branch: branch
-        };
-        if (sha) putBody.sha = sha;
-
-        var putRes = await fetch('[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/contents/www/index.html', {
-          method: 'PUT',
-          headers: headers,
-          body: JSON.stringify(putBody)
-        });
-
-        if (!putRes.ok) {
-          var putErr = await putRes.text();
-          logCloud('خطأ أثناء رفع الملف:\n' + putErr);
-          return;
-        }
-
-        logCloud('2/3 تم رفع الكود. جاري تشغيل بناء APK ...');
-
-        // 3) تشغيل workflow_dispatch
-        var dispRes = await fetch('[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/actions/workflows/build-apk.yml/dispatches', {
+        var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
+        var res = await fetch(url, {
           method: 'POST',
-          headers: headers,
-          body: JSON.stringify({ ref: branch })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.4, maxOutputTokens: 32768 }
+          })
         });
+        var data = await res.json();
+        if (!res.ok) throw new Error((data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status));
 
-        if (!dispRes.ok) {
-          var dispErr = await dispRes.text();
-          logCloud('خطأ أثناء تشغيل البناء:\n' + dispErr);
-          return;
+        var text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '';
+        text = text.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+
+        if (!text || text.toLowerCase().indexOf('<html') === -1) {
+          throw new Error('لم يرجع Gemini كود HTML صالحاً.');
+        }
+        var finish = data.candidates && data.candidates[0] && data.candidates[0].finishReason;
+        if (finish === 'MAX_TOKENS' || text.toLowerCase().indexOf('</html>') === -1) {
+          throw new Error('انقطع الكود قبل نهايته. أعد المحاولة أو قلل التفاصيل.');
         }
 
-        logCloud('3/3 تم بدء بناء APK بنجاح! اضغط "فحص الحالة" بعد دقيقة.');
-        showToast('بدأ بناء APK السحابي');
+        p.html = text;
+        p.updated = Date.now();
+        saveState();
+        renderProjects();
+        statusEl.textContent = 'تم توليد التطبيق بنجاح ونقله للاستوديو!';
+        showToast('تم التوليد بنجاح');
+        switchTab('studio');
+        setStudioView('preview');
+        applyPreview();
       } catch (err) {
-        logCloud('Error: ' + err.message);
+        statusEl.textContent = 'خطأ: ' + err.message;
+        showToast('فشل التوليد: ' + err.message);
+      } finally {
+        genBtn.disabled = false;
       }
     }
 
-    async function checkBuildStatus() {
-      var repo = byId('gh-repo').value.trim();
-      var token = byId('gh-token').value.trim();
+    // ====== 6. التصدير وبناء APK عبر GitHub API ======
+    function loadGhCfg() {
+      byId('gh-repo').value = state.gh.repo || '';
+      byId('gh-branch').value = state.gh.branch || 'main';
+      byId('gh-token').value = state.gh.token || '';
+    }
+    function saveGhCfg() {
+      state.gh = {
+        repo: byId('gh-repo').value.trim(),
+        branch: byId('gh-branch').value.trim() || 'main',
+        token: byId('gh-token').value.trim()
+      };
+      saveState();
+    }
+    function ghLog(msg) { byId('gh-log').textContent = msg; }
+
+    function toBase64(str) {
+      return btoa(unescape(encodeURIComponent(str)));
+    }
+
+    async function ghPutFile(repo, branch, token, path, content, message) {
+      var api = '[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/contents/' + path;
+      var headers = { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' };
+      var sha = null;
+      var getRes = await fetch(api + '?ref=' + encodeURIComponent(branch), { headers: headers });
+      if (getRes.ok) {
+        var existing = await getRes.json();
+        sha = existing.sha;
+      }
+      var body = { message: message, content: toBase64(content), branch: branch };
+      if (sha) body.sha = sha;
+      var putRes = await fetch(api, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
+      if (!putRes.ok) {
+        var err = await putRes.json().catch(function() { return {}; });
+        throw new Error(err.message || ('HTTP ' + putRes.status));
+      }
+    }
+
+    async function buildApkOnGithub() {
+      saveGhCfg();
+      var repo = state.gh.repo, branch = state.gh.branch, token = state.gh.token;
       if (!repo || !token) {
-        logCloud('Enter repo and token first.');
+        ghLog('Error: Enter GitHub repo (owner/repo) and token.');
         return;
       }
+      var code = getActiveCode();
+      if (!code) { ghLog('Error: No app code to build.'); return; }
+      try {
+        ghLog('1/2 Uploading app.html to ' + repo + '...');
+        await ghPutFile(repo, branch, token, 'app.html', code, 'Update app.html from AppForge');
+        ghLog('2/2 Done! Check GitHub Actions tab for build status.');
+        showToast('تم رفع الكود بنجاح!');
+      } catch (e) {
+        ghLog('Error: ' + e.message);
+      }
+    }
 
-      logCloud('جاري فحص آخر عملية بناء على ' + repo + ' ...');
+    async function checkGhStatus() {
+      saveGhCfg();
+      var repo = state.gh.repo, token = state.gh.token;
+      if (!repo || !token) { ghLog('Error: Enter GitHub repo and token.'); return; }
       try {
         var res = await fetch('[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/actions/runs?per_page=1', {
-          headers: {
-            'Authorization': 'Bearer ' + token,
-            'Accept': 'application/vnd.github+json'
-          }
+          headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' }
         });
-
-        if (!res.ok) {
-          logCloud('تعذر جلب الحالة: ' + res.status);
-          return;
-        }
-
         var data = await res.json();
-        if (!data.workflow_runs || data.workflow_runs.length === 0) {
-          logCloud('لا توجد عمليات بناء مسجلة بعد.');
-          return;
-        }
-
-        var run = data.workflow_runs[0];
-        var msg =
-          'البناء: #' + run.run_number + '\n' +
-          'الحالة: ' + run.status + '\n' +
-          'النتيجة: ' + (run.conclusion || 'قيد التنفيذ...') + '\n' +
-          'صفحة البناء: ' + run.html_url;
-
-        if (run.status === 'completed' && run.conclusion === 'success') {
-          var artRes = await fetch('[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/actions/runs/' + run.id + '/artifacts', {
-            headers: {
-              'Authorization': 'Bearer ' + token,
-              'Accept': 'application/vnd.github+json'
-            }
-          });
-          if (artRes.ok) {
-            var artData = await artRes.json();
-            if (artData.artifacts && artData.artifacts.length > 0) {
-              var apkArt = artData.artifacts[0];
-              msg += '\n📦 ملف الـ APK: ' + apkArt.name + '\n🔗 التحميل المباشر: ' + apkArt.archive_download_url;
-            } else {
-              msg += '\n⚠️ البناء نجح لكن لا يوجد Artifact مرفوع.';
-            }
-          }
-        }
-
-        logCloud(msg);
-      } catch (err) {
-        logCloud('Error: ' + err.message);
+        if (!res.ok) throw new Error(data.message || ('HTTP ' + res.status));
+        var run = data.workflow_runs && data.workflow_runs[0];
+        if (!run) { ghLog('No workflow runs found.'); return; }
+        ghLog('Run: ' + run.name + '\nStatus: ' + run.status + '\nConclusion: ' + (run.conclusion || 'running'));
+      } catch (e) {
+        ghLog('Error: ' + e.message);
       }
     }
 
-    function downloadFile(name) {
-      var p = getActive();
-      if (!p) return;
-      var text = '';
-      if (name === 'app.html') text = p.html || '';
-      else if (name === 'manifest.json') text = JSON.stringify({ name: p.name, short_name: p.name, start_url: './index.html', display: 'standalone', theme_color: p.themeColor }, null, 2);
-      else if (name === 'capacitor.config.json') text = JSON.stringify({ appId: p.packageId, appName: p.name, webDir: 'www' }, null, 2);
-      else if (name === 'control.json') text = JSON.stringify(p.control, null, 2);
-      else if (name === 'build-apk.yml') text = 'name: Build APK\non:\n  workflow_dispatch:\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: echo "Run Capacitor Android build"';
-      try {
-        var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('تم تحميل ' + name);
-      } catch (e) {}
+    function downloadFile(filename, content, mime) {
+      var blob = new Blob([content], { type: mime || 'text/plain' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
     }
 
-    // Safe Boot
-    (function init() {
-      try {
-        loadStore();
-        updateHeader();
-        renderProjects();
-        loadArchCfg();
-        resetArch();
-        loadCloudCfg();
-      } catch (e) {}
-    })();
+    function downloadManifest() {
+      var p = getActiveProject();
+      var manifest = { name: p ? p.name : 'AppForge App', short_name: p ? p.name : 'App', start_url: 'app.html', display: 'standalone', background_color: '#0f172a', theme_color: '#38bdf8' };
+      downloadFile('manifest.json', JSON.stringify(manifest, null, 2), 'application/json');
+    }
+
+    function downloadCapacitor() {
+      var p = getActiveProject();
+      var cap = { appId: 'com.appforge.app', appName: p ? p.name : 'AppForgeApp', webDir: 'www' };
+      downloadFile('capacitor.config.json', JSON.stringify(cap, null, 2), 'application/json');
+    }
+
+    // ====== 7. التشغيل الأولي ======
+    window.addEventListener('DOMContentLoaded', function() {
+      renderProjects();
+      loadArchCfg();
+      loadGhCfg();
+      resetArch();
+      syncEditorFromProject();
+    });
   </script>
 </body>
 </html>
