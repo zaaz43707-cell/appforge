@@ -839,8 +839,7 @@
                 <span>100%</span>
               </div>
               <iframe id="preview-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
-<div id="preview-console" style="display:none;background:#1e1b1e;color:#f87171;font-family:monospace;font-size:12px;padding:8px 12px;border-top:2px solid #ef4444;max-height:90px;overflow-y:auto;direction:ltr;text-align:left;"></div>
-
+              <div id="preview-console" style="display:none;background:#1e1b1e;color:#f87171;font-family:monospace;font-size:12px;padding:8px 12px;border-top:2px solid #ef4444;max-height:90px;overflow-y:auto;direction:ltr;text-align:left;"></div>
             </div>
           </div>
         </div>
@@ -874,11 +873,10 @@
               <label>لون الزر</label>
               <input id="ai-color" class="input" type="color" value="#38bdf8" style="height:40px;padding:4px;" />
             </div>
-                      <div class="field">
-            <label>تخصص المساعد / مجال التطبيق (اختياري)</label>
-            <input id="ai-domain" class="input" type="text" placeholder="مثال: استشارات صحية، متجر إلكتروني، تعليم..." />
-          </div>
-
+            <div class="field">
+              <label>تخصص المساعد / مجال التطبيق (اختياري)</label>
+              <input id="ai-domain" class="input" type="text" placeholder="مثال: استشارات صحية، متجر إلكتروني، تعليم..." />
+            </div>
           </div>
 
           <div class="btn-row">
@@ -1122,7 +1120,6 @@
       </div>
     </div>
   </div>
-
   <script>
     var STORE_KEY = 'appforge_v6_store';
     var CLOUD_KEY = 'appforge_v6_cloud';
@@ -1381,7 +1378,7 @@
 
     // 2) AI Architect (20 Questions / 6 Stages)
     var ARCH_STEPS = [
-              { key: 'appName', phase: 'المرحلة 1: الهوية والفكرة', def: 'تطبيقي الذكي', q: '1) ما هو اسم التطبيق؟', chips: ['فكرتي الجديدة', 'مساعد يومي', 'أداة إبداعية', 'مشروعي الخاص'] },
+      { key: 'appName', phase: 'المرحلة 1: الهوية والفكرة', def: 'تطبيقي الذكي', q: '1) ما هو اسم التطبيق؟', chips: ['فكرتي الجديدة', 'مساعد يومي', 'أداة إبداعية', 'مشروعي الخاص'] },
       { key: 'goal', phase: 'المرحلة 1: الهوية والفكرة', def: 'تطبيق عملي لتنظيم المهام والبيانات', q: '2) ما هي فكرة التطبيق الأساسية والمشكلة التي يحلها؟', chips: ['تنظيم المهام اليومية', 'عرض حالات طبية', 'حساب المصاريف', 'ملاحظات أوفلاين'] },
       { key: 'audience', phase: 'المرحلة 1: الهوية والفكرة', def: 'المستخدمون العرب', q: '3) من هي الفئة المستهدفة؟', chips: ['طلاب وأطباء', 'أصحاب مشاريع', 'عامة المستخدمين'] },
       { key: 'lang', phase: 'المرحلة 1: الهوية والفكرة', def: 'عربي RTL', q: '4) ما هي لغة التطبيق واتجاهه؟', chips: ['عربي RTL', 'إنجليزي LTR', 'ثنائي اللغة'] },
@@ -1399,7 +1396,7 @@
       { key: 'monetize', phase: 'المرحلة 5: الاشتراكات والحماية', def: 'مجاني بالكامل', q: '16) نموذج الربح والاشتراك؟', chips: ['مجاني بالكامل', 'License Key', 'مدى الحياة', 'تجريبي بتاريخ انتهاء'] },
       { key: 'locked', phase: 'المرحلة 5: الاشتراكات والحماية', def: 'لا يوجد', q: '17) ما هي الميزات المقفلة بالرسوم؟', chips: ['لا يوجد', 'التقارير والتصدير', 'مساعد الذكاء'] },
       { key: 'owner', phase: 'المرحلة 5: الاشتراكات والحماية', def: 'Ali Studio', q: '18) اسم المالك/الشركة لحقوق الملكية؟', chips: ['Ali Studio', 'مطور مستقل'] },
-                      { key: 'aiDomain', phase: 'المرحلة 6: الذكاء وتفاصيل دقيقة', def: 'عام حسب التطبيق', q: '19) إذا كنت ستحقن المساعد الذكي لاحقاً، ما هو تخصصه الدقيق؟', chips: ['مخصص لفكرة التطبيق', 'تحليل ومساعدة فورية', 'إدارة وتنظيم ذكي', 'مساعد إبداعي مفتوح'] },
+      { key: 'aiDomain', phase: 'المرحلة 6: الذكاء وتفاصيل دقيقة', def: 'عام حسب التطبيق', q: '19) إذا كنت ستحقن المساعد الذكي لاحقاً، ما هو تخصصه الدقيق؟', chips: ['مخصص لفكرة التطبيق', 'تحليل ومساعدة فورية', 'إدارة وتنظيم ذكي', 'مساعد إبداعي مفتوح'] },
       { key: 'extra', phase: 'المرحلة 6: الذكاء وتفاصيل دقيقة', def: 'خط واضح ومتجاوب', q: '20) أي تفاصيل إضافية دقيقة؟', chips: ['خط كبير وواضح', 'مؤقت وتذكيرات', 'لا توجد تفاصيل إضافية'] }
     ];
 
@@ -1549,72 +1546,65 @@
     }
 
     async function generateFromArch() {
-  var p = getActive();
-  if (!p) return;
-  var ans = {};
-  var i;
-  for (i = 0; i < ARCH_STEPS.length; i++) {
-    var st = ARCH_STEPS[i];
-    ans[st.key] = archState.answers[st.key] || st.def;
-  }
+      var p = getActive();
+      if (!p) return;
+      var ans = {};
+      var i;
+      for (i = 0; i < ARCH_STEPS.length; i++) {
+        var st = ARCH_STEPS[i];
+        ans[st.key] = archState.answers[st.key] || st.def;
+      }
 
-  var sum = '<strong>ملخص المواصفات المطبقة (20/20):</strong><br/>';
-  for (i = 0; i < ARCH_STEPS.length; i++) {
-    sum += (i + 1) + '. ' + esc(ans[ARCH_STEPS[i].key]) + '<br/>';
-  }
-  byId('arch-summary').innerHTML = sum;
-  byId('arch-summary').className = 'summary-box';
+      var sum = '<strong>ملخص المواصفات المطبقة (20/20):</strong><br/>';
+      for (i = 0; i < ARCH_STEPS.length; i++) {
+        sum += (i + 1) + '. ' + esc(ans[ARCH_STEPS[i].key]) + '<br/>';
+      }
+      byId('arch-summary').innerHTML = sum;
+      byId('arch-summary').className = 'summary-box';
 
-  p.name = String(ans.appName || p.name).slice(0, 32);
-  p.themeColor = pickColor(ans.color);
-  p.control.owner = ans.owner || 'Ali Studio';
+      p.name = String(ans.appName || p.name).slice(0, 32);
+      p.themeColor = pickColor(ans.color);
+      p.control.owner = ans.owner || 'Ali Studio';
 
-  var providerEl = byId('arch-provider');
-  var keyEl = byId('arch-key');
-  var provider = providerEl ? providerEl.value : 'offline';
-  var apiKey = keyEl ? keyEl.value.trim() : '';
+      var providerEl = byId('arch-provider');
+      var keyEl = byId('arch-key');
+      var provider = providerEl ? providerEl.value : 'offline';
+      var apiKey = keyEl ? keyEl.value.trim() : '';
 
-  if (provider === 'gemini' && apiKey) {
-    byId('arch-status').textContent = 'جاري الاتصال بـ Gemini وتوليد التطبيق الحقيقي...';
-    try {
-                                    var prompt =
-        'أنت مدير تصميم منتجات أول (Principal UI/UX Architect) ومهندس برمجيات تبني تطبيقات أندرويد ويب (Single-file HTML) بمستوى ينافس أفضل تطبيقات Google Play في جميع المجالات (متاجر، تعليم، صحة ولياقة، إنتاجية وملاحظات، إدارة صناعية وميدانية).\n' +
-        'ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين، ويعمل أوفلاين بالكامل.\n\n' +
-        '## 0. قواعد الحماية الإلزامية لمنع أي توقف أو تعليق:\n' +
-        '- يُمنع استدعاء `localStorage` أو `IndexedDB` خارج `try/catch` نهائياً؛ اكتب في بداية `<script>` دالتين آمنتين `safeSave(k,v)` و `safeLoad(k,fallback)` تستخدم `try { ... } catch(e) { return fallback; }` مع ذاكرة مؤقتة داخلية حتى لا تتعطل شاشة الدخول أو الأزرار أبداً داخل أي `iframe` أوفلاين.\n' +
-        '- يُمنع استخدام `alert()` أو `confirm()`؛ استخدم شريطاً سفلياً منزلقاً (Slide-up Feedback Sheet) باللون الأخضر للنجاح والأحمر للتنبيه مع زر "المتابعة".\n' +
-        '- يجب إخفاء شاشة تسجيل الدخول فوراً عند الضغط على زر "تسجيل الدخول" أو "الدخول كزائر" قبل أي عملية حفظ.\n\n' +
-        '## 1. نظام الحساب والملف الشخصي (Auth):\n' +
-        '- شاشة تسجيل دخول وإنشاء حساب أنيقة (إيميل/هاتف + كلمة مرور) مع زر "الدخول كزائر / تجربة سريعة" تُحفظ عبر `safeSave`.\n\n' +
-        '## 2. الهوية البصرية والتصميم الملموس (Global Design System):\n' +
-        '- تباين قوي، ألوان منظمة لكل قسم/بطاقة، حواف دائرية (16px-20px)، وأزرار ملموسة بحواف سفلية خفيفة (`:active translateY`).\n' +
-        '- شريط تنقل سفلي عائم أو ثابت بأيقونات SVG حقيقية نظيفة وشارة رقمية (Badge).\n\n' +
-                    '## 3. الذكاء التكيفي الحر (لأي فكرة أو مجال)\n' +
+      if (provider === 'gemini' && apiKey) {
+        byId('arch-status').textContent = 'جاري الاتصال بـ Gemini وتوليد التطبيق الحقيقي...';
+        try {
+          var prompt =
+            'أنت مدير تصميم منتجات أول (Principal UI/UX Architect) ومهندس برمجيات تبني تطبيقات أندرويد ويب (Single-file HTML) بمستوى ينافس أفضل تطبيقات Google Play في جميع المجالات (متاجر، تعليم، صحة ولياقة، إنتاجية وملاحظات، إدارة صناعية وميدانية).\n' +
+            'ابنِ تطبيق HTML كامل في ملف واحد باللغة العربية (lang="ar" dir="rtl") يتضمن CSS و JavaScript داخليين، ويعمل أوفلاين بالكامل.\n\n' +
+            '## 0. قواعد الحماية الإلزامية لمنع أي توقف أو تعليق:\n' +
+            '- يُمنع استدعاء `localStorage` أو `IndexedDB` خارج `try/catch` نهائياً؛ اكتب في بداية `<script>` دالتين آمنتين `safeSave(k,v)` و `safeLoad(k,fallback)` تستخدم `try { ... } catch(e) { return fallback; }` مع ذاكرة مؤقتة داخلية حتى لا تتعطل شاشة الدخول أو الأزرار أبداً داخل أي `iframe` أوفلاين.\n' +
+            '- يُمنع استخدام `alert()` أو `confirm()`؛ استخدم شريطاً سفلياً منزلقاً (Slide-up Feedback Sheet) باللون الأخضر للنجاح والأحمر للتنبيه مع زر "المتابعة".\n' +
+            '- يجب إخفاء شاشة تسجيل الدخول فوراً عند الضغط على زر "تسجيل الدخول" أو "الدخول كزائر" قبل أي عملية حفظ.\n\n' +
+            '## 1. نظام الحساب والملف الشخصي (Auth):\n' +
+            '- شاشة تسجيل دخول وإنشاء حساب أنيقة (إيميل/هاتف + كلمة مرور) مع زر "الدخول كزائر / تجربة سريعة" تُحفظ عبر `safeSave`.\n\n' +
+            '## 2. الهوية البصرية والتصميم الملموس (Global Design System):\n' +
+            '- تباين قوي، ألوان منظمة لكل قسم/بطاقة، حواف دائرية (16px-20px)، وأزرار ملموسة بحواف سفلية خفيفة (`:active translateY`).\n' +
+            '- شريط تنقل سفلي عائم أو ثابت بأيقونات SVG حقيقية نظيفة وشارة رقمية (Badge).\n\n' +
+            '## 3. الذكاء التكيفي الحر (لأي فكرة أو مجال)\n' +
             '- لا تحصر التصميم أو المكونات في قوالب نمطية (متجر/طبي/تعليمي فقط). حلّل فكرة المستخدم وهدفه الفريد بعناية، ثم صمم واجهات ومكونات وأدوات مخصصة بالكامل لهذا المجال تحديداً مهما كان إبداعياً أو جديداً (مثل: تطبيقات خدمات، ألعاب، أدوات يومية، إدارة فعاليات، سياحة، حِرف، هوايات، إلخ).\n' +
             '- ابتكر البطاقات، النماذج، الأزرار التفاعلية، والتصنيفات التي تخدم سير العمل الحقيقي للفكرة المقترحة، مع بيانات تجريبية واقعية تناسبها.\n\n' +
-        '## 4. الهندسة متعددة الشاشات (5 شاشات متكاملة):\n' +
-        '1. **الرئيسية (Home):** هيدر غني بمؤشرات اليوم/الحالة، شريط بحث أو تبويبات، بانر رئيسي، وبطاقات مميزة.\n' +
-        '2. **الأقسام / القوالب / المسارات:** تصنيفات واضحة مع أزرار تصفية (Filter) وترتيب (Sort) فعلية تعمل بالكود.\n' +
-        '3. **الشاشة التفاعلية الأساسية (Core Action):** سلة مع تتبع، درس تفاعلي، سجل فحوصات/مهام يومية، أو محرر ملاحظات.\n' +
-        '4. **الإضافة والتخصيص أوفلاين:** يُمنع استخدام روابط (URL) للصور أو الفيديو؛ استخدم `<input type="file" accept="image/*,video/*,audio/*">` مع معاينة فورية واختيار لون/أيقونة، والحفظ عبر `safeSave`.\n' +
-        '5. **الإحصائيات والحساب (Analytics & Profile):** أرقام أداء ملونة، المفضلات، السجل، وتبديل الوضع الفاتح/الداكن.\n\n' +
-        '## 5. بيانات تجريبية غنية وفورية:\n' +
-        '- ضع 6 إلى 8 عناصر تجريبية واقعية جاهزة داخل مصفوفة JavaScript مباشرةً في الكود حتى تظهر جميع الشاشات ممتلئة وتعمل من أول لحظة فتح.\n\n' +
-                                                              '## 6. المساعد الذكي ومنع التعارض\n' +
+            '## 4. الهندسة متعددة الشاشات (5 شاشات متكاملة):\n' +
+            '1. **الرئيسية (Home):** هيدر غني بمؤشرات اليوم/الحالة، شريط بحث أو تبويبات، بانر رئيسي، وبطاقات مميزة.\n' +
+            '2. **الأقسام / القوالب / المسارات:** تصنيفات واضحة مع أزرار تصفية (Filter) وترتيب (Sort) فعلية تعمل بالكود.\n' +
+            '3. **الشاشة التفاعلية الأساسية (Core Action):** سلة مع تتبع، درس تفاعلي، سجل فحوصات/مهام يومية، أو محرر ملاحظات.\n' +
+            '4. **الإضافة والتخصيص أوفلاين:** يُمنع استخدام روابط (URL) للصور أو الفيديو؛ استخدم `<input type="file" accept="image/*,video/*,audio/*">` مع معاينة فورية واختيار لون/أيقونة، والحفظ عبر `safeSave`.\n' +
+            '5. **الإحصائيات والحساب (Analytics & Profile):** أرقام أداء ملونة، المفضلات، السجل، وتبديل الوضع الفاتح/الداكن.\n\n' +
+            '## 5. بيانات تجريبية غنية وفورية:\n' +
+            '- ضع 6 إلى 8 عناصر تجريبية واقعية جاهزة داخل مصفوفة JavaScript مباشرةً في الكود حتى تظهر جميع الشاشات ممتلئة وتعمل من أول لحظة فتح.\n\n' +
+            '## 6. المساعد الذكي ومنع التعارض\n' +
             '- لا تضف أي زر محادثة عائم (`AI Chat Button`) أو نافذة دردشة ذكية ثابتة داخل التطبيق تلقائياً؛ لأن نظام AppForge يحقن المساعد الذكي المتطور (الزر المتحرك + البحث الحي + الصوت والصور والفيديو) لاحقاً بدون تعارض.\n' +
             '- إذا كان التطبيق نفسه يتطلب ميزة تحليل صور/بيانات مدمجة داخل إحدى الشاشات (مثل شاشة «فحص»)، أضف فقط خانة لإدخال مفتاح `API Key` في تبويب الإعدادات/حسابي تُحفظ محلياً عبر `safeSave` ولا تضع أي مفتاح API ثابتاً داخل الكود.\n\n' +
+            '## مواصفات التطبيق المطلوب من المستخدم:\n' +
+            Object.keys(ans).map(function(k) { return '- ' + k + ': ' + ans[k]; }).join('\n') +
+            '\n\nأعد لي كود HTML فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html> بدون أي شرح أو علامات markdown.';
 
-
-        '## مواصفات التطبيق المطلوب من المستخدم:\n' +
-        Object.keys(ans).map(function(k) { return '- ' + k + ': ' + ans[k]; }).join('\n') +
-        '\n\nأعد لي كود HTML فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html> بدون أي شرح أو علامات markdown.';
-
-
-
-
-
-
-                var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+          var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
           var res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1624,41 +1614,39 @@
             })
           });
 
+          var data = await res.json();
+          if (!res.ok) {
+            throw new Error((data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status));
+          }
 
-      var data = await res.json();
-      if (!res.ok) {
-        throw new Error((data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status));
+          var text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) || '';
+          text = text.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+
+          if (!text || text.toLowerCase().indexOf('<html') === -1) {
+            throw new Error('لم يُرجِع Gemini كود HTML صالحاً.');
+          }
+
+          p.html = text;
+          saveStore();
+          byId('arch-status').textContent = 'تم توليد التطبيق بنجاح ونقله إلى الاستوديو';
+          showToast('تم توليد التطبيق عبر Gemini');
+          switchTab('studio');
+          setStudioView('preview');
+          return;
+        } catch (err) {
+          byId('arch-status').textContent = 'خطأ في Gemini API: ' + err.message;
+          alert('فشل التوليد عبر Gemini API:\n' + err.message);
+          return;
+        }
       }
 
-      var text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) || '';
-      text = text.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
-
-      if (!text || text.toLowerCase().indexOf('<html') === -1) {
-        throw new Error('لم يُرجِع Gemini كود HTML صالحاً.');
-      }
-
-      p.html = text;
+      p.html = buildLocalApp(ans);
       saveStore();
       byId('arch-status').textContent = 'تم توليد التطبيق بنجاح ونقله إلى الاستوديو';
-      showToast('تم توليد التطبيق عبر Gemini');
+      showToast('تم توليد التطبيق');
       switchTab('studio');
       setStudioView('preview');
-      return;
-    } catch (err) {
-      byId('arch-status').textContent = 'خطأ في Gemini API: ' + err.message;
-      alert('فشل التوليد عبر Gemini API:\n' + err.message);
-      return;
     }
-  }
-
-  p.html = buildLocalApp(ans);
-  saveStore();
-  byId('arch-status').textContent = 'تم توليد التطبيق بنجاح ونقله إلى الاستوديو';
-  showToast('تم توليد التطبيق');
-  switchTab('studio');
-  setStudioView('preview');
-}
-
 
     // 3) Studio
     function syncStudio() {
@@ -1692,7 +1680,7 @@
       if (!isCode) applyPreview(true);
     }
 
-        function applyPreview(stay) {
+    function applyPreview(stay) {
       var p = getActive();
       if (!p) return;
       p.html = byId('code-editor').value;
@@ -1719,7 +1707,6 @@
       }
     });
 
-
     function copyCode() {
       try {
         byId('code-editor').select();
@@ -1736,14 +1723,13 @@
     }
 
     // 4) AI Injector
-                function injectAiWidget() {
+    function injectAiWidget() {
       var p = getActive();
       if (!p) return;
       var name = esc(byId('ai-name').value || 'المساعد الذكي');
       var color = byId('ai-color').value || '#38bdf8';
       var provider = byId('ai-provider').value || 'gemini';
-            var appDomain = esc((byId('ai-domain') && byId('ai-domain').value.trim()) || p.name || 'التطبيق الحالي');
-
+      var appDomain = esc((byId('ai-domain') && byId('ai-domain').value.trim()) || p.name || 'التطبيق الحالي');
 
       var widgetScript =
         '<script>' +
@@ -1791,7 +1777,7 @@
         'log.innerHTML+="<div id=\'"+lid+"\' style=\'margin:4px 0;color:#94a3b8;font-size:11px;\'>جاري البحث والتحليل...</div>";' +
         'log.scrollTop=log.scrollHeight;' +
         'try{' +
-        'var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[{role:"user",parts:parts}],tools:[{google_search:{}}]})});' +
+        'var r=await fetch("[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=)"+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[{role:"user",parts:parts}],tools:[{google_search:{}}]})});' +
         'var d=await r.json();' +
         'var txt=(d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts&&d.candidates[0].content.parts[0].text)||"لم أتمكن من الرد حالياً.";' +
         'document.getElementById(lid).outerHTML="<div style=\'margin:4px 0;color:#f8fafc;background:#1e293b;padding:6px 9px;border-radius:10px;text-align:right;white-space:pre-wrap;\'>"+txt.replace(/</g,"&lt;")+"</div>";' +
@@ -1821,30 +1807,6 @@
       showToast('تم حقن المساعد المتقدم بدون تعارض أو تسريب مفتاح');
       switchTab('studio');
     }
-
-
-      var block =
-        '<!--AF_AI_START-->' +
-        '<button id="af-ai-btn" type="button" style="position:fixed;bottom:84px;left:16px;z-index:9999;background:' + color + ';color:#082f49;border:2px solid #fff;border-radius:50%;width:52px;height:52px;font-weight:bold;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:grab;touch-action:none;">AI</button>' +
-        '<div id="af-ai" style="display:none;position:fixed;bottom:76px;left:12px;right:12px;max-width:380px;height:68vh;background:#0f172a;border:1px solid #334155;border-radius:16px;flex-direction:column;overflow:hidden;z-index:9999;box-shadow:0 12px 30px rgba(0,0,0,.6);direction:rtl;margin:0 auto;">' +
-        '<div style="background:' + color + ';color:#082f49;padding:10px 14px;font-weight:bold;font-size:14px;display:flex;justify-content:space-between;align-items:center;"><span>' + name + ' (' + appDomain + ')</span><span style="cursor:pointer;font-size:16px;" onclick="document.getElementById(\'af-ai\').style.display=\'none\'">✕</span></div>' +
-        '<div id="af-ai-log" style="flex:1;overflow-y:auto;padding:10px;font-size:13px;line-height:1.5;"><div style="color:#94a3b8;text-align:center;margin-bottom:8px;">مرحباً! أنا متخصص في ' + appDomain + ' وأدعم البحث الحي والصور والفيديو والصوت.</div></div>' +
-        '<div id="af-ai-file-st" style="font-size:11px;color:#38bdf8;padding:0 10px 4px;background:#020617;"></div>' +
-        '<form onsubmit="event.preventDefault();window.__afAiSend();" style="display:flex;gap:5px;padding:8px;border-top:1px solid #334155;background:#020617;align-items:center;">' +
-        '<label style="background:#1e293b;color:#fff;padding:7px 9px;border-radius:10px;cursor:pointer;font-size:14px;" title="صورة/فيديو/صوت">📎<input type="file" accept="image/*,video/*,audio/*" style="display:none;" onchange="window.__afPickMedia(this)"></label>' +
-        '<button type="button" onclick="window.__afVoice()" style="background:#1e293b;color:#fff;border:none;padding:7px 9px;border-radius:10px;cursor:pointer;font-size:14px;" title="إملاء صوتي">🎤</button>' +
-        '<input id="af-ai-in" placeholder="اكتب سؤالك..." style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;outline:none;">' +
-        '<button type="submit" style="background:' + color + ';color:#082f49;border:none;border-radius:10px;padding:8px 12px;font-weight:bold;font-size:12px;cursor:pointer;">إرسال</button>' +
-        '</form></div>' + widgetScript + '<!--AF_AI_END-->';
-
-      var clean = stripBlock(p.html, 'AF_AI');
-      p.html = clean.indexOf('</body>') !== -1 ? clean.replace('</body>', block + '</body>') : clean + block;
-      saveStore();
-      showToast('تم حقن المساعد المتقدم (متحرك + بحث + وسائط)');
-      switchTab('studio');
-    }
-
-
 
     function removeAiWidget() {
       var p = getActive();
@@ -2027,7 +1989,7 @@
 
     function logCloud(msg) { byId('cloud-log').textContent = msg; }
 
-        async function buildApkNow() {
+    async function buildApkNow() {
       var repo = byId('gh-repo').value.trim();
       var branch = byId('gh-branch').value.trim() || 'main';
       var token = byId('gh-token').value.trim();
@@ -2044,7 +2006,7 @@
 
       try {
         // 1) فحص إن كان ملف www/index.html موجود مسبقاً للحصول على sha
-        var fileUrl = 'https://api.github.com/repos/' + repo + '/contents/www/index.html?ref=' + branch;
+        var fileUrl = '[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/contents/www/index.html?ref=' + branch;
         var headers = {
           'Authorization': 'Bearer ' + token,
           'Accept': 'application/vnd.github+json',
@@ -2067,7 +2029,7 @@
         };
         if (sha) putBody.sha = sha;
 
-        var putRes = await fetch('https://api.github.com/repos/' + repo + '/contents/www/index.html', {
+        var putRes = await fetch('[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/contents/www/index.html', {
           method: 'PUT',
           headers: headers,
           body: JSON.stringify(putBody)
@@ -2082,7 +2044,7 @@
         logCloud('2/3 تم رفع الكود. جاري تشغيل بناء APK ...');
 
         // 3) تشغيل workflow_dispatch
-        var dispRes = await fetch('https://api.github.com/repos/' + repo + '/actions/workflows/build-apk.yml/dispatches', {
+        var dispRes = await fetch('[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/actions/workflows/build-apk.yml/dispatches', {
           method: 'POST',
           headers: headers,
           body: JSON.stringify({ ref: branch })
@@ -2101,7 +2063,7 @@
       }
     }
 
-        async function checkBuildStatus() {
+    async function checkBuildStatus() {
       var repo = byId('gh-repo').value.trim();
       var token = byId('gh-token').value.trim();
       if (!repo || !token) {
@@ -2111,7 +2073,7 @@
 
       logCloud('جاري فحص آخر عملية بناء على ' + repo + ' ...');
       try {
-        var res = await fetch('https://api.github.com/repos/' + repo + '/actions/runs?per_page=1', {
+        var res = await fetch('[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/actions/runs?per_page=1', {
           headers: {
             'Authorization': 'Bearer ' + token,
             'Accept': 'application/vnd.github+json'
@@ -2137,7 +2099,7 @@
           'صفحة البناء: ' + run.html_url;
 
         if (run.status === 'completed' && run.conclusion === 'success') {
-          var artRes = await fetch('https://api.github.com/repos/' + repo + '/actions/runs/' + run.id + '/artifacts', {
+          var artRes = await fetch('[https://api.github.com/repos/](https://api.github.com/repos/)' + repo + '/actions/runs/' + run.id + '/artifacts', {
             headers: {
               'Authorization': 'Bearer ' + token,
               'Accept': 'application/vnd.github+json'
@@ -2158,8 +2120,7 @@
       } catch (err) {
         logCloud('Error: ' + err.message);
       }
-
-
+    }
 
     function downloadFile(name) {
       var p = getActive();
