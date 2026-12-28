@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>AppForge V22 Beast Edition</title>
+<title>AppForge V23 Beast Mode</title>
 <meta name="theme-color" content="#070b14">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root{
     --bg:#070b14;--panel:#0f172a;--panel2:#152038;--line:#1e293b;
@@ -16,7 +17,6 @@
     margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;
   }
-  /* شاشة الإقلاع الداخلية السلسة (بدون أي وميض أبيض) */
   #afSplash{
     position:fixed;inset:0;background:var(--bg);z-index:9999;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -35,12 +35,10 @@
   .splash-title{margin-top:14px;font-size:18px;font-weight:800;letter-spacing:.5px;}
   .splash-sub{margin-top:4px;font-size:12px;color:var(--muted);}
 
-  /* الهيكل الرئيسي */
   .app{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg);}
   header{
     display:flex;align-items:center;justify-content:space-between;
-    padding:12px 14px;background:rgba(15,23,42,.92);border-bottom:1px solid var(--line);
-    flex-shrink:0;
+    padding:12px 14px;background:rgba(15,23,42,.92);border-bottom:1px solid var(--line);flex-shrink:0;
   }
   .brand{display:flex;align-items:center;gap:10px;}
   .brand-badge{
@@ -52,11 +50,9 @@
   .brand span{font-size:10px;color:var(--accent);font-weight:700;}
   .db-pill{
     font-size:10px;padding:4px 8px;border-radius:99px;
-    background:rgba(16,185,129,.12);color:var(--ok);border:1px solid rgba(16,185,129,.3);
-    font-weight:700;
+    background:rgba(16,185,129,.12);color:var(--ok);border:1px solid rgba(16,185,129,.3);font-weight:700;
   }
 
-  /* المحتوى */
   main{flex:1;overflow-y:auto;padding:12px 12px 84px;}
   .view{display:none;animation:fadeIn .2s ease;}
   .view.active{display:block;}
@@ -85,12 +81,12 @@
   }
   .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#070b14;}
   .btn-ok{background:var(--ok);color:#042016;}
+  .btn-warn{background:var(--warn);color:#201402;}
   .btn-ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);}
   .btn-danger{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.35);}
   .row{display:flex;gap:8px;margin-top:8px;}
   .row .btn{margin-top:0;}
 
-  /* بطاقات اختيار المحرك */
   .engines{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;}
   .eng{
     background:#091020;border:1px solid var(--line);border-radius:12px;
@@ -100,7 +96,6 @@
   .eng strong{display:block;font-size:12px;margin-bottom:2px;}
   .eng small{font-size:10px;color:var(--muted);display:block;}
 
-  /* قائمة المشاريع */
   .proj-item{
     background:var(--panel2);border:1px solid var(--line);border-radius:12px;
     padding:12px;margin-bottom:8px;
@@ -112,24 +107,28 @@
     background:rgba(6,182,212,.15);color:var(--accent);border:1px solid rgba(6,182,212,.3);
   }
 
-  /* تبويبات الاستوديو */
-  .subtabs{display:flex;gap:6px;margin-bottom:10px;}
+  .subtabs{display:flex;gap:5px;margin-bottom:10px;overflow-x:auto;}
   .subtab{
-    flex:1;padding:9px 6px;border-radius:10px;border:1px solid var(--line);
-    background:var(--panel);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;
+    flex:1;min-width:68px;padding:8px 5px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;
   }
   .subtab.active{background:rgba(6,182,212,.15);color:var(--accent);border-color:var(--accent);}
   .code-box{
-    width:100%;min-height:300px;background:#040812;color:#a5f3fc;
+    width:100%;min-height:290px;background:#040812;color:#a5f3fc;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
     line-height:1.45;direction:ltr;text-align:left;padding:12px;border-radius:12px;
     border:1px solid var(--line);
   }
   #previewFrame{
-    width:100%;height:420px;border:1px solid var(--line);border-radius:12px;background:#070b14;
+    width:100%;height:410px;border:1px solid var(--line);border-radius:12px;background:#070b14;
   }
+  .asset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
+  .asset-card{
+    background:#091020;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center;
+  }
+  .asset-card img{width:100%;height:60px;object-fit:cover;border-radius:6px;}
+  .asset-card small{display:block;font-size:10px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 
-  /* شريط التنقل السفلي */
   nav{
     position:fixed;bottom:0;left:0;right:0;height:66px;
     background:rgba(15,23,42,.96);border-top:1px solid var(--line);
@@ -143,7 +142,6 @@
   .nav-btn.active{color:var(--accent);}
   .nav-ico{font-size:18px;line-height:1;}
 
-  /* إشعار Toast */
   #toast{
     position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);
     background:#0f172a;color:#fff;border:1px solid var(--accent);
@@ -151,15 +149,15 @@
     z-index:10000;transition:transform .25s ease;box-shadow:0 10px 30px rgba(0,0,0,.5);
   }
   #toast.show{transform:translateX(-50%) translateY(0);}
+  hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0;}
 </style>
 </head>
 <body style="background:#070b14;color:#f8fafc;margin:0;">
 
-<!-- شاشة الإقلاع -->
 <div id="afSplash">
   <div class="splash-logo">AF</div>
-  <div class="splash-title">AppForge V22 Beast</div>
-  <div class="splash-sub">جارٍ تهيئة قاعدة البيانات المحلية...</div>
+  <div class="splash-title">AppForge V23 Beast</div>
+  <div class="splash-sub">جارٍ تشغيل المحرك الكامل...</div>
 </div>
 
 <div id="toast"></div>
@@ -169,8 +167,8 @@
     <div class="brand">
       <div class="brand-badge">AF</div>
       <div>
-        <h1>AppForge V22</h1>
-        <span>BEAST EDITION · LOCAL-FIRST</span>
+        <h1>AppForge V23</h1>
+        <span>BEAST MODE · AI + ASSETS + GITHUB</span>
       </div>
     </div>
     <div class="db-pill" id="dbStatus">IndexedDB ●</div>
@@ -181,15 +179,15 @@
     <section id="vProjects" class="view active">
       <div class="card">
         <h2>مشاريعي المحفوظة محلياً</h2>
-        <div class="muted">كل المشاريع تُحفظ داخل قاعدة بيانات <strong>IndexedDB</strong> في هاتفك (سعة عالية وأوفلاين بالكامل).</div>
+        <div class="muted">محفوظة داخل <strong>IndexedDB</strong> مع دعم الذكاء الاصطناعي، الأصول (`Assets`)، والتصدير كـ `ZIP`.</div>
       </div>
       <div id="projectsList"></div>
     </section>
 
-    <!-- 2. المهندس متعدد المحركات -->
+    <!-- 2. المهندس -->
     <section id="vBuilder" class="view">
       <div class="card">
-        <h2>إنشاء مشروع جديد (متعدد المحركات)</h2>
+        <h2>إنشاء مشروع جديد</h2>
         <label>اسم المشروع</label>
         <input id="pName" placeholder="مثال: سباق النيون أو عيادة الشفاء">
 
@@ -214,18 +212,18 @@
           </div>
           <div class="eng" data-engine="phaser">
             <strong>🎮 Phaser 2D</strong>
-            <small>ألعاب ثنائية الأبعاد</small>
+            <small>ألعاب 2D وفيزياء</small>
           </div>
           <div class="eng" data-engine="three">
             <strong>🏎️ Three.js 3D</strong>
-            <small>ألعاب ومشاهد 3D خفيفة</small>
+            <small>ألعاب ومشاهد 3D</small>
           </div>
         </div>
 
-        <label>وصف مختصر للفكرة</label>
-        <textarea id="pDesc" placeholder="اشرح فكرة التطبيق أو اللعبة..."></textarea>
+        <label>وصف الفكرة (يكتبه لك Gemini بالكامل إذا كان المفتاح مضافاً)</label>
+        <textarea id="pDesc" placeholder="اشرح تفاصيل التطبيق أو اللعبة والمزايا المطلوبة..."></textarea>
 
-        <button class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع وحفظه في IndexedDB</button>
+        <button class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع وحفظه</button>
       </div>
     </section>
 
@@ -239,25 +237,34 @@
         <div class="subtabs">
           <button class="subtab active" data-sub="preview" onclick="switchSub('preview')">👁️ معاينة</button>
           <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 الكود</button>
-          <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ كود SQL</button>
+          <button class="subtab" data-sub="assets" onclick="switchSub('assets')">🖼️ الأصول</button>
+          <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ SQL</button>
         </div>
 
         <div id="subPreview">
           <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin"></iframe>
+          <div class="row">
+            <button class="btn btn-ok" onclick="exportZip()">📦 تصدير ZIP</button>
+            <button class="btn btn-warn" onclick="pushToGitHub()">🚀 بناء APK (GitHub)</button>
+          </div>
         </div>
 
         <div id="subCode" style="display:none;">
           <textarea id="codeEditor" class="code-box" spellcheck="false"></textarea>
           <div class="row">
-            <button class="btn btn-ok" onclick="saveCodeChanges()">💾 حفظ وتحديث المعاينة</button>
+            <button class="btn btn-ok" onclick="saveCodeChanges()">💾 حفظ وتحديث</button>
             <button class="btn btn-ghost" onclick="exportHtml()">⬇️ تصدير HTML</button>
           </div>
         </div>
 
+        <div id="subAssets" style="display:none;">
+          <div class="muted">ارفع صوراً أو أيقونات لإرفاقها مع المشروع داخل حزمة <strong>ZIP</strong>.</div>
+          <input type="file" id="assetInput" accept="image/*" multiple style="margin-top:8px;" onchange="addAssets(event)">
+          <div id="assetsGrid" class="asset-grid"></div>
+        </div>
+
         <div id="subSql" style="display:none;">
-          <div class="muted" style="margin-bottom:6px;">
-            انسخ هذا الكود وشغّله مرة واحدة فقط في <strong>Supabase ← SQL Editor ← Run</strong> عند الإطلاق الفعلي بمستخدمين على الإنترنت.
-          </div>
+          <div class="muted" style="margin-bottom:6px;">شغّله مرة واحدة في <strong>Supabase ← SQL Editor ← Run</strong> عند الإطلاق الفعلي.</div>
           <textarea id="sqlEditor" class="code-box" spellcheck="false" readonly></textarea>
           <button class="btn btn-ok" onclick="copySql()">📋 نسخ كود SQL</button>
         </div>
@@ -267,13 +274,27 @@
     <!-- 4. الإعدادات -->
     <section id="vSettings" class="view">
       <div class="card">
-        <h2>إعدادات Supabase الدائمة</h2>
-        <div class="muted">محفوظة محلياً داخل <strong>IndexedDB</strong> وتُحقن في مشاريعك السحابية تلقائياً.</div>
+        <h2>Supabase (اختياري للسحابة)</h2>
         <label>Project URL</label>
         <input id="sbUrl" dir="ltr" placeholder="https://xxxx.supabase.co">
         <label>Publishable / Anon Key</label>
         <input id="sbKey" dir="ltr" placeholder="sb_publishable_...">
-        <button class="btn btn-primary" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+
+        <hr class="sep">
+        <h2>الذكاء الاصطناعي (Gemini API)</h2>
+        <div class="muted">يُحفظ محلياً في هاتفك فقط لتوليد تطبيقات وألعاب مخصصة من الصفر.</div>
+        <label>Gemini API Key</label>
+        <input id="geminiKey" type="password" dir="ltr" placeholder="AIza...">
+
+        <hr class="sep">
+        <h2>GitHub API (بناء APK بضغطة زر)</h2>
+        <div class="muted">أضف مستودعك ورمز <strong>Personal Access Token</strong> بصلاحية <code>repo</code>.</div>
+        <label>اسم المستودع (Owner/Repo)</label>
+        <input id="ghRepo" dir="ltr" placeholder="zaaz43707-cell/appforge">
+        <label>GitHub Token</label>
+        <input id="ghToken" type="password" dir="ltr" placeholder="ghp_...">
+
+        <button class="btn btn-primary" onclick="saveSettings()">💾 حفظ كل الإعدادات</button>
       </div>
     </section>
   </main>
@@ -294,13 +315,11 @@
   </nav>
 </div>
 <script>
-// === إعدادات Supabase الافتراضية المحفوظة ===
 const DEFAULT_SB = {
   url: 'https://uuipdtwptdjgtoogysat.supabase.co',
   key: 'sb_publishable_WKg4bbnS40g0earUUyvuug_EeQFOBNr'
 };
 
-// === محرك قاعدة البيانات المحلية IndexedDB (Local-First) ===
 const DB_NAME = 'AppForgeV22DB';
 const DB_VER = 1;
 let db = null;
@@ -312,12 +331,8 @@ function openDB() {
     const req = indexedDB.open(DB_NAME, DB_VER);
     req.onupgradeneeded = e => {
       const d = e.target.result;
-      if (!d.objectStoreNames.contains('projects')) {
-        d.createObjectStore('projects', { keyPath: 'id' });
-      }
-      if (!d.objectStoreNames.contains('settings')) {
-        d.createObjectStore('settings', { keyPath: 'k' });
-      }
+      if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('settings')) d.createObjectStore('settings', { keyPath: 'k' });
     };
     req.onsuccess = e => { db = e.target.result; resolve(db); };
     req.onerror = e => reject(e.target.error);
@@ -332,7 +347,6 @@ function idbPut(store, val) {
     tx.onerror = e => rej(e.target.error);
   });
 }
-
 function idbGetAll(store) {
   return new Promise((res, rej) => {
     const tx = db.transaction(store, 'readonly');
@@ -341,7 +355,6 @@ function idbGetAll(store) {
     req.onerror = e => rej(e.target.error);
   });
 }
-
 function idbGet(store, key) {
   return new Promise((res, rej) => {
     const tx = db.transaction(store, 'readonly');
@@ -350,7 +363,6 @@ function idbGet(store, key) {
     req.onerror = e => rej(e.target.error);
   });
 }
-
 function idbDelete(store, key) {
   return new Promise((res, rej) => {
     const tx = db.transaction(store, 'readwrite');
@@ -360,12 +372,11 @@ function idbDelete(store, key) {
   });
 }
 
-// === التنقل والإشعارات ===
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2200);
+  setTimeout(() => el.classList.remove('show'), 2400);
 }
 
 function go(viewId, btn) {
@@ -384,10 +395,10 @@ function switchSub(tab) {
   document.querySelectorAll('.subtab').forEach(t => t.classList.toggle('active', t.dataset.sub === tab));
   document.getElementById('subPreview').style.display = tab === 'preview' ? 'block' : 'none';
   document.getElementById('subCode').style.display = tab === 'code' ? 'block' : 'none';
+  document.getElementById('subAssets').style.display = tab === 'assets' ? 'block' : 'none';
   document.getElementById('subSql').style.display = tab === 'sql' ? 'block' : 'none';
 }
 
-// === اختيار المحرك ===
 document.querySelectorAll('#engineGrid .eng').forEach(el => {
   el.addEventListener('click', () => {
     document.querySelectorAll('#engineGrid .eng').forEach(x => x.classList.remove('active'));
@@ -396,213 +407,123 @@ document.querySelectorAll('#engineGrid .eng').forEach(el => {
   });
 });
 
-// === الإعدادات ===
 async function loadSettings() {
-  const urlRow = await idbGet('settings', 'sbUrl');
-  const keyRow = await idbGet('settings', 'sbKey');
-  document.getElementById('sbUrl').value = urlRow ? urlRow.v : DEFAULT_SB.url;
-  document.getElementById('sbKey').value = keyRow ? keyRow.v : DEFAULT_SB.key;
+  const getV = async (k, def = '') => { const r = await idbGet('settings', k); return r ? r.v : def; };
+  document.getElementById('sbUrl').value = await getV('sbUrl', DEFAULT_SB.url);
+  document.getElementById('sbKey').value = await getV('sbKey', DEFAULT_SB.key);
+  document.getElementById('geminiKey').value = await getV('geminiKey', '');
+  document.getElementById('ghRepo').value = await getV('ghRepo', 'zaaz43707-cell/appforge');
+  document.getElementById('ghToken').value = await getV('ghToken', '');
 }
 
 async function saveSettings() {
-  await idbPut('settings', { k: 'sbUrl', v: document.getElementById('sbUrl').value.trim() });
-  await idbPut('settings', { k: 'sbKey', v: document.getElementById('sbKey').value.trim() });
-  toast('تم حفظ إعدادات Supabase في IndexedDB ✓');
+  const keys = ['sbUrl', 'sbKey', 'geminiKey', 'ghRepo', 'ghToken'];
+  for (const k of keys) {
+    await idbPut('settings', { k, v: document.getElementById(k).value.trim() });
+  }
+  toast('تم حفظ كل الإعدادات في IndexedDB ✓');
 }
 
-// === مولّد كود SQL التلقائي ===
 function buildSQL(domain, name) {
   const slug = (name || 'app').toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_') || 'app';
   const maps = {
-    offline: `-- هذا المشروع يعمل أوفلاين بالكامل (Local-First) ولا يحتاج جداول Supabase حالياً.`,
-    social: `-- جداول تطبيق تواصل لمشروع: ${name}
-CREATE TABLE IF NOT EXISTS ${slug}_posts (
-  id BIGSERIAL PRIMARY KEY,
-  author TEXT NOT NULL,
-  content TEXT NOT NULL,
-  likes INTEGER DEFAULT 0,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);`,
-    medical: `-- جداول عيادة / طبي لمشروع: ${name}
-CREATE TABLE IF NOT EXISTS ${slug}_patients (
-  id BIGSERIAL PRIMARY KEY,
-  full_name TEXT NOT NULL,
-  phone TEXT,
-  diagnosis TEXT,
-  visit_date DATE DEFAULT CURRENT_DATE,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);`,
-    store: `-- جداول متجر / طلبات لمشروع: ${name}
-CREATE TABLE IF NOT EXISTS ${slug}_orders (
-  id BIGSERIAL PRIMARY KEY,
-  customer_name TEXT NOT NULL,
-  item_name TEXT NOT NULL,
-  price NUMERIC(10,2) DEFAULT 0,
-  status TEXT DEFAULT 'جديد',
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);`,
-    industrial: `-- جداول صيانة / صناعي لمشروع: ${name}
-CREATE TABLE IF NOT EXISTS ${slug}_tickets (
-  id BIGSERIAL PRIMARY KEY,
-  machine_name TEXT NOT NULL,
-  issue TEXT NOT NULL,
-  technician TEXT,
-  status TEXT DEFAULT 'قيد الفحص',
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);`
+    offline: `-- هذا المشروع يعمل أوفلاين بالكامل (Local-First) ولا يحتاج جداول Supabase.`,
+    social: `CREATE TABLE IF NOT EXISTS ${slug}_posts (\n  id BIGSERIAL PRIMARY KEY,\n  author TEXT NOT NULL,\n  content TEXT NOT NULL,\n  likes INTEGER DEFAULT 0,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);`,
+    medical: `CREATE TABLE IF NOT EXISTS ${slug}_patients (\n  id BIGSERIAL PRIMARY KEY,\n  full_name TEXT NOT NULL,\n  phone TEXT,\n  diagnosis TEXT,\n  visit_date DATE DEFAULT CURRENT_DATE,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);`,
+    store: `CREATE TABLE IF NOT EXISTS ${slug}_orders (\n  id BIGSERIAL PRIMARY KEY,\n  customer_name TEXT NOT NULL,\n  item_name TEXT NOT NULL,\n  price NUMERIC(10,2) DEFAULT 0,\n  status TEXT DEFAULT 'جديد',\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);`,
+    industrial: `CREATE TABLE IF NOT EXISTS ${slug}_tickets (\n  id BIGSERIAL PRIMARY KEY,\n  machine_name TEXT NOT NULL,\n  issue TEXT NOT NULL,\n  technician TEXT,\n  status TEXT DEFAULT 'قيد الفحص',\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);`
   };
   return maps[domain] || maps.offline;
 }
 
-// === مولّد الكود متعدد المحركات ===
 function buildCode(name, desc, domain, engine, sbUrl, sbKey) {
   const safeName = name.replace(/</g, '&lt;');
-  const safeDesc = (desc || 'مشروع مبني بواسطة AppForge V22').replace(/</g, '&lt;');
-
+  const safeDesc = (desc || 'مشروع مبني بواسطة AppForge V23').replace(/</g, '&lt;');
   if (engine === 'cartoon') {
-    return `<!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${safeName}</title>
-<style>
-body{margin:0;background:#070b14;color:#fff;font-family:system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px;text-align:center}
-.mascot{width:110px;height:110px;border-radius:30px;background:linear-gradient(135deg,#06b6d4,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:48px;cursor:pointer;box-shadow:0 15px 35px rgba(6,182,212,.35);transition:transform .2s cubic-bezier(.34,1.56,.64,1);user-select:none}
-.mascot:active{transform:scale(.85) rotate(-6deg)}
-.bounce{animation:b .6s cubic-bezier(.34,1.56,.64,1)}
-@keyframes b{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(-16px) rotate(6deg)}70%{transform:scale(.95)}100%{transform:scale(1)}}
-.btn{margin-top:20px;background:#10b981;color:#042016;border:0;padding:12px 24px;border-radius:99px;font-weight:800;font-size:15px;cursor:pointer}
-p{color:#94a3b8;max-width:300px}
-</style></head><body>
-<div class="mascot" id="m" onclick="jump()">🤖</div>
-<h2>${safeName}</h2><p>${safeDesc}</p>
-<div id="score" style="font-size:20px;font-weight:800;color:#06b6d4">النقاط: 0</div>
-<button class="btn" onclick="jump()">تفاعل كارتوني!</button>
-<script>
-let s=0;const em=['🤖','🚀','⚡','😎','🎯'];
-function jump(){s++;const m=document.getElementById('m');m.classList.remove('bounce');void m.offsetWidth;m.classList.add('bounce');m.textContent=em[s%em.length];document.getElementById('score').textContent='النقاط: '+s;}
-<\/script></body></html>`;
+    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px;text-align:center}.mascot{width:110px;height:110px;border-radius:30px;background:linear-gradient(135deg,#06b6d4,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:48px;cursor:pointer;box-shadow:0 15px 35px rgba(6,182,212,.35);user-select:none}.bounce{animation:b .55s cubic-bezier(.34,1.56,.64,1)}@keyframes b{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(-16px) rotate(6deg)}70%{transform:scale(.95)}100%{transform:scale(1)}}.btn{margin-top:20px;background:#10b981;color:#042016;border:0;padding:12px 24px;border-radius:99px;font-weight:800;font-size:15px;cursor:pointer}</style></head><body><div class="mascot" id="m" onclick="jump()">🤖</div><h2>${safeName}</h2><p style="color:#94a3b8">${safeDesc}</p><div id="score" style="font-size:20px;font-weight:800;color:#06b6d4">النقاط: 0</div><button class="btn" onclick="jump()">تفاعل كارتوني!</button><script>let s=0;const em=['🤖','🚀','⚡','😎','🎯'];function jump(){s++;const m=document.getElementById('m');m.classList.remove('bounce');void m.offsetWidth;m.classList.add('bounce');m.textContent=em[s%em.length];document.getElementById('score').textContent='النقاط: '+s;}<\/script></body></html>`;
   }
-
   if (engine === 'phaser') {
-    return `<!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${safeName}</title>
-<style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;overflow:hidden;touch-action:none}
-#hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;font-weight:800;z-index:5;font-size:14px}
-canvas{display:block;margin:0 auto}</style></head><body>
-<div id="hud"><span>${safeName}</span><span id="sc">0</span></div>
-<canvas id="c"></canvas>
-<script>
-const c=document.getElementById('c'),x=c.getContext('2d');
-c.width=innerWidth;c.height=innerHeight;
-let px=c.width/2,score=0,obs=[],speed=4;
-function move(e){px=(e.touches?e.touches[0].clientX:e.clientX);}
-addEventListener('touchmove',move);addEventListener('mousemove',move);
-setInterval(()=>obs.push({x:Math.random()*(c.width-34),y:-40,w:34,h:34}),700);
-function loop(){
-  x.fillStyle='#070b14';x.fillRect(0,0,c.width,c.height);
-  x.fillStyle='#06b6d4';x.fillRect(px-22,c.height-90,44,44);
-  obs.forEach((o,i)=>{
-    o.y+=speed;x.fillStyle='#ef4444';x.fillRect(o.x,o.y,o.w,o.h);
-    if(o.y>c.height){obs.splice(i,1);score++;speed=Math.min(10,4+score*0.1);document.getElementById('sc').textContent=score;}
-    if(o.y+o.h>c.height-90&&o.y<c.height-46&&o.x+o.w>px-22&&o.x<px+22){score=0;speed=4;obs=[];document.getElementById('sc').textContent='0';}
-  });
-  requestAnimationFrame(loop);
-}
-loop();
-<\/script></body></html>`;
+    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;overflow:hidden;touch-action:none}#hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;font-weight:800;z-index:5;font-size:14px}canvas{display:block}</style></head><body><div id="hud"><span>${safeName}</span><span id="sc">0</span></div><canvas id="c"></canvas><script>const c=document.getElementById('c'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;let px=c.width/2,score=0,obs=[],speed=4;const move=e=>px=(e.touches?e.touches[0].clientX:e.clientX);addEventListener('touchmove',move);addEventListener('mousemove',move);setInterval(()=>obs.push({x:Math.random()*(c.width-34),y:-40,w:34,h:34}),650);function loop(){x.fillStyle='#070b14';x.fillRect(0,0,c.width,c.height);x.fillStyle='#06b6d4';x.fillRect(px-22,c.height-90,44,44);obs.forEach((o,i)=>{o.y+=speed;x.fillStyle='#ef4444';x.fillRect(o.x,o.y,o.w,o.h);if(o.y>c.height){obs.splice(i,1);score++;speed=Math.min(11,4+score*0.1);document.getElementById('sc').textContent=score;}if(o.y+o.h>c.height-90&&o.y<c.height-46&&o.x+o.w>px-22&&o.x<px+22){score=0;speed=4;obs=[];document.getElementById('sc').textContent='0';}});requestAnimationFrame(loop);}loop();<\/script></body></html>`;
   }
-
   if (engine === 'three') {
-    return `<!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${safeName}</title>
-<style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;overflow:hidden}
-#hud{position:fixed;top:12px;right:12px;background:rgba(15,23,42,.8);padding:8px 14px;border-radius:10px;border:1px solid #1e293b;font-size:13px;font-weight:700;z-index:5}
-#err{position:fixed;bottom:14px;left:14px;right:14px;font-size:12px;color:#94a3b8;text-align:center}</style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>
-</head><body>
-<div id="hud">🏎️ ${safeName} (3D)</div>
-<div id="err">يتطلب الإنترنت أول مرة لتحميل Three.js أو استخدم الاستوديو.</div>
-<script>
-try{
-  const scene=new THREE.Scene();scene.background=new THREE.Color(0x070b14);
-  const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);cam.position.set(0,3,6);
-  const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
-  const light=new THREE.DirectionalLight(0xffffff,1.2);light.position.set(4,6,4);scene.add(light);
-  scene.add(new THREE.AmbientLight(0x404060));
-  const cube=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),new THREE.MeshStandardMaterial({color:0x06b6d4,metalness:.4,roughness:.3}));
-  scene.add(cube);
-  const grid=new THREE.GridHelper(20,20,0x1e293b,0x0f172a);grid.position.y=-1.2;scene.add(grid);
-  document.getElementById('err').textContent='تم تشغيل مشهد Three.js 3D بنجاح!';
-  function anim(){requestAnimationFrame(anim);cube.rotation.x+=0.01;cube.rotation.y+=0.015;ren.render(scene,cam);}
-  anim();
-}catch(e){document.getElementById('err').textContent='وضع أوفلاين: تعذّر تحميل Three.js حالياً.';}
-<\/script></body></html>`;
+    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;overflow:hidden}#hud{position:fixed;top:12px;right:12px;background:rgba(15,23,42,.8);padding:8px 14px;border-radius:10px;border:1px solid #1e293b;font-size:13px;font-weight:700;z-index:5}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script></head><body><div id="hud">🏎️ ${safeName} (3D)</div><script>const scene=new THREE.Scene();scene.background=new THREE.Color(0x070b14);const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);cam.position.set(0,3,6);const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);const light=new THREE.DirectionalLight(0xffffff,1.2);light.position.set(4,6,4);scene.add(light);scene.add(new THREE.AmbientLight(0x404060));const cube=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),new THREE.MeshStandardMaterial({color:0x06b6d4,metalness:.4,roughness:.3}));scene.add(cube);scene.add(new THREE.GridHelper(20,20,0x1e293b,0x0f172a));function anim(){requestAnimationFrame(anim);cube.rotation.x+=0.01;cube.rotation.y+=0.015;ren.render(scene,cam);}anim();<\/script></body></html>`;
   }
-
-  // الافتراضي: Web / Supabase
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${safeName}</title>
-<style>
-body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;padding:16px}
-.card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
-input,button{width:100%;padding:10px;border-radius:10px;border:1px solid #1e293b;margin-top:8px;box-sizing:border-box;font-family:inherit}
-input{background:#091020;color:#fff}
-button{background:#06b6d4;color:#070b14;font-weight:800;border:0;cursor:pointer}
-.item{background:#152038;padding:10px;border-radius:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
-small{color:#94a3b8}
-</style></head><body>
-<div class="card">
-  <h2 style="margin:0 0 4px">${safeName}</h2>
-  <small>${safeDesc} · ${domain === 'offline' ? 'يعمل أوفلاين' : 'مربوط بـ Supabase'}</small>
-  <input id="inp" placeholder="أضف عنصراً جديداً...">
-  <button onclick="add()">إضافة وحفظ</button>
-</div>
-<div class="card"><h3 style="margin:0">السجلات</h3><div id="list"></div></div>
-<script>
-const KEY='af_app_${Date.now()}';
-const SB_URL='${sbUrl}';
-let items=JSON.parse(localStorage.getItem(KEY)||'[]');
-function render(){
-  const l=document.getElementById('list');
-  l.innerHTML=items.length?items.map((t,i)=>'<div class="item"><span>'+t+'</span><button style="width:auto;margin:0;padding:4px 10px;background:#ef4444;color:#fff" onclick="del('+i+')">حذف</button></div>').join(''):'<small>لا توجد سجلات بعد</small>';
-}
-function add(){const v=document.getElementById('inp').value.trim();if(!v)return;items.unshift(v);localStorage.setItem(KEY,JSON.stringify(items));document.getElementById('inp').value='';render();}
-function del(i){items.splice(i,1);localStorage.setItem(KEY,JSON.stringify(items));render();}
-render();
-<\/script></body></html>`;
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;padding:16px}.card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:12px}input,button{width:100%;padding:10px;border-radius:10px;border:1px solid #1e293b;margin-top:8px;box-sizing:border-box;font-family:inherit}input{background:#091020;color:#fff}button{background:#06b6d4;color:#070b14;font-weight:800;border:0;cursor:pointer}.item{background:#152038;padding:10px;border-radius:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}small{color:#94a3b8}</style></head><body><div class="card"><h2 style="margin:0 0 4px">${safeName}</h2><small>${safeDesc}</small><input id="inp" placeholder="أضف عنصراً جديداً..."><button onclick="add()">إضافة وحفظ</button></div><div class="card"><h3 style="margin:0">السجلات</h3><div id="list"></div></div><script>const KEY='af_${Date.now()}';let items=JSON.parse(localStorage.getItem(KEY)||'[]');function render(){document.getElementById('list').innerHTML=items.length?items.map((t,i)=>'<div class="item"><span>'+t+'</span><button style="width:auto;margin:0;padding:4px 10px;background:#ef4444;color:#fff" onclick="del('+i+')">حذف</button></div>').join(''):'<small>لا توجد سجلات بعد</small>';}function add(){const v=document.getElementById('inp').value.trim();if(!v)return;items.unshift(v);localStorage.setItem(KEY,JSON.stringify(items));document.getElementById('inp').value='';render();}function del(i){items.splice(i,1);localStorage.setItem(KEY,JSON.stringify(items));render();}render();<\/script></body></html>`;
 }
 
-// === إنشاء وحفظ المشروع ===
+async function generateWithGemini(apiKey, name, desc, domain, engine, sbUrl, sbKey) {
+  const hints = {
+    web: 'تطبيق ويب متكامل بتصميم داكن حديث مع localStorage أو جاهزية ربط Supabase.',
+    cartoon: 'تطبيق/لعبة بتفاعل كارتوني ناعم وحركات CSS/JS ممتعة.',
+    phaser: 'لعبة 2D كاملة تعمل باللمس والماوس (استخدم Phaser CDN أو Canvas عالي الأداء) مع تحكم، نقاط، ومراحل.',
+    three: 'لعبة أو مشهد 3D تفاعلي باستخدام Three.js من CDN مع إضاءة وتحكم باللمس.'
+  };
+  const prompt = `اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS داخله) وجاهز للتشغيل المباشر على الجوال.
+الاسم: ${name}
+المجال: ${domain}
+المحرك: ${hints[engine] || ''}
+الفكرة: ${desc}
+Supabase (استخدمها فقط إذا كان المجال غير أوفلاين): URL=${sbUrl} KEY=${sbKey}
+الشروط:
+- اللغة العربية (dir="rtl") وثيم داكن (#070b14).
+- أعد الكود فقط (يبدأ بـ <!DOCTYPE html> وينتهي بـ </html>) بدون أي شرح إضافي.`;
+
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 4096 }
+    })
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  let txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  txt = txt.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+  if (!txt.toLowerCase().includes('<html')) throw new Error('Invalid HTML');
+  return txt;
+}
+
 async function generateProject() {
   const name = document.getElementById('pName').value.trim() || 'مشروع جديد';
   const domain = document.getElementById('pDomain').value;
   const desc = document.getElementById('pDesc').value.trim();
   const sbUrl = document.getElementById('sbUrl').value.trim() || DEFAULT_SB.url;
   const sbKey = document.getElementById('sbKey').value.trim() || DEFAULT_SB.key;
+  const gemKey = document.getElementById('geminiKey').value.trim();
+
+  let code = '';
+  if (gemKey && desc) {
+    toast('جارٍ التوليد بالذكاء الاصطناعي...');
+    try {
+      code = await generateWithGemini(gemKey, name, desc, domain, selectedEngine, sbUrl, sbKey);
+      toast('تم التوليد بـ Gemini بنجاح ✓');
+    } catch (e) {
+      toast('تعذّر الاتصال بـ Gemini — تم استخدام القالب المحلي');
+      code = buildCode(name, desc, domain, selectedEngine, sbUrl, sbKey);
+    }
+  } else {
+    code = buildCode(name, desc, domain, selectedEngine, sbUrl, sbKey);
+  }
 
   const project = {
-    id: 'p_' + Date.now(),
-    name, domain, desc,
-    engine: selectedEngine,
-    code: buildCode(name, desc, domain, selectedEngine, sbUrl, sbKey),
-    sql: buildSQL(domain, name),
-    updatedAt: new Date().toLocaleString('ar-IQ')
+    id: 'p_' + Date.now(), name, domain, desc,
+    engine: selectedEngine, code, sql: buildSQL(domain, name),
+    assets: [], updatedAt: new Date().toLocaleString('ar-IQ')
   };
-
   await idbPut('projects', project);
   openInStudio(project);
-  toast('تم توليد المشروع وحفظه في IndexedDB ✓');
 }
 
 function openInStudio(p) {
   activeProject = p;
+  if (!activeProject.assets) activeProject.assets = [];
   document.getElementById('studioTitle').textContent = p.name;
   document.getElementById('studioEngine').textContent = p.engine.toUpperCase();
   document.getElementById('codeEditor').value = p.code;
   document.getElementById('sqlEditor').value = p.sql || '';
   document.getElementById('previewFrame').srcdoc = p.code;
+  renderAssets();
   go('vStudio');
   switchSub('preview');
 }
@@ -616,19 +537,106 @@ async function saveCodeChanges() {
   toast('تم الحفظ وتحديث المعاينة ✓');
 }
 
+// === إدارة الأصول (Assets) ===
+async function addAssets(e) {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  const files = Array.from(e.target.files || []);
+  for (const f of files) {
+    const dataUrl = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.readAsDataURL(f);
+    });
+    activeProject.assets.push({ name: f.name, dataUrl });
+  }
+  await idbPut('projects', activeProject);
+  renderAssets();
+  toast('تم حفظ الأصول في المشروع ✓');
+}
+
+function renderAssets() {
+  const g = document.getElementById('assetsGrid');
+  if (!activeProject || !activeProject.assets || !activeProject.assets.length) {
+    g.innerHTML = '<div class="muted" style="grid-column:1/-1;margin-top:8px;">لا توجد صور مرفوعة بعد.</div>';
+    return;
+  }
+  g.innerHTML = activeProject.assets.map((a, i) => `
+    <div class="asset-card">
+      <img src="${a.dataUrl}" alt="${a.name}">
+      <small>${a.name}</small>
+      <button class="btn btn-danger" style="padding:4px;font-size:10px;margin-top:4px;" onclick="delAsset(${i})">حذف</button>
+    </div>
+  `).join('');
+}
+
+async function delAsset(i) {
+  activeProject.assets.splice(i, 1);
+  await idbPut('projects', activeProject);
+  renderAssets();
+}
+
+// === التصدير (HTML + ZIP) ===
 function exportHtml() {
   if (!activeProject) return toast('اختر مشروعاً أولاً');
-  const blob = new Blob([activeProject.code], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = URL.createObjectURL(new Blob([activeProject.code], { type: 'text/html;charset=utf-8' }));
   a.download = (activeProject.name || 'app') + '.html';
   a.click();
-  toast('تم تصدير ملف HTML ✓');
+  toast('تم تصدير HTML ✓');
+}
+
+async function exportZip() {
+  if (!activeProject) return toast('اختر مشروعاً أولاً');
+  if (typeof JSZip === 'undefined') return toast('تعذّر تحميل JSZip — تأكد من الإنترنت أو صدّر HTML');
+  const zip = new JSZip();
+  zip.file('index.html', activeProject.code);
+  if (activeProject.sql) zip.file('schema.sql', activeProject.sql);
+  if (activeProject.assets && activeProject.assets.length) {
+    const folder = zip.folder('assets');
+    activeProject.assets.forEach(a => {
+      const b64 = a.dataUrl.split(',')[1];
+      folder.file(a.name, b64, { base64: true });
+    });
+  }
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (activeProject.name || 'app') + '.zip';
+  a.click();
+  toast('تم تصدير حزمة ZIP ✓');
+}
+
+// === رفع الكود إلى GitHub لبناء APK بضغطة زر ===
+async function pushToGitHub() {
+  if (!activeProject) return toast('اختر مشروعاً أولاً');
+  const repo = document.getElementById('ghRepo').value.trim();
+  const token = document.getElementById('ghToken').value.trim();
+  if (!repo || !token) {
+    go('vSettings');
+    return toast('أضف اسم المستودع وGitHub Token في الإعدادات أولاً');
+  }
+  toast('جارٍ إرسال الكود إلى GitHub...');
+  try {
+    const api = `[https://api.github.com/repos/$](https://api.github.com/repos/$){repo}/contents/www/index.html`;
+    let sha = undefined;
+    const getRes = await fetch(api, { headers: { Authorization: `token ${token}` } });
+    if (getRes.ok) { const j = await getRes.json(); sha = j.sha; }
+    const b64 = btoa(unescape(encodeURIComponent(activeProject.code)));
+    const putRes = await fetch(api, {
+      method: 'PUT',
+      headers: { Authorization: `token ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: `AppForge V23 build: ${activeProject.name}`, content: b64, sha })
+    });
+    if (!putRes.ok) throw new Error('HTTP ' + putRes.status);
+    toast('تم الرفع بنجاح! بدأ بناء الـ APK في GitHub Actions ✓');
+  } catch (e) {
+    toast('فشل الرفع: تأكد من Token وصلاحية repo');
+  }
 }
 
 async function copySql() {
   const txt = document.getElementById('sqlEditor').value;
-  try { await navigator.clipboard.writeText(txt); toast('تم نسخ كود SQL ✓'); }
+  try { await navigator.clipboard.writeText(txt); toast('تم نسخ SQL ✓'); }
   catch { document.getElementById('sqlEditor').select(); document.execCommand('copy'); toast('تم النسخ ✓'); }
 }
 
@@ -637,7 +645,7 @@ async function renderProjects() {
   list.sort((a, b) => (b.id > a.id ? 1 : -1));
   const box = document.getElementById('projectsList');
   if (!list.length) {
-    box.innerHTML = `<div class="card"><div class="muted">لا توجد مشاريع بعد. اضغط على تبويب <strong>⚡ المهندس</strong> لإنشاء أول مشروع أو لعبة.</div></div>`;
+    box.innerHTML = `<div class="card"><div class="muted">لا توجد مشاريع بعد. اضغط على <strong>⚡ المهندس</strong> لإنشاء أول مشروع.</div></div>`;
     return;
   }
   box.innerHTML = list.map(p => `
@@ -655,11 +663,7 @@ async function renderProjects() {
   `).join('');
 }
 
-async function openById(id) {
-  const p = await idbGet('projects', id);
-  if (p) openInStudio(p);
-}
-
+async function openById(id) { const p = await idbGet('projects', id); if (p) openInStudio(p); }
 async function delProj(id) {
   await idbDelete('projects', id);
   if (activeProject && activeProject.id === id) activeProject = null;
@@ -667,7 +671,6 @@ async function delProj(id) {
   toast('تم حذف المشروع');
 }
 
-// === تشغيل التطبيق ===
 (async function init() {
   try {
     await openDB();
