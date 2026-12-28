@@ -4,10 +4,12 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'index.html'
       - 'app.html'
       - 'style.css'
       - 'app.js'
       - 'www/**'
+      - '.github/workflows/**'
 
 jobs:
   build:
@@ -31,20 +33,69 @@ jobs:
         run: |
           mkdir -p www
           if [ -f "app.html" ]; then
-            cp app.html www/index.html
-          elif [ ! -f "www/index.html" ] && [ -f "index.html" ]; then
-            cp index.html www/index.html
+            cp -f app.html www/index.html
+          elif [ -f "index.html" ]; then
+            cp -f index.html www/index.html
           fi
-          if [ -f "style.css" ]; then cp style.css www/style.css; fi
-          if [ -f "app.js" ]; then cp app.js www/app.js; fi
+          if [ -f "style.css" ]; then cp -f style.css www/style.css; fi
+          if [ -f "app.js" ]; then cp -f app.js www/app.js; fi
+
           rm -f package.json package-lock.json capacitor.config.json
           rm -rf android node_modules
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/splash-screen@6 @capacitor/status-bar@6
           npm install @capacitor/camera@6 @capacitor/filesystem@6 @capacitor/local-notifications@6 @capacitor/haptics@6
-          npx cap init AppForge com.appforge.generated --web-dir www
+
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.appforge.generated",
+            "appName": "AppForge",
+            "webDir": "www",
+            "backgroundColor": "#070b14",
+            "plugins": {
+              "SplashScreen": {
+                "backgroundColor": "#070b14",
+                "launchShowDuration": 600,
+                "launchAutoHide": true,
+                "androidScaleType": "CENTER_CROP"
+              },
+              "StatusBar": {
+                "backgroundColor": "#070b14",
+                "style": "DARK"
+              }
+            }
+          }
+          EOF
+
           npx cap add android
           npx cap sync android
+
+      - name: Force Dark Native Theme (Zero White Screen)
+        run: |
+          STYLES="android/app/src/main/res/values/styles.xml"
+          if [ -f "$STYLES" ]; then
+            cat << 'EOF' > "$STYLES"
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="colorPrimary">#070b14</item>
+                  <item name="colorPrimaryDark">#070b14</item>
+                  <item name="colorAccent">#06b6d4</item>
+                  <item name="android:windowBackground">#070b14</item>
+              </style>
+              <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="windowActionBar">false</item>
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:windowBackground">#070b14</item>
+              </style>
+              <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+                  <item name="android:background">#070b14</item>
+                  <item name="android:windowBackground">#070b14</item>
+              </style>
+          </resources>
+          EOF
+          fi
 
       - name: Build Debug APK
         run: |
