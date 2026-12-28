@@ -1,793 +1,685 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" style="background:#070b14;">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AppForge V21 Max | مهندس التطبيقات السحابي</title>
-  <style>
-    :root {
-      --bg: #070b14;
-      --card: #0f172a;
-      --card2: #16223a;
-      --border: #243554;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent2: #06b6d4;
-      --emerald: #10b981;
-      --purple: #8b5cf6;
-      --danger: #ef4444;
-      --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; padding: 0; background: var(--bg); color: var(--text);
-      font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
-      height: 100%; overflow-x: hidden;
-    }
-    button, input, textarea, select { font-family: inherit; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>AppForge V22 Beast Edition</title>
+<meta name="theme-color" content="#070b14">
+<style>
+  :root{
+    --bg:#070b14;--panel:#0f172a;--panel2:#152038;--line:#1e293b;
+    --text:#f8fafc;--muted:#94a3b8;--accent:#06b6d4;--accent2:#3b82f6;
+    --ok:#10b981;--warn:#f59e0b;--danger:#ef4444;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;
+  }
+  /* شاشة الإقلاع الداخلية السلسة (بدون أي وميض أبيض) */
+  #afSplash{
+    position:fixed;inset:0;background:var(--bg);z-index:9999;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:opacity .35s ease,visibility .35s ease;
+  }
+  #afSplash.hide{opacity:0;visibility:hidden;pointer-events:none;}
+  .splash-logo{
+    width:72px;height:72px;border-radius:20px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;
+    font-size:28px;font-weight:900;color:#070b14;
+    box-shadow:0 0 40px rgba(6,182,212,.35);
+    animation:pulseAF 1.4s infinite ease-in-out;
+  }
+  @keyframes pulseAF{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .splash-title{margin-top:14px;font-size:18px;font-weight:800;letter-spacing:.5px;}
+  .splash-sub{margin-top:4px;font-size:12px;color:var(--muted);}
 
-    /* الهيدر العلوي */
-    .topbar {
-      position: sticky; top: 0; z-index: 60;
-      background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-badge {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: linear-gradient(135deg, #2563eb, #06b6d4);
-      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; color: #fff;
-    }
-    .brand-title { font-size: 16px; font-weight: 900; letter-spacing: -0.3px; }
-    .brand-sub { font-size: 10px; color: var(--accent2); font-weight: 700; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800;
-      padding: 5px 10px; border-radius: 99px; background: rgba(16, 185, 129, 0.14);
-      color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35);
-    }
+  /* الهيكل الرئيسي */
+  .app{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg);}
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 14px;background:rgba(15,23,42,.92);border-bottom:1px solid var(--line);
+    flex-shrink:0;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-badge{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#070b14;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px;
+  }
+  .brand h1{margin:0;font-size:15px;font-weight:800;line-height:1.1;}
+  .brand span{font-size:10px;color:var(--accent);font-weight:700;}
+  .db-pill{
+    font-size:10px;padding:4px 8px;border-radius:99px;
+    background:rgba(16,185,129,.12);color:var(--ok);border:1px solid rgba(16,185,129,.3);
+    font-weight:700;
+  }
 
-    /* الحاوية الرئيسية */
-    .main { max-width: 900px; margin: 0 auto; padding: 12px 12px 86px; }
-    .view { display: none; }
-    .view.active { display: block; }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 14px; margin-bottom: 12px;
-    }
-    .card-title { font-size: 14px; font-weight: 800; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .muted { color: var(--muted); font-size: 12px; line-height: 1.5; }
-    .row { display: flex; align-items: center; gap: 8px; }
-    .between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .hidden { display: none !important; }
+  /* المحتوى */
+  main{flex:1;overflow-y:auto;padding:12px 12px 84px;}
+  .view{display:none;animation:fadeIn .2s ease;}
+  .view.active{display:block;}
+  @keyframes fadeIn{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-    /* المدخلات والأزرار */
-    .inp, textarea, select {
-      width: 100%; background: var(--card2); border: 1px solid var(--border);
-      color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 13px; outline: none;
-    }
-    .inp:focus, textarea:focus, select:focus { border-color: var(--accent2); }
-    .btn {
-      border: none; border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 800;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: transform 0.1s;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn-primary { background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff; }
-    .btn-emerald { background: linear-gradient(135deg, #059669, #10b981); color: #fff; }
-    .btn-purple { background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; }
-    .btn-soft { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
-    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px;margin-bottom:12px;
+  }
+  .card h2{margin:0 0 8px;font-size:14px;color:#e2e8f0;}
+  .muted{color:var(--muted);font-size:12px;line-height:1.5;}
 
-    /* تبويبات الاستوديو */
-    .studio-tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      background: var(--card2); padding: 5px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 10px;
-    }
-    .st-tab {
-      background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 800;
-      padding: 8px 6px; border-radius: 9px; cursor: pointer;
-    }
-    .st-tab.active { background: var(--accent); color: #fff; }
+  label{display:block;font-size:12px;color:#cbd5e1;margin:10px 0 5px;font-weight:600;}
+  input,select,textarea{
+    width:100%;background:#091020;color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    font-size:13px;font-family:inherit;outline:none;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+  textarea{resize:vertical;min-height:80px;}
 
-    /* معاينة التطبيق */
-    .preview-frame {
-      width: 100%; height: 62vh; border: 1px solid var(--border); border-radius: 14px; background: #fff;
-    }
-    .code-area {
-      width: 100%; height: 55vh; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px; line-height: 1.5; direction: ltr; text-align: left;
-      background: #05080f; color: #bae6fd; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
-    }
+  .btn{
+    width:100%;border:none;border-radius:11px;padding:11px 14px;
+    font-size:13px;font-weight:800;cursor:pointer;margin-top:10px;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#070b14;}
+  .btn-ok{background:var(--ok);color:#042016;}
+  .btn-ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);}
+  .btn-danger{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.35);}
+  .row{display:flex;gap:8px;margin-top:8px;}
+  .row .btn{margin-top:0;}
 
-    /* بطاقة المشروع */
-    .proj-item {
-      background: var(--card2); border: 1px solid var(--border); border-radius: 14px;
-      padding: 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .proj-item.active { border-color: var(--accent2); box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.35); }
-    .tag {
-      font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
-      background: rgba(59, 130, 246, 0.16); color: #93c5fd;
-    }
-    .tag-cloud { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+  /* بطاقات اختيار المحرك */
+  .engines{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;}
+  .eng{
+    background:#091020;border:1px solid var(--line);border-radius:12px;
+    padding:10px;cursor:pointer;text-align:right;transition:.15s;
+  }
+  .eng.active{border-color:var(--accent);background:rgba(6,182,212,.1);}
+  .eng strong{display:block;font-size:12px;margin-bottom:2px;}
+  .eng small{font-size:10px;color:var(--muted);display:block;}
 
-    /* شريط التنقل السفلي */
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
-      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(10px);
-      border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px 10px;
-    }
-    .nav-btn {
-      background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
-      align-items: center; gap: 3px; font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px;
-    }
-    .nav-btn .ico { font-size: 19px; line-height: 1; }
-    .nav-btn.active { color: var(--accent2); }
+  /* قائمة المشاريع */
+  .proj-item{
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    padding:12px;margin-bottom:8px;
+  }
+  .proj-head{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .proj-title{font-weight:800;font-size:14px;}
+  .tag{
+    font-size:10px;padding:3px 7px;border-radius:99px;font-weight:700;
+    background:rgba(6,182,212,.15);color:var(--accent);border:1px solid rgba(6,182,212,.3);
+  }
 
-    /* التنبيه */
-    #toast {
-      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%) translateY(16px);
-      background: #0f172a; color: #fff; border: 1px solid var(--accent2);
-      padding: 10px 16px; border-radius: 99px; font-size: 12px; font-weight: 800;
-      opacity: 0; pointer-events: none; transition: 0.2s; z-index: 200;
-    }
-    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  /* تبويبات الاستوديو */
+  .subtabs{display:flex;gap:6px;margin-bottom:10px;}
+  .subtab{
+    flex:1;padding:9px 6px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;
+  }
+  .subtab.active{background:rgba(6,182,212,.15);color:var(--accent);border-color:var(--accent);}
+  .code-box{
+    width:100%;min-height:300px;background:#040812;color:#a5f3fc;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+    line-height:1.45;direction:ltr;text-align:left;padding:12px;border-radius:12px;
+    border:1px solid var(--line);
+  }
+  #previewFrame{
+    width:100%;height:420px;border:1px solid var(--line);border-radius:12px;background:#070b14;
+  }
 
-    /* شاشة القوالب السريعة */
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip {
-      background: var(--card2); border: 1px solid var(--border); color: var(--text);
-      padding: 7px 11px; border-radius: 99px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    .chip:active { background: var(--accent); color: #fff; }
-  </style>
+  /* شريط التنقل السفلي */
+  nav{
+    position:fixed;bottom:0;left:0;right:0;height:66px;
+    background:rgba(15,23,42,.96);border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom);
+  }
+  .nav-btn{
+    flex:1;height:100%;background:none;border:none;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    font-size:11px;font-weight:700;cursor:pointer;
+  }
+  .nav-btn.active{color:var(--accent);}
+  .nav-ico{font-size:18px;line-height:1;}
+
+  /* إشعار Toast */
+  #toast{
+    position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);
+    background:#0f172a;color:#fff;border:1px solid var(--accent);
+    padding:9px 16px;border-radius:99px;font-size:12px;font-weight:700;
+    z-index:10000;transition:transform .25s ease;box-shadow:0 10px 30px rgba(0,0,0,.5);
+  }
+  #toast.show{transform:translateX(-50%) translateY(0);}
+</style>
 </head>
-<body>
-  <header class="topbar">
+<body style="background:#070b14;color:#f8fafc;margin:0;">
+
+<!-- شاشة الإقلاع -->
+<div id="afSplash">
+  <div class="splash-logo">AF</div>
+  <div class="splash-title">AppForge V22 Beast</div>
+  <div class="splash-sub">جارٍ تهيئة قاعدة البيانات المحلية...</div>
+</div>
+
+<div id="toast"></div>
+
+<div class="app">
+  <header>
     <div class="brand">
       <div class="brand-badge">AF</div>
       <div>
-        <div class="brand-title">AppForge <span style="color:var(--emerald)">V21 MAX</span></div>
-        <div class="brand-sub">أوفلاين + ربط Supabase دائم + مولّد SQL</div>
+        <h1>AppForge V22</h1>
+        <span>BEAST EDITION · LOCAL-FIRST</span>
       </div>
     </div>
-    <div class="pill" id="cloud-status">● Supabase مربوط</div>
+    <div class="db-pill" id="dbStatus">IndexedDB ●</div>
   </header>
 
-  <main class="main">
+  <main>
     <!-- 1. مشاريعي -->
-    <section id="view-projects" class="view">
+    <section id="vProjects" class="view active">
       <div class="card">
-        <div class="card-title">
-          <span>📁 مشاريعي المحفوظة</span>
-          <button class="btn btn-primary btn-sm" onclick="createBlankProject()">+ مشروع جديد</button>
-        </div>
-        <div id="projects-list"></div>
+        <h2>مشاريعي المحفوظة محلياً</h2>
+        <div class="muted">كل المشاريع تُحفظ داخل قاعدة بيانات <strong>IndexedDB</strong> في هاتفك (سعة عالية وأوفلاين بالكامل).</div>
       </div>
-
-      <div class="card">
-        <div class="card-title">☁️ إعدادات Supabase الدائمة (محفوظة تلقائياً)</div>
-        <div class="muted" style="margin-bottom:8px;">أي تطبيق تختار فيه «سحابي / حسابات» سيستخدم هذه البيانات تلقائياً بدون إعادة إدخالها:</div>
-        <label class="muted">Project URL</label>
-        <input id="sb-url-inp" class="inp" style="margin:4px 0 8px; direction:ltr; text-align:left;" />
-        <label class="muted">Publishable / Anon Key</label>
-        <input id="sb-key-inp" class="inp" style="margin:4px 0 8px; direction:ltr; text-align:left;" />
-        <label class="muted">Storage Bucket (حاوية الصور/الملفات)</label>
-        <input id="sb-bucket-inp" class="inp" style="margin:4px 0 10px; direction:ltr; text-align:left;" />
-        <button class="btn btn-emerald" style="width:100%;" onclick="saveCloudConfig()">💾 حفظ إعدادات السحابة</button>
-      </div>
+      <div id="projectsList"></div>
     </section>
 
-    <!-- 2. المهندس الذكي -->
-    <section id="view-builder" class="view active">
+    <!-- 2. المهندس متعدد المحركات -->
+    <section id="vBuilder" class="view">
       <div class="card">
-        <div class="card-title">✦ المهندس الذكي — بناء تطبيق + جداول SQL</div>
-        <div class="grid2" style="margin-bottom:10px;">
-          <div>
-            <label class="muted">اسم التطبيق</label>
-            <input id="app-name-inp" class="inp" placeholder="مثال: متجري / عيادتي / PulseBook" style="margin-top:4px;" />
+        <h2>إنشاء مشروع جديد (متعدد المحركات)</h2>
+        <label>اسم المشروع</label>
+        <input id="pName" placeholder="مثال: سباق النيون أو عيادة الشفاء">
+
+        <label>مجال التطبيق / البيانات (لتوليد SQL)</label>
+        <select id="pDomain">
+          <option value="offline">أوفلاين محلي فقط (بدون سيرفر)</option>
+          <option value="social">تطبيق تواصل / منشورات</option>
+          <option value="medical">عيادة / طبي</option>
+          <option value="store">متجر / طلبات</option>
+          <option value="industrial">صيانة / صناعي</option>
+        </select>
+
+        <label>اختر المحرك</label>
+        <div class="engines" id="engineGrid">
+          <div class="eng active" data-engine="web">
+            <strong>⚡ Web / Supabase</strong>
+            <small>تطبيقات أعمال وإدارة</small>
           </div>
-          <div>
-            <label class="muted">نوع التطبيق ومجاله</label>
-            <select id="app-type-sel" class="inp" style="margin-top:4px;">
-              <option value="social">شبكة تواصل اجتماعي (سحابي)</option>
-              <option value="medical">طبي / عيادة ومواعيد (سحابي)</option>
-              <option value="industrial">صناعي / صيانة ومخزون (سحابي)</option>
-              <option value="store">متجر وطلبات (سحابي)</option>
-              <option value="offline">أوفلاين محلي (بدون Supabase)</option>
-            </select>
+          <div class="eng" data-engine="cartoon">
+            <strong>🎨 Cartoon Motion</strong>
+            <small>تفاعل كارتوني ناعم</small>
+          </div>
+          <div class="eng" data-engine="phaser">
+            <strong>🎮 Phaser 2D</strong>
+            <small>ألعاب ثنائية الأبعاد</small>
+          </div>
+          <div class="eng" data-engine="three">
+            <strong>🏎️ Three.js 3D</strong>
+            <small>ألعاب ومشاهد 3D خفيفة</small>
           </div>
         </div>
 
-        <label class="muted">صف فكرة التطبيق والميزات المطلوبة بالتفصيل:</label>
-        <textarea id="app-desc-inp" class="inp" rows="4" style="margin-top:4px;" placeholder="مثال: تطبيق طبي لإدارة المرضى والمواعيد والوصفات الطبية مع تسجيل دخول الأطباء..."></textarea>
+        <label>وصف مختصر للفكرة</label>
+        <textarea id="pDesc" placeholder="اشرح فكرة التطبيق أو اللعبة..."></textarea>
 
-        <div class="chips">
-          <button class="chip" onclick="fillPreset('social')">💬 تطبيق تواصل</button>
-          <button class="chip" onclick="fillPreset('medical')">🏥 تطبيق طبي</button>
-          <button class="chip" onclick="fillPreset('industrial')">🏭 تطبيق صناعي</button>
-          <button class="chip" onclick="fillPreset('store')">🛒 متجر إلكتروني</button>
-          <button class="chip" onclick="fillPreset('offline')">📴 ملاحظات أوفلاين</button>
-        </div>
-
-        <div class="row" style="margin-top:12px;">
-          <button class="btn btn-emerald" style="flex:1;" onclick="generateAppAndSql()">✦ توليد التطبيق + كود SQL ونقله للاستوديو</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">💡 كيف يختصر عليك هذا التحديث كل العمل؟</div>
-        <div class="muted">
-          • مفاتيح <b>Supabase</b> الخاصة بك محفوظة مرة واحدة داخل <b>مشاريعي</b>.<br/>
-          • أي تطبيق سحابي تولّده يربط نفسه تلقائياً بالمشروع ويُخرج لك في تبويب <b>الاستوديو ← كود SQL</b> الأوامر الجاهزة للنسخ واللصق مرة واحدة في <b>SQL Editor</b>.<br/>
-          • التطبيقات الأوفلاين لا تحتاج SQL وتعمل مباشرةً بـ <b>IndexedDB</b>.
-        </div>
+        <button class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع وحفظه في IndexedDB</button>
       </div>
     </section>
 
     <!-- 3. الاستوديو -->
-    <section id="view-studio" class="view">
-      <div class="card">
-        <div class="between" style="margin-bottom:8px;">
-          <b id="active-proj-title">لا يوجد مشروع محدد</b>
-          <span class="tag tag-cloud" id="active-proj-mode">جاهز</span>
+    <section id="vStudio" class="view">
+      <div class="card" style="padding:10px;">
+        <div class="proj-head" style="margin-bottom:8px;">
+          <strong id="studioTitle">لا يوجد مشروع محدد</strong>
+          <span class="tag" id="studioEngine">—</span>
+        </div>
+        <div class="subtabs">
+          <button class="subtab active" data-sub="preview" onclick="switchSub('preview')">👁️ معاينة</button>
+          <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 الكود</button>
+          <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ كود SQL</button>
         </div>
 
-        <div class="studio-tabs">
-          <button class="st-tab active" data-st="preview" onclick="switchStudioTab('preview')">👁️ معاينة</button>
-          <button class="st-tab" data-st="code" onclick="switchStudioTab('code')">💻 الكود</button>
-          <button class="st-tab" data-st="sql" onclick="switchStudioTab('sql')">🗄️ كود SQL</button>
+        <div id="subPreview">
+          <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin"></iframe>
         </div>
 
-        <div id="st-preview">
-          <iframe id="preview-iframe" class="preview-frame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin"></iframe>
-        </div>
-
-        <div id="st-code" class="hidden">
-          <textarea id="code-editor" class="code-area" spellcheck="false"></textarea>
-          <div class="row" style="margin-top:8px;">
-            <button class="btn btn-primary btn-sm" style="flex:1;" onclick="saveCodeChanges()">💾 حفظ وتحديث المعاينة</button>
-            <button class="btn btn-soft btn-sm" onclick="copyText('code-editor','تم نسخ كود التطبيق')">📋 نسخ الكود</button>
+        <div id="subCode" style="display:none;">
+          <textarea id="codeEditor" class="code-box" spellcheck="false"></textarea>
+          <div class="row">
+            <button class="btn btn-ok" onclick="saveCodeChanges()">💾 حفظ وتحديث المعاينة</button>
+            <button class="btn btn-ghost" onclick="exportHtml()">⬇️ تصدير HTML</button>
           </div>
         </div>
 
-        <div id="st-sql" class="hidden">
+        <div id="subSql" style="display:none;">
           <div class="muted" style="margin-bottom:6px;">
-            انسخ هذا الكود والصقه مرة واحدة داخل <b>Supabase ← SQL Editor ← New query ← Run</b>:
+            انسخ هذا الكود وشغّله مرة واحدة فقط في <strong>Supabase ← SQL Editor ← Run</strong> عند الإطلاق الفعلي بمستخدمين على الإنترنت.
           </div>
-          <textarea id="sql-editor" class="code-area" spellcheck="false" readonly></textarea>
-          <div class="row" style="margin-top:8px;">
-            <button class="btn btn-emerald btn-sm" style="flex:1;" onclick="copyText('sql-editor','تم نسخ كود SQL بنجاح')">📋 نسخ كود SQL</button>
-          </div>
+          <textarea id="sqlEditor" class="code-box" spellcheck="false" readonly></textarea>
+          <button class="btn btn-ok" onclick="copySql()">📋 نسخ كود SQL</button>
         </div>
       </div>
     </section>
 
-    <!-- 4. التصدير -->
-    <section id="view-export" class="view">
+    <!-- 4. الإعدادات -->
+    <section id="vSettings" class="view">
       <div class="card">
-        <div class="card-title">📦 تصدير التطبيق الحالي</div>
-        <div class="muted" style="margin-bottom:10px;">
-          حمّل ملف التطبيق الجاهز (`index.html`) لرفعه إلى مستودع GitHub وبناء ملف APK تلقائياً عبر GitHub Actions.
-        </div>
-        <div class="grid2">
-          <button class="btn btn-primary" onclick="downloadActiveHtml()">⬇️ تحميل index.html</button>
-          <button class="btn btn-purple" onclick="downloadActiveSql()">🗄️ تحميل schema.sql</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">⚙️ ملاحظة البناء (Capacitor + GitHub Actions)</div>
-        <div class="muted">
-          ضع ملف <b>index.html</b> داخل مجلد <b>www/</b> في مستودعك، وبمجرد رفعه يقوم GitHub Actions ببناء ملف الـ <b>APK</b> مباشرةً.
-        </div>
+        <h2>إعدادات Supabase الدائمة</h2>
+        <div class="muted">محفوظة محلياً داخل <strong>IndexedDB</strong> وتُحقن في مشاريعك السحابية تلقائياً.</div>
+        <label>Project URL</label>
+        <input id="sbUrl" dir="ltr" placeholder="https://xxxx.supabase.co">
+        <label>Publishable / Anon Key</label>
+        <input id="sbKey" dir="ltr" placeholder="sb_publishable_...">
+        <button class="btn btn-primary" onclick="saveSettings()">💾 حفظ الإعدادات</button>
       </div>
     </section>
   </main>
 
-  <nav class="bottom-nav">
-    <button class="nav-btn" data-view="projects" onclick="switchView('projects')"><span class="ico">📁</span><span>مشاريعي</span></button>
-    <button class="nav-btn active" data-view="builder" onclick="switchView('builder')"><span class="ico">✦</span><span>المهندس</span></button>
-    <button class="nav-btn" data-view="studio" onclick="switchView('studio')"><span class="ico">&lt;/&gt;</span><span>الاستوديو</span></button>
-    <button class="nav-btn" data-view="export" onclick="switchView('export')"><span class="ico">⬇️</span><span>التصدير</span></button>
+  <nav>
+    <button class="nav-btn active" data-view="vProjects" onclick="go('vProjects',this)">
+      <span class="nav-ico">📁</span><span>مشاريعي</span>
+    </button>
+    <button class="nav-btn" data-view="vBuilder" onclick="go('vBuilder',this)">
+      <span class="nav-ico">⚡</span><span>المهندس</span>
+    </button>
+    <button class="nav-btn" data-view="vStudio" onclick="go('vStudio',this)">
+      <span class="nav-ico">🛠️</span><span>الاستوديو</span>
+    </button>
+    <button class="nav-btn" data-view="vSettings" onclick="go('vSettings',this)">
+      <span class="nav-ico">⚙️</span><span>الإعدادات</span>
+    </button>
   </nav>
+</div>
+<script>
+// === إعدادات Supabase الافتراضية المحفوظة ===
+const DEFAULT_SB = {
+  url: 'https://uuipdtwptdjgtoogysat.supabase.co',
+  key: 'sb_publishable_WKg4bbnS40g0earUUyvuug_EeQFOBNr'
+};
 
-  <div id="toast"></div>
-  <script>
-    // ====== 1. الإعدادات الافتراضية وحالة التطبيق ======
-    var STORE_KEY = 'appforge_v21_max_state';
-    var DEFAULT_SB_URL = 'https://uuipdtwptdjgtoogysat.supabase.co';
-    var DEFAULT_SB_KEY = 'sb_publishable_WKg4bbnS40g0earUUyvuug_EeQFOBNr';
+// === محرك قاعدة البيانات المحلية IndexedDB (Local-First) ===
+const DB_NAME = 'AppForgeV22DB';
+const DB_VER = 1;
+let db = null;
+let selectedEngine = 'web';
+let activeProject = null;
 
-    var defaultState = {
-      cloud: {
-        url: DEFAULT_SB_URL,
-        key: DEFAULT_SB_KEY,
-        bucket: 'media'
-      },
-      activeId: null,
-      projects: []
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('projects')) {
+        d.createObjectStore('projects', { keyPath: 'id' });
+      }
+      if (!d.objectStoreNames.contains('settings')) {
+        d.createObjectStore('settings', { keyPath: 'k' });
+      }
     };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror = e => reject(e.target.error);
+  });
+}
 
-    var state = null;
-    var toastTimer = null;
+function idbPut(store, val) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(val);
+    tx.oncomplete = () => res(true);
+    tx.onerror = e => rej(e.target.error);
+  });
+}
 
-    function byId(id) { return document.getElementById(id); }
-    function esc(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-    function toast(msg) {
-      var el = byId('toast');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(function() { el.classList.remove('show'); }, 2200);
-    }
+function idbGetAll(store) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => res(req.result || []);
+    req.onerror = e => rej(e.target.error);
+  });
+}
 
-    function loadState() {
-      try {
-        var raw = localStorage.getItem(STORE_KEY);
-        if (raw) {
-          state = JSON.parse(raw);
-          if (!state.cloud) state.cloud = { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY, bucket: 'media' };
-          if (!state.cloud.url) state.cloud.url = DEFAULT_SB_URL;
-          if (!state.cloud.key) state.cloud.key = DEFAULT_SB_KEY;
-          if (!state.cloud.bucket) state.cloud.bucket = 'media';
-          if (!Array.isArray(state.projects)) state.projects = [];
-        } else {
-          state = JSON.parse(JSON.stringify(defaultState));
-        }
-      } catch (e) {
-        state = JSON.parse(JSON.stringify(defaultState));
-      }
-    }
+function idbGet(store, key) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror = e => rej(e.target.error);
+  });
+}
 
-    function saveState() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
-      updateCloudBadge();
-    }
+function idbDelete(store, key) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => res(true);
+    tx.onerror = e => rej(e.target.error);
+  });
+}
 
-    function updateCloudBadge() {
-      var b = byId('cloud-status');
-      if (!b) return;
-      var ok = state.cloud && state.cloud.url && state.cloud.key;
-      b.textContent = ok ? '● Supabase مربوط' : '○ أوفلاين فقط';
-      b.style.color = ok ? '#6ee7b7' : '#fca5a5';
-    }
+// === التنقل والإشعارات ===
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
 
-    // ====== 2. التنقل بين التبويبات ======
-    function switchView(name) {
-      document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
-      var target = byId('view-' + name);
-      if (target) target.classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(function(b) {
-        b.classList.toggle('active', b.getAttribute('data-view') === name);
-      });
-      if (name === 'projects') { renderProjects(); loadCloudInputs(); }
-      if (name === 'studio') loadActiveIntoStudio();
-    }
+function go(viewId, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(viewId).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const match = document.querySelector(`.nav-btn[data-view="${viewId}"]`);
+    if (match) match.classList.add('active');
+  }
+  if (viewId === 'vProjects') renderProjects();
+}
 
-    function switchStudioTab(tab) {
-      document.querySelectorAll('.st-tab').forEach(function(t) {
-        t.classList.toggle('active', t.getAttribute('data-st') === tab);
-      });
-      byId('st-preview').classList.toggle('hidden', tab !== 'preview');
-      byId('st-code').classList.toggle('hidden', tab !== 'code');
-      byId('st-sql').classList.toggle('hidden', tab !== 'sql');
-    }
+function switchSub(tab) {
+  document.querySelectorAll('.subtab').forEach(t => t.classList.toggle('active', t.dataset.sub === tab));
+  document.getElementById('subPreview').style.display = tab === 'preview' ? 'block' : 'none';
+  document.getElementById('subCode').style.display = tab === 'code' ? 'block' : 'none';
+  document.getElementById('subSql').style.display = tab === 'sql' ? 'block' : 'none';
+}
 
-    // ====== 3. إعدادات السحابة الدائمة ======
-    function loadCloudInputs() {
-      byId('sb-url-inp').value = state.cloud.url || '';
-      byId('sb-key-inp').value = state.cloud.key || '';
-      byId('sb-bucket-inp').value = state.cloud.bucket || 'media';
-    }
+// === اختيار المحرك ===
+document.querySelectorAll('#engineGrid .eng').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('#engineGrid .eng').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    selectedEngine = el.dataset.engine;
+  });
+});
 
-    function saveCloudConfig() {
-      state.cloud.url = byId('sb-url-inp').value.trim();
-      state.cloud.key = byId('sb-key-inp').value.trim();
-      state.cloud.bucket = byId('sb-bucket-inp').value.trim() || 'media';
-      saveState();
-      toast('تم حفظ إعدادات Supabase الدائمة');
-    }
+// === الإعدادات ===
+async function loadSettings() {
+  const urlRow = await idbGet('settings', 'sbUrl');
+  const keyRow = await idbGet('settings', 'sbKey');
+  document.getElementById('sbUrl').value = urlRow ? urlRow.v : DEFAULT_SB.url;
+  document.getElementById('sbKey').value = keyRow ? keyRow.v : DEFAULT_SB.key;
+}
 
-    // ====== 4. القوالب الجاهزة للمهندس الذكي ======
-    function fillPreset(type) {
-      byId('app-type-sel').value = type;
-      var presets = {
-        social: { name: 'تواصل برو', desc: 'تطبيق تواصل اجتماعي متكامل مع تسجيل حسابات، منشورات، تعليقات، إعجابات، ومحادثات فورية عبر Supabase.' },
-        medical: { name: 'عيادتي الذكية', desc: 'تطبيق طبي لإدارة المرضى والمواعيد والوصفات الطبية مع لوحة طبيب وحفظ سحابي آمن.' },
-        industrial: { name: 'مدير الصيانة', desc: 'تطبيق صناعي لتتبع المكائن وأوامر الصيانة والمخزون وقطع الغيار مع حالة كل ماكينة.' },
-        store: { name: 'متجري السحابي', desc: 'متجر إلكتروني لعرض المنتجات بالسعر والصورة مع سلة طلبات وإدارة طلبات العملاء.' },
-        offline: { name: 'ملاحظاتي أوفلاين', desc: 'تطبيق ملاحظات ومهام يومية سريع يعمل بالكامل بدون إنترنت ويحفظ البيانات محلياً.' }
-      };
-      var p = presets[type];
-      if (p) {
-        byId('app-name-inp').value = p.name;
-        byId('app-desc-inp').value = p.desc;
-        toast('تم تحميل وصف القالب: ' + p.name);
-      }
-    }
+async function saveSettings() {
+  await idbPut('settings', { k: 'sbUrl', v: document.getElementById('sbUrl').value.trim() });
+  await idbPut('settings', { k: 'sbKey', v: document.getElementById('sbKey').value.trim() });
+  toast('تم حفظ إعدادات Supabase في IndexedDB ✓');
+}
 
-    // ====== 5. مولّد كود SQL التلقائي حسب المجال ======
-    function buildSqlForType(type, appName) {
-      if (type === 'offline') {
-        return '-- هذا التطبيق يعمل أوفلاين بالكامل (IndexedDB / localStorage).\n-- لا يحتاج أي جداول SQL على Supabase.';
-      }
-      if (type === 'social') {
-        return [
-          '-- جداول تطبيق التواصل: ' + appName,
-          'create table if not exists public.profiles (',
-          '  id uuid primary key references auth.users(id) on delete cascade,',
-          '  name text not null default \'مستخدم جديد\',',
-          '  bio text default \'\',',
-          '  avatar_url text default \'\',',
-          '  created_at timestamptz default now()',
-          ');',
-          '',
-          'create table if not exists public.posts (',
-          '  id uuid primary key default gen_random_uuid(),',
-          '  user_id uuid references public.profiles(id) on delete cascade,',
-          '  author_name text not null,',
-          '  text text default \'\',',
-          '  media_url text default \'\',',
-          '  likes integer default 0,',
-          '  created_at timestamptz default now()',
-          ');',
-          '',
-          'create table if not exists public.comments (',
-          '  id uuid primary key default gen_random_uuid(),',
-          '  post_id uuid references public.posts(id) on delete cascade,',
-          '  user_id uuid references public.profiles(id) on delete cascade,',
-          '  author_name text not null,',
-          '  text text not null,',
-          '  created_at timestamptz default now()',
-          ');',
-          '',
-          'create table if not exists public.messages (',
-          '  id uuid primary key default gen_random_uuid(),',
-          '  sender_id uuid references public.profiles(id) on delete cascade,',
-          '  receiver_id uuid references public.profiles(id) on delete cascade,',
-          '  text text not null,',
-          '  created_at timestamptz default now()',
-          ');',
-          '',
-          'alter table public.profiles enable row level security;',
-          'alter table public.posts enable row level security;',
-          'alter table public.comments enable row level security;',
-          'alter table public.messages enable row level security;'
-        ].join('\n');
-      }
-      if (type === 'medical') {
-        return [
-          '-- جداول التطبيق الطبي: ' + appName,
-          'create table if not exists public.patients (',
-          '  id uuid primary key default gen_random_uuid(),',
-          '  full_name text not null,',
-          '  phone text,',
-          '  age integer,',
-          '  notes text default \'\',',
-          '  created_at timestamptz default now()',
-          ');',
-          '',
-          'create table if not exists public.appointments (',
-          '  id uuid primary key default gen_random_uuid(),',
-          '  patient_id uuid references public.patients(id) on delete cascade,',
-          '  appointment_date text not null,',
-          '  status text default \'مؤكد\',',
-          '  created_at timestamptz default now()',
-          ');',
-          '',
-          'create table if not exists public.prescriptions (',
-          '  id uuid primary key default gen_random_uuid(),',
-          '  patient_id uuid references public.patients(id) on delete cascade,',
-          '  diagnosis text,',
-          '  medications text not null,',
-          '  created_at timestamptz default now()',
-          ');',
-          '',
-          'alter table public.patients enable row level security;',
-          'alter table public.appointments enable row level security;',
-          'alter table public.prescriptions enable row level security;'
-        ].join('\n');
-      }
-      if (type === 'industrial') {
-        return [
-          '-- جداول التطبيق الصناعي: ' + appName,
-          'create table if not exists public.machines (',
-          '  id uuid primary key default gen_random_uuid(),',
-          '  name text not null,',
-          '  code text unique,',
-          '  status text default \'تعمل\',',
-          '  location text default \'\',',
-          '  created_at timestamptz default now()',
-          ');',
-          '',
-          'create table if not exists public.maintenance_orders (',
-          '  id uuid primary key default gen_random_uuid(),',
-          '  machine_id uuid references public.machines(id) on delete cascade,',
-          '  issue text not null,',
-          '  priority text default \'متوسطة\',',
-          '  status text default \'قيد الانتظار\',',
-          '  created_at timestamptz default now()',
-          ');',
-          '',
-          'create table if not exists public.inventory_parts (',
-          '  id uuid primary key default gen_random_uuid(),',
-          '  part_name text not null,',
-          '  quantity integer default 0,',
-          '  min_alert integer default 5,',
-          '  updated_at timestamptz default now()',
-          ');',
-          '',
-          'alter table public.machines enable row level security;',
-          'alter table public.maintenance_orders enable row level security;',
-          'alter table public.inventory_parts enable row level security;'
-        ].join('\n');
-      }
-      return [
-        '-- جداول المتجر الإلكتروني: ' + appName,
-        'create table if not exists public.products (',
-        '  id uuid primary key default gen_random_uuid(),',
-        '  title text not null,',
-        '  price numeric not null default 0,',
-        '  stock integer default 0,',
-        '  image_url text default \'\',',
-        '  created_at timestamptz default now()',
-        ');',
-        '',
-        'create table if not exists public.orders (',
-        '  id uuid primary key default gen_random_uuid(),',
-        '  customer_name text not null,',
-        '  phone text,',
-        '  total numeric not null default 0,',
-        '  status text default \'جديد\',',
-        '  created_at timestamptz default now()',
-        ');',
-        '',
-        'alter table public.products enable row level security;',
-        'alter table public.orders enable row level security;'
-      ].join('\n');
-    }
+// === مولّد كود SQL التلقائي ===
+function buildSQL(domain, name) {
+  const slug = (name || 'app').toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_') || 'app';
+  const maps = {
+    offline: `-- هذا المشروع يعمل أوفلاين بالكامل (Local-First) ولا يحتاج جداول Supabase حالياً.`,
+    social: `-- جداول تطبيق تواصل لمشروع: ${name}
+CREATE TABLE IF NOT EXISTS ${slug}_posts (
+  id BIGSERIAL PRIMARY KEY,
+  author TEXT NOT NULL,
+  content TEXT NOT NULL,
+  likes INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);`,
+    medical: `-- جداول عيادة / طبي لمشروع: ${name}
+CREATE TABLE IF NOT EXISTS ${slug}_patients (
+  id BIGSERIAL PRIMARY KEY,
+  full_name TEXT NOT NULL,
+  phone TEXT,
+  diagnosis TEXT,
+  visit_date DATE DEFAULT CURRENT_DATE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);`,
+    store: `-- جداول متجر / طلبات لمشروع: ${name}
+CREATE TABLE IF NOT EXISTS ${slug}_orders (
+  id BIGSERIAL PRIMARY KEY,
+  customer_name TEXT NOT NULL,
+  item_name TEXT NOT NULL,
+  price NUMERIC(10,2) DEFAULT 0,
+  status TEXT DEFAULT 'جديد',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);`,
+    industrial: `-- جداول صيانة / صناعي لمشروع: ${name}
+CREATE TABLE IF NOT EXISTS ${slug}_tickets (
+  id BIGSERIAL PRIMARY KEY,
+  machine_name TEXT NOT NULL,
+  issue TEXT NOT NULL,
+  technician TEXT,
+  status TEXT DEFAULT 'قيد الفحص',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);`
+  };
+  return maps[domain] || maps.offline;
+}
 
-    // ====== 6. مولّد كود التطبيق المبدئي المربوط بـ Supabase ======
-    function buildAppHtml(name, type, desc) {
-      var isOffline = type === 'offline';
-      var sbUrl = esc(state.cloud.url || '');
-      var sbKey = esc(state.cloud.key || '');
-      var sbBucket = esc(state.cloud.bucket || 'media');
-      var typeLabels = {
-        social: 'تواصل اجتماعي',
-        medical: 'إدارة طبية',
-        industrial: 'إدارة صناعية',
-        store: 'متجر إلكتروني',
-        offline: 'أوفلاين محلي'
-      };
-      var accent = type === 'medical' ? '#0ea5e9' : type === 'industrial' ? '#f59e0b' : type === 'store' ? '#10b981' : type === 'social' ? '#8b5cf6' : '#3b82f6';
-      var sbScript = isOffline ? '' : '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>';
-      var sbInit = isOffline ? 'const sb = null;' : 'const SUPABASE_URL = "' + sbUrl + '";\nconst SUPABASE_KEY = "' + sbKey + '";\nconst STORAGE_BUCKET = "' + sbBucket + '";\nconst sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;';
+// === مولّد الكود متعدد المحركات ===
+function buildCode(name, desc, domain, engine, sbUrl, sbKey) {
+  const safeName = name.replace(/</g, '&lt;');
+  const safeDesc = (desc || 'مشروع مبني بواسطة AppForge V22').replace(/</g, '&lt;');
 
-      return [
-        '<!DOCTYPE html>',
-        '<html lang="ar" dir="rtl">',
-        '<head>',
-        '  <meta charset="UTF-8">',
-        '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
-        '  <title>' + esc(name) + '</title>',
-        '  ' + sbScript,
-        '  <style>',
-        '    body { margin:0; font-family: system-ui, sans-serif; background:#0b1120; color:#f8fafc; }',
-        '    header { background:#111827; border-bottom:1px solid #1f2937; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }',
-        '    h1 { margin:0; font-size:18px; color:' + accent + '; }',
-        '    .badge { font-size:11px; padding:4px 10px; border-radius:99px; background:#1e293b; color:#e2e8f0; }',
-        '    .wrap { max-width:640px; margin:0 auto; padding:14px; }',
-        '    .card { background:#111827; border:1px solid #1f2937; border-radius:14px; padding:14px; margin-bottom:12px; }',
-        '    input, textarea { width:100%; box-sizing:border-box; padding:10px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#fff; margin-bottom:8px; }',
-        '    button { background:' + accent + '; color:#fff; border:none; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; }',
-        '    .item { background:#1e293b; padding:10px; border-radius:10px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; }',
-        '    .muted { color:#94a3b8; font-size:12px; }',
-        '  </style>',
-        '</head>',
-        '<body>',
-        '  <header><h1>' + esc(name) + '</h1><span class="badge">' + (isOffline ? 'أوفلاين' : 'Supabase متصل') + '</span></header>',
-        '  <div class="wrap">',
-        '    <div class="card">',
-        '      <div style="font-weight:800; margin-bottom:4px;">' + esc(typeLabels[type] || 'تطبيق') + '</div>',
-        '      <div class="muted">' + esc(desc) + '</div>',
-        '    </div>',
-        '    <div class="card">',
-        '      <input id="title-inp" placeholder="أدخل عنواناً أو عنصراً جديداً..." />',
-        '      <textarea id="note-inp" rows="2" placeholder="تفاصيل إضافية..."></textarea>',
-        '      <button onclick="addItem()">+ إضافة وحفظ</button>',
-        '    </div>',
-        '    <div id="items-list"></div>',
-        '  </div>',
-        '  <script>',
-        '    ' + sbInit,
-        '    const KEY = "app_data_' + type + '";',
-        '    let items = JSON.parse(localStorage.getItem(KEY) || "[]");',
-        '    function render() {',
-        '      const el = document.getElementById("items-list");',
-        '      el.innerHTML = items.map((it, i) => `<div class="item"><div><b>${it.title}</b><div class="muted">${it.note || ""}</div></div><button style="background:#ef4444;padding:6px 10px;" onclick="del(${i})">حذف</button></div>`).join("") || `<div class="muted" style="text-align:center;">لا توجد عناصر بعد.</div>`;',
-        '    }',
-        '    function addItem() {',
-        '      const t = document.getElementById("title-inp").value.trim();',
-        '      const n = document.getElementById("note-inp").value.trim();',
-        '      if (!t) return;',
-        '      items.unshift({ title: t, note: n, at: new Date().toLocaleTimeString() });',
-        '      localStorage.setItem(KEY, JSON.stringify(items));',
-        '      document.getElementById("title-inp").value = "";',
-        '      document.getElementById("note-inp").value = "";',
-        '      render();',
-        '    }',
-        '    function del(i) {',
-        '      items.splice(i, 1);',
-        '      localStorage.setItem(KEY, JSON.stringify(items));',
-        '      render();',
-        '    }',
-        '    render();',
-        '  <\/script>',
-        '</body>',
-        '</html>'
-      ].join('\n');
-    }
+  if (engine === 'cartoon') {
+    return `<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${safeName}</title>
+<style>
+body{margin:0;background:#070b14;color:#fff;font-family:system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px;text-align:center}
+.mascot{width:110px;height:110px;border-radius:30px;background:linear-gradient(135deg,#06b6d4,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:48px;cursor:pointer;box-shadow:0 15px 35px rgba(6,182,212,.35);transition:transform .2s cubic-bezier(.34,1.56,.64,1);user-select:none}
+.mascot:active{transform:scale(.85) rotate(-6deg)}
+.bounce{animation:b .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes b{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(-16px) rotate(6deg)}70%{transform:scale(.95)}100%{transform:scale(1)}}
+.btn{margin-top:20px;background:#10b981;color:#042016;border:0;padding:12px 24px;border-radius:99px;font-weight:800;font-size:15px;cursor:pointer}
+p{color:#94a3b8;max-width:300px}
+</style></head><body>
+<div class="mascot" id="m" onclick="jump()">🤖</div>
+<h2>${safeName}</h2><p>${safeDesc}</p>
+<div id="score" style="font-size:20px;font-weight:800;color:#06b6d4">النقاط: 0</div>
+<button class="btn" onclick="jump()">تفاعل كارتوني!</button>
+<script>
+let s=0;const em=['🤖','🚀','⚡','😎','🎯'];
+function jump(){s++;const m=document.getElementById('m');m.classList.remove('bounce');void m.offsetWidth;m.classList.add('bounce');m.textContent=em[s%em.length];document.getElementById('score').textContent='النقاط: '+s;}
+<\/script></body></html>`;
+  }
 
-    function generateAppAndSql() {
-      var name = byId('app-name-inp').value.trim() || 'تطبيق جديد';
-      var type = byId('app-type-sel').value;
-      var desc = byId('app-desc-inp').value.trim() || 'تطبيق مخصص مبني بواسطة AppForge V21 Max';
+  if (engine === 'phaser') {
+    return `<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${safeName}</title>
+<style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;overflow:hidden;touch-action:none}
+#hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;font-weight:800;z-index:5;font-size:14px}
+canvas{display:block;margin:0 auto}</style></head><body>
+<div id="hud"><span>${safeName}</span><span id="sc">0</span></div>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+c.width=innerWidth;c.height=innerHeight;
+let px=c.width/2,score=0,obs=[],speed=4;
+function move(e){px=(e.touches?e.touches[0].clientX:e.clientX);}
+addEventListener('touchmove',move);addEventListener('mousemove',move);
+setInterval(()=>obs.push({x:Math.random()*(c.width-34),y:-40,w:34,h:34}),700);
+function loop(){
+  x.fillStyle='#070b14';x.fillRect(0,0,c.width,c.height);
+  x.fillStyle='#06b6d4';x.fillRect(px-22,c.height-90,44,44);
+  obs.forEach((o,i)=>{
+    o.y+=speed;x.fillStyle='#ef4444';x.fillRect(o.x,o.y,o.w,o.h);
+    if(o.y>c.height){obs.splice(i,1);score++;speed=Math.min(10,4+score*0.1);document.getElementById('sc').textContent=score;}
+    if(o.y+o.h>c.height-90&&o.y<c.height-46&&o.x+o.w>px-22&&o.x<px+22){score=0;speed=4;obs=[];document.getElementById('sc').textContent='0';}
+  });
+  requestAnimationFrame(loop);
+}
+loop();
+<\/script></body></html>`;
+  }
 
-      var proj = {
-        id: 'proj_' + Date.now(),
-        name: name,
-        type: type,
-        desc: desc,
-        html: buildAppHtml(name, type, desc),
-        sql: buildSqlForType(type, name),
-        updatedAt: new Date().toLocaleString('ar-IQ')
-      };
+  if (engine === 'three') {
+    return `<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${safeName}</title>
+<style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;overflow:hidden}
+#hud{position:fixed;top:12px;right:12px;background:rgba(15,23,42,.8);padding:8px 14px;border-radius:10px;border:1px solid #1e293b;font-size:13px;font-weight:700;z-index:5}
+#err{position:fixed;bottom:14px;left:14px;right:14px;font-size:12px;color:#94a3b8;text-align:center}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>
+</head><body>
+<div id="hud">🏎️ ${safeName} (3D)</div>
+<div id="err">يتطلب الإنترنت أول مرة لتحميل Three.js أو استخدم الاستوديو.</div>
+<script>
+try{
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x070b14);
+  const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);cam.position.set(0,3,6);
+  const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
+  const light=new THREE.DirectionalLight(0xffffff,1.2);light.position.set(4,6,4);scene.add(light);
+  scene.add(new THREE.AmbientLight(0x404060));
+  const cube=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),new THREE.MeshStandardMaterial({color:0x06b6d4,metalness:.4,roughness:.3}));
+  scene.add(cube);
+  const grid=new THREE.GridHelper(20,20,0x1e293b,0x0f172a);grid.position.y=-1.2;scene.add(grid);
+  document.getElementById('err').textContent='تم تشغيل مشهد Three.js 3D بنجاح!';
+  function anim(){requestAnimationFrame(anim);cube.rotation.x+=0.01;cube.rotation.y+=0.015;ren.render(scene,cam);}
+  anim();
+}catch(e){document.getElementById('err').textContent='وضع أوفلاين: تعذّر تحميل Three.js حالياً.';}
+<\/script></body></html>`;
+  }
 
-      state.projects.unshift(proj);
-      state.activeId = proj.id;
-      saveState();
-      switchView('studio');
-      switchStudioTab('preview');
-      toast('تم توليد التطبيق + كود SQL بنجاح');
-    }
+  // الافتراضي: Web / Supabase
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${safeName}</title>
+<style>
+body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;padding:16px}
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
+input,button{width:100%;padding:10px;border-radius:10px;border:1px solid #1e293b;margin-top:8px;box-sizing:border-box;font-family:inherit}
+input{background:#091020;color:#fff}
+button{background:#06b6d4;color:#070b14;font-weight:800;border:0;cursor:pointer}
+.item{background:#152038;padding:10px;border-radius:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+small{color:#94a3b8}
+</style></head><body>
+<div class="card">
+  <h2 style="margin:0 0 4px">${safeName}</h2>
+  <small>${safeDesc} · ${domain === 'offline' ? 'يعمل أوفلاين' : 'مربوط بـ Supabase'}</small>
+  <input id="inp" placeholder="أضف عنصراً جديداً...">
+  <button onclick="add()">إضافة وحفظ</button>
+</div>
+<div class="card"><h3 style="margin:0">السجلات</h3><div id="list"></div></div>
+<script>
+const KEY='af_app_${Date.now()}';
+const SB_URL='${sbUrl}';
+let items=JSON.parse(localStorage.getItem(KEY)||'[]');
+function render(){
+  const l=document.getElementById('list');
+  l.innerHTML=items.length?items.map((t,i)=>'<div class="item"><span>'+t+'</span><button style="width:auto;margin:0;padding:4px 10px;background:#ef4444;color:#fff" onclick="del('+i+')">حذف</button></div>').join(''):'<small>لا توجد سجلات بعد</small>';
+}
+function add(){const v=document.getElementById('inp').value.trim();if(!v)return;items.unshift(v);localStorage.setItem(KEY,JSON.stringify(items));document.getElementById('inp').value='';render();}
+function del(i){items.splice(i,1);localStorage.setItem(KEY,JSON.stringify(items));render();}
+render();
+<\/script></body></html>`;
+}
 
-    // ====== 7. إدارة المشاريع والاستوديو ======
-    function getActiveProject() {
-      return state.projects.find(function(p) { return p.id === state.activeId; }) || null;
-    }
+// === إنشاء وحفظ المشروع ===
+async function generateProject() {
+  const name = document.getElementById('pName').value.trim() || 'مشروع جديد';
+  const domain = document.getElementById('pDomain').value;
+  const desc = document.getElementById('pDesc').value.trim();
+  const sbUrl = document.getElementById('sbUrl').value.trim() || DEFAULT_SB.url;
+  const sbKey = document.getElementById('sbKey').value.trim() || DEFAULT_SB.key;
 
-    function createBlankProject() {
-      var name = prompt('اكتب اسم المشروع الجديد:', 'مشروع جديد');
-      if (!name || !name.trim()) return;
-      var proj = {
-        id: 'proj_' + Date.now(),
-        name: name.trim(),
-        type: 'offline',
-        desc: 'مشروع فارغ',
-        html: buildAppHtml(name.trim(), 'offline', 'ابدأ بتعديل الكود في تبويب الكود.'),
-        sql: buildSqlForType('offline', name.trim()),
-        updatedAt: new Date().toLocaleString('ar-IQ')
-      };
-      state.projects.unshift(proj);
-      state.activeId = proj.id;
-      saveState();
-      renderProjects();
-      toast('تم إنشاء المشروع');
-    }
+  const project = {
+    id: 'p_' + Date.now(),
+    name, domain, desc,
+    engine: selectedEngine,
+    code: buildCode(name, desc, domain, selectedEngine, sbUrl, sbKey),
+    sql: buildSQL(domain, name),
+    updatedAt: new Date().toLocaleString('ar-IQ')
+  };
 
-    function renderProjects() {
-      var wrap = byId('projects-list');
-      if (!wrap) return;
-      if (!state.projects.length) {
-        wrap.innerHTML = '<div class="muted" style="text-align:center; padding:12px;">لا توجد مشاريع بعد. استخدم تبويب <b>المهندس</b> لتوليد أول تطبيق.</div>';
-        return;
-      }
-      wrap.innerHTML = state.projects.map(function(p) {
-        var active = p.id === state.activeId ? 'active' : '';
-        var badge = p.type === 'offline' ? '<span class="tag">أوفلاين</span>' : '<span class="tag tag-cloud">Supabase</span>';
-        return '<div class="proj-item ' + active + '">' +
-          '<div><b>' + esc(p.name) + '</b> ' + badge +
-          '<div class="muted" style="font-size:11px;">' + esc(p.updatedAt || '') + '</div></div>' +
-          '<div class="row">' +
-          '<button class="btn btn-primary btn-sm" onclick="openProject(\'' + p.id + '\')">فتح</button>' +
-          '<button class="btn btn-danger btn-sm" onclick="deleteProject(\'' + p.id + '\')">🗑</button>' +
-          '</div></div>';
-      }).join('');
-    }
+  await idbPut('projects', project);
+  openInStudio(project);
+  toast('تم توليد المشروع وحفظه في IndexedDB ✓');
+}
 
-    function openProject(id) {
-      state.activeId = id;
-      saveState();
-      switchView('studio');
-      switchStudioTab('preview');
-    }
+function openInStudio(p) {
+  activeProject = p;
+  document.getElementById('studioTitle').textContent = p.name;
+  document.getElementById('studioEngine').textContent = p.engine.toUpperCase();
+  document.getElementById('codeEditor').value = p.code;
+  document.getElementById('sqlEditor').value = p.sql || '';
+  document.getElementById('previewFrame').srcdoc = p.code;
+  go('vStudio');
+  switchSub('preview');
+}
 
-    function deleteProject(id) {
-      state.projects = state.projects.filter(function(p) { return p.id !== id; });
-      if (state.activeId === id) state.activeId = state.projects[0] ? state.projects[0].id : null;
-      saveState();
-      renderProjects();
-      toast('تم حذف المشروع');
-    }
+async function saveCodeChanges() {
+  if (!activeProject) return toast('اختر مشروعاً أولاً');
+  activeProject.code = document.getElementById('codeEditor').value;
+  activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+  await idbPut('projects', activeProject);
+  document.getElementById('previewFrame').srcdoc = activeProject.code;
+  toast('تم الحفظ وتحديث المعاينة ✓');
+}
 
-    function loadActiveIntoStudio() {
-      var p = getActiveProject();
-      if (!p) {
-        byId('active-proj-title').textContent = 'لا يوجد مشروع محدد';
-        byId('active-proj-mode').textContent = 'فارغ';
-        byId('code-editor').value = '';
-        byId('sql-editor').value = '';
-        byId('preview-iframe').srcdoc = '<div style="font-family:sans-serif;text-align:center;padding:40px;color:#64748b;">أنشئ أو اختر مشروعاً من المهندس أولاً.</div>';
-        return;
-      }
-      byId('active-proj-title').textContent = p.name;
-      byId('active-proj-mode').textContent = p.type === 'offline' ? 'أوفلاين' : 'Supabase';
-      byId('code-editor').value = p.html || '';
-      byId('sql-editor').value = p.sql || '';
-      byId('preview-iframe').srcdoc = p.html || '';
-    }
+function exportHtml() {
+  if (!activeProject) return toast('اختر مشروعاً أولاً');
+  const blob = new Blob([activeProject.code], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (activeProject.name || 'app') + '.html';
+  a.click();
+  toast('تم تصدير ملف HTML ✓');
+}
 
-    function saveCodeChanges() {
-      var p = getActiveProject();
-      if (!p) { toast('لا يوجد مشروع نشط'); return; }
-      p.html = byId('code-editor').value;
-      p.updatedAt = new Date().toLocaleString('ar-IQ');
-      saveState();
-      byId('preview-iframe').srcdoc = p.html;
-      toast('تم حفظ الكود وتحديث المعاينة');
-    }
+async function copySql() {
+  const txt = document.getElementById('sqlEditor').value;
+  try { await navigator.clipboard.writeText(txt); toast('تم نسخ كود SQL ✓'); }
+  catch { document.getElementById('sqlEditor').select(); document.execCommand('copy'); toast('تم النسخ ✓'); }
+}
 
-    function copyText(textareaId, msg) {
-      var el = byId(textareaId);
-      if (!el || !el.value) { toast('لا يوجد محتوى للنسخ'); return; }
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(el.value).then(function() { toast(msg); });
-      } else {
-        el.select();
-        document.execCommand('copy');
-        toast(msg);
-      }
-    }
+async function renderProjects() {
+  const list = await idbGetAll('projects');
+  list.sort((a, b) => (b.id > a.id ? 1 : -1));
+  const box = document.getElementById('projectsList');
+  if (!list.length) {
+    box.innerHTML = `<div class="card"><div class="muted">لا توجد مشاريع بعد. اضغط على تبويب <strong>⚡ المهندس</strong> لإنشاء أول مشروع أو لعبة.</div></div>`;
+    return;
+  }
+  box.innerHTML = list.map(p => `
+    <div class="proj-item">
+      <div class="proj-head">
+        <div class="proj-title">${p.name}</div>
+        <span class="tag">${p.engine}</span>
+      </div>
+      <div class="muted" style="margin:4px 0 8px;">${p.desc || 'بدون وصف'} · ${p.updatedAt || ''}</div>
+      <div class="row">
+        <button class="btn btn-primary" onclick='openById("${p.id}")'>فتح في الاستوديو</button>
+        <button class="btn btn-danger" style="flex:0 0 80px" onclick='delProj("${p.id}")'>حذف</button>
+      </div>
+    </div>
+  `).join('');
+}
 
-    // ====== 8. التصدير ======
-    function downloadFile(filename, content, mime) {
-      var blob = new Blob([content], { type: mime });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      a.click();
-      setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
-    }
+async function openById(id) {
+  const p = await idbGet('projects', id);
+  if (p) openInStudio(p);
+}
 
-    function downloadActiveHtml() {
-      var p = getActiveProject();
-      if (!p) { toast('اختر أو ولّد مشروعاً أولاً'); return; }
-      downloadFile('index.html', p.html || '', 'text/html;charset=utf-8');
-      toast('تم تحميل index.html');
-    }
+async function delProj(id) {
+  await idbDelete('projects', id);
+  if (activeProject && activeProject.id === id) activeProject = null;
+  renderProjects();
+  toast('تم حذف المشروع');
+}
 
-    function downloadActiveSql() {
-      var p = getActiveProject();
-      if (!p) { toast('اختر أو ولّد مشروعاً أولاً'); return; }
-      downloadFile('schema.sql', p.sql || '', 'text/plain;charset=utf-8');
-      toast('تم تحميل schema.sql');
-    }
-
-    // التشغيل الأولي
-    loadState();
-    updateCloudBadge();
-    loadCloudInputs();
-    renderProjects();
-  </script>
+// === تشغيل التطبيق ===
+(async function init() {
+  try {
+    await openDB();
+    await loadSettings();
+    await renderProjects();
+    document.getElementById('dbStatus').textContent = 'IndexedDB ●';
+  } catch (e) {
+    document.getElementById('dbStatus').textContent = 'DB Error';
+  } finally {
+    setTimeout(() => document.getElementById('afSplash').classList.add('hide'), 350);
+  }
+})();
+</script>
 </body>
 </html>
