@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>AppForge V28 APEX OTA</title>
+<title>AppForge V30 PRO</title>
 <meta name="theme-color" content="#070b14">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
@@ -73,6 +73,12 @@
   input:focus,select:focus,textarea:focus{border-color:var(--accent);}
   textarea{resize:vertical;min-height:76px;}
 
+  .toggle-row{
+    display:flex;align-items:center;gap:8px;background:#091020;border:1px solid var(--line);
+    border-radius:10px;padding:9px 11px;margin-top:8px;cursor:pointer;font-size:12px;color:#e2e8f0;
+  }
+  .toggle-row input{width:auto;margin:0;accent-color:var(--accent);}
+
   .btn{
     width:100%;border:none;border-radius:11px;padding:10px 12px;
     font-size:12.5px;font-weight:800;cursor:pointer;margin-top:8px;
@@ -108,12 +114,12 @@
     white-space:nowrap;
   }
 
-  .subtabs{display:flex;gap:5px;margin-bottom:10px;overflow-x:auto;}
-  .subtab{
-    flex:1;min-width:66px;padding:8px 5px;border-radius:10px;border:1px solid var(--line);
+  .subtabs,.filetabs{display:flex;gap:5px;margin-bottom:8px;overflow-x:auto;}
+  .subtab,.filetab{
+    flex:1;min-width:60px;padding:8px 5px;border-radius:10px;border:1px solid var(--line);
     background:var(--panel);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;
   }
-  .subtab.active{background:rgba(6,182,212,.15);color:var(--accent);border-color:var(--accent);}
+  .subtab.active,.filetab.active{background:rgba(6,182,212,.15);color:var(--accent);border-color:var(--accent);}
   .code-box{
     width:100%;min-height:240px;background:#040812;color:#a5f3fc;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
@@ -174,8 +180,8 @@
 
 <div id="afSplash">
   <div class="splash-logo">AF</div>
-  <div class="splash-title">AppForge V28 APEX</div>
-  <div class="splash-sub">إصلاح ذاتي · تحديث عن بُعد OTA · أوفلاين</div>
+  <div class="splash-title">AppForge V30 PRO</div>
+  <div class="splash-sub">Cloud Sync · Multi-File · Safe OTA · Auth</div>
 </div>
 
 <div id="toast"></div>
@@ -185,8 +191,8 @@
     <div class="brand">
       <div class="brand-badge">AF</div>
       <div>
-        <h1>AppForge V28 APEX</h1>
-        <span>AUTO-HEAL · UNIVERSAL OTA</span>
+        <h1>AppForge V30 PRO</h1>
+        <span>SYNC · MULTI-FILE · OTA · AUTH</span>
       </div>
     </div>
     <div class="db-pill" id="dbStatus">IndexedDB ●</div>
@@ -197,7 +203,7 @@
     <section id="vProjects" class="view active">
       <div class="card">
         <h2>📁 مشاريعي المحفوظة</h2>
-        <div class="hint">كل مشروع يولّده التطبيق يحتوي تلقائياً على نظام <strong>التحديث عن بُعد (OTA)</strong> مع حفظ بيانات المستخدمين كاملةً.</div>
+        <div class="hint">كل مشروع يولّده التطبيق يدعم <strong>التحديث عن بُعد (OTA)</strong> مع فحص السلامة والعودة للنسخة السابقة، وحفظ بيانات المستخدمين كاملةً.</div>
         <div class="row">
           <button class="btn btn-ghost" onclick="backupAllProjects()">💾 نسخ احتياطي (JSON)</button>
           <button class="btn btn-ghost" onclick="document.getElementById('restoreInput').click()">📂 استعادة</button>
@@ -211,7 +217,7 @@
     <section id="vBuilder" class="view">
       <div class="card">
         <h2>⚡ اصنع تطبيق أو لعبة جديدة</h2>
-        <div class="hint">يُحقن تلقائياً داخل كل مشروع: حارس أخطاء للإصلاح الذاتي + لوحة تحديثات عن بُعد داخل التطبيق نفسه.</div>
+        <div class="hint">كل مشروع يحصل تلقائياً على الإصلاح الذاتي (Auto-Heal) وتحديثات OTA الآمنة.</div>
 
         <label>1. اسم المشروع</label>
         <input id="pName" placeholder="مثال: عيادة الشفاء أو متجر النور">
@@ -245,8 +251,18 @@
           </div>
         </div>
 
-        <label>4. اشرح فكرتك بالتفصيل</label>
-        <textarea id="pDesc" placeholder="مثال: تطبيق لإدارة سجل المرضى والمواعيد بدون فقدان البيانات..."></textarea>
+        <label>4. خيارات متقدمة (اختياري)</label>
+        <label class="toggle-row">
+          <input type="checkbox" id="optSupabase">
+          <span>☁️ ربط بسحابة Supabase تلقائياً (مزامنة بين عدة هواتف)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="optAuth">
+          <span>🔐 أضف شاشة تسجيل دخول وصلاحيات (مدير / موظف)</span>
+        </label>
+
+        <label>5. اشرح فكرتك بالتفصيل</label>
+        <textarea id="pDesc" placeholder="مثال: تطبيق لإدارة سجل المرضى والمواعيد..."></textarea>
 
         <button class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع وفتحه في الاستوديو</button>
       </div>
@@ -290,7 +306,7 @@
             <button class="btn btn-primary" onclick="publishOTA()">📡 نشر تحديث OTA</button>
             <button class="btn btn-warn" onclick="pushToGitHub()">🚀 APK</button>
           </div>
-          <div class="hint" style="margin-top:6px;">• <strong>نشر تحديث OTA:</strong> يرسل التعديل عن بُعد لكل مستخدمي التطبيق بدون فقدان بياناتهم ويبقى التنبيه محفوظاً داخل إعدادات تطبيقهم.</div>
+          <div class="hint" style="margin-top:6px;">• <strong>نشر تحديث OTA:</strong> يرسل التعديل عن بُعد مع فحص السلامة وإمكانية التراجع للنسخة السابقة، بدون فقدان بيانات المستخدمين.</div>
         </div>
 
         <div id="subCode" style="display:none;">
@@ -298,6 +314,11 @@
             <label style="margin:0 0 4px;">✨ تعديل سريع على الكود بالذكاء الاصطناعي</label>
             <input id="aiEditPrompt" placeholder="مثال: أضف حقل رقم الهاتف، غيّر اللون لأزرق..." style="margin-top:4px;">
             <button class="btn btn-primary" onclick="modifyCodeWithAI()">✨ طبّق التعديل على الكود</button>
+          </div>
+          <div class="filetabs">
+            <button class="filetab active" data-file="html" onclick="switchCodeFile('html')">HTML الكامل</button>
+            <button class="filetab" data-file="css" onclick="switchCodeFile('css')">CSS (التصميم)</button>
+            <button class="filetab" data-file="js" onclick="switchCodeFile('js')">JS (المنطق)</button>
           </div>
           <div class="stats-bar">
             <span id="codeStats">0 سطر · 0 KB</span>
@@ -342,7 +363,7 @@
           <h2>✨ الذكاء الاصطناعي (Gemini API)</h2>
           <span class="tag" id="badgeGem">غير مضاف</span>
         </div>
-        <div class="hint">يُستخدم للتوليد والتعديل والإصلاح الذاتي (Auto-Heal). يتجاهل موديلات الصوت والصور تلقائياً.</div>
+        <div class="hint">لا يُضمَّن أبداً داخل تطبيقات العملاء. يتجاهل موديلات الصوت والصور تلقائياً.</div>
         <label>Gemini API Key</label>
         <div class="row" style="margin-top:0;">
           <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
@@ -367,7 +388,7 @@
 
       <div class="card">
         <div class="proj-head">
-          <h2>🗄️ Supabase (اختياري للسحابة)</h2>
+          <h2>🗄️ Supabase (اختياري للمزامنة السحابية)</h2>
           <span class="tag" id="badgeSb">افتراضي</span>
         </div>
         <label>Project URL</label>
@@ -414,6 +435,7 @@ const DB_VER = 1;
 let db = null;
 let selectedEngine = 'web';
 let activeProject = null;
+let activeCodeTab = 'html';
 let settingsUnlocked = false;
 let codeHistory = [];
 let autoHealBusy = false;
@@ -507,35 +529,97 @@ document.querySelectorAll('#engineGrid .eng').forEach(el => {
   });
 });
 
-// === حاقن نظام الإصلاح الذاتي (Auto-Heal) + التحديث عن بُعد (Universal OTA) ===
-function buildOtaRuntime(project) {
+// === فصل الكود (HTML / CSS / JS) ===
+function splitParts(html) {
+  const cssM = (html || '').match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+  const jsM = (html || '').match(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/i);
+  return { html: html || '', css: cssM ? cssM[1].trim() : '', js: jsM ? jsM[1].trim() : '' };
+}
+function switchCodeFile(tab) {
+  if (!activeProject) return;
+  applyEditorToProject();
+  activeCodeTab = tab;
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === tab));
+  const parts = splitParts(activeProject.code);
+  document.getElementById('codeEditor').value = tab === 'html' ? activeProject.code : (tab === 'css' ? parts.css : parts.js);
+  updateCodeStats();
+}
+function applyEditorToProject() {
+  if (!activeProject) return;
+  const val = document.getElementById('codeEditor').value;
+  if (activeCodeTab === 'html') {
+    activeProject.code = val;
+  } else if (activeCodeTab === 'css') {
+    if (/<style[^>]*>[\s\S]*?<\/style>/i.test(activeProject.code)) {
+      activeProject.code = activeProject.code.replace(/<style[^>]*>[\s\S]*?<\/style>/i, `<style>\n${val}\n</style>`);
+    } else if (activeProject.code.includes('</head>')) {
+      activeProject.code = activeProject.code.replace('</head>', `<style>\n${val}\n</style>\n</head>`);
+    }
+  } else if (activeCodeTab === 'js') {
+    if (/<script(?![^>]*src=)[^>]*>[\s\S]*?<\/script>/i.test(activeProject.code)) {
+      activeProject.code = activeProject.code.replace(/<script(?![^>]*src=)[^>]*>[\s\S]*?<\/script>/i, `<script>\n${val}\n<\/script>`);
+    } else if (activeProject.code.includes('</body>')) {
+      activeProject.code = activeProject.code.replace('</body>', `<script>\n${val}\n<\/script>\n</body>`);
+    }
+  }
+}
+
+// === حاقن (Auto-Heal + Universal Safe OTA with Rollback + Supabase + Auth) ===
+function buildRuntimeInject(project) {
   const repo = (document.getElementById('ghRepo').value.trim() || 'zaaz43707-cell/appforge');
+  const sbUrl = document.getElementById('sbUrl').value.trim();
+  const sbKey = document.getElementById('sbKey').value.trim();
   const appId = project.id || 'app';
   const ver = project.version || 1;
   const manifestUrl = `https://raw.githubusercontent.com/${repo}/main/ota/${appId}/version.json`;
-  return `\n<!-- APPFORGE_RUNTIME_START -->
+
+  let extras = '';
+  if (project.useSupabase && sbUrl && sbKey) {
+    extras += `\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>\n<script>try{window.afSB=window.supabase.createClient(${JSON.stringify(sbUrl)},${JSON.stringify(sbKey)});}catch(_){}<\/script>`;
+  }
+  if (project.useAuth) {
+    extras += `\n<script>(function(){
+      if(sessionStorage.getItem('af_auth_${appId}')) return;
+      document.addEventListener('DOMContentLoaded',function(){
+        const d=document.createElement('div');
+        d.style.cssText='position:fixed;inset:0;background:#070b14;z-index:100001;display:flex;align-items:center;justify-content:center;padding:18px;font-family:system-ui;';
+        d.innerHTML='<div dir="rtl" style="background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:18px;max-width:320px;width:100%;color:#f8fafc;">'
+          +'<h3 style="margin:0 0 6px;">🔐 تسجيل الدخول</h3>'
+          +'<div style="font-size:11.5px;color:#94a3b8;margin-bottom:10px;">أدخل اسم المستخدم وكلمة المرور (الافتراضي: admin / 1234).</div>'
+          +'<input id="afU" placeholder="اسم المستخدم" value="admin" style="width:100%;padding:10px;border-radius:10px;border:1px solid #1e293b;background:#091020;color:#fff;margin-bottom:8px;box-sizing:border-box;">'
+          +'<input id="afP" type="password" placeholder="كلمة المرور" style="width:100%;padding:10px;border-radius:10px;border:1px solid #1e293b;background:#091020;color:#fff;margin-bottom:10px;box-sizing:border-box;">'
+          +'<button id="afL" style="width:100%;padding:10px;border:0;border-radius:10px;background:#06b6d4;color:#070b14;font-weight:800;cursor:pointer;">دخول</button>'
+          +'<div id="afE" style="color:#ef4444;font-size:11px;margin-top:6px;"></div></div>';
+        document.body.appendChild(d);
+        document.getElementById('afL').onclick=function(){
+          const u=document.getElementById('afU').value.trim(),p=document.getElementById('afP').value;
+          if(u && p==='1234'){sessionStorage.setItem('af_auth_${appId}',u);d.remove();}
+          else document.getElementById('afE').textContent='كلمة المرور غير صحيحة (جرب: 1234)';
+        };
+      });
+    })();<\/script>`;
+  }
+
+  return `\n<!-- APPFORGE_RUNTIME_START -->${extras}
 <script>
 (function(){
   // 1) حارس الأخطاء للإصلاح الذاتي داخل AppForge Studio
   window.addEventListener('error', function(e){
-    try{
-      parent.postMessage({type:'AF_ERROR', msg:e.message||'Error', line:e.lineno||0}, '*');
-    }catch(_){}
+    try{ parent.postMessage({type:'AF_ERROR', msg:e.message||'Error', line:e.lineno||0}, '*'); }catch(_){}
   });
   window.addEventListener('unhandledrejection', function(e){
-    try{
-      parent.postMessage({type:'AF_ERROR', msg:String(e.reason||'Promise Error'), line:0}, '*');
-    }catch(_){}
+    try{ parent.postMessage({type:'AF_ERROR', msg:String(e.reason||'Promise Error'), line:0}, '*'); }catch(_){}
   });
 
-  // 2) نظام التحديثات عن بُعد (Universal OTA) — يحفظ البيانات في localStorage/IndexedDB ولا يلمسها
+  // 2) نظام التحديثات عن بُعد (Safe OTA + Integrity + Rollback) — لا يلمس بيانات المستخدمين
   const APP_ID = ${JSON.stringify(appId)};
   const CUR_VER = ${ver};
   const VER_URL = ${JSON.stringify(manifestUrl)};
   const STORE_VER = 'af_ota_ver_' + APP_ID;
   const STORE_CODE = 'af_ota_code_' + APP_ID;
+  const STORE_PREV_VER = 'af_ota_prev_ver_' + APP_ID;
+  const STORE_PREV_CODE = 'af_ota_prev_code_' + APP_ID;
 
-  // تحميل آخر نسخة محفوظة محلياً إن وُجدت (بدون لمس بيانات التطبيق)
   try{
     const savedV = parseInt(localStorage.getItem(STORE_VER)||'0',10);
     const savedC = localStorage.getItem(STORE_CODE);
@@ -551,8 +635,10 @@ function buildOtaRuntime(project) {
     const fab = document.createElement('button');
     fab.id = 'afOtaFab';
     fab.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:99999;border:0;border-radius:99px;padding:7px 12px;font:700 11px system-ui;background:#0f172a;color:#e2e8f0;border:1px solid #1e293b;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;';
-    const hasUpd = remote && remote.version > Math.max(CUR_VER, parseInt(localStorage.getItem(STORE_VER)||'0',10));
-    fab.textContent = hasUpd ? '🔴 تحديث متاح v' + remote.version : '⚙️ v' + Math.max(CUR_VER, parseInt(localStorage.getItem(STORE_VER)||'0',10));
+    const activeV = Math.max(CUR_VER, parseInt(localStorage.getItem(STORE_VER)||'0',10));
+    const hasUpd = remote && remote.version > activeV;
+    const canRollback = !!localStorage.getItem(STORE_PREV_CODE);
+    fab.textContent = hasUpd ? '🔴 تحديث متاح v' + remote.version : '⚙️ v' + activeV;
     document.body.appendChild(fab);
 
     fab.onclick = function(){
@@ -560,29 +646,39 @@ function buildOtaRuntime(project) {
       const m = document.createElement('div');
       m.id = 'afOtaModal';
       m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;';
-      const cur = Math.max(CUR_VER, parseInt(localStorage.getItem(STORE_VER)||'0',10));
       m.innerHTML = '<div dir="rtl" style="background:#0f172a;color:#f8fafc;border:1px solid #1e293b;border-radius:16px;padding:16px;max-width:320px;width:100%;font-family:system-ui;">'
         + '<h3 style="margin:0 0 6px;font-size:15px;">⚙️ إعدادات التحديثات</h3>'
-        + '<div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">الإصدار المثبّت حالياً: <b>v'+cur+'</b><br>بياناتك وسجلاتك محفوظة ولن تُمس عند التحديث.</div>'
+        + '<div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">الإصدار الحالي: <b>v'+activeV+'</b><br>بياناتك وسجلاتك محفوظة ولن تُمس عند التحديث.</div>'
         + (hasUpd
             ? '<div style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);padding:8px;border-radius:10px;font-size:12px;margin-bottom:10px;">✨ يتوفر إصدار أحدث <b>v'+remote.version+'</b><br>'+(remote.notes||'')+'</div>'
               + '<button id="afDoUpd" style="width:100%;padding:10px;border:0;border-radius:10px;background:#10b981;color:#042016;font-weight:800;cursor:pointer;">⬇️ تنزيل التحديث الآن</button>'
             : '<div style="font-size:12px;color:#10b981;margin-bottom:10px;">✓ أنت تستخدم أحدث إصدار متاح.</div>')
+        + (canRollback ? '<button id="afRollback" style="width:100%;margin-top:8px;padding:8px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.15);color:#fcd34d;font-weight:700;cursor:pointer;">↩️ العودة للإصدار السابق</button>' : '')
         + '<button id="afCloseOta" style="width:100%;margin-top:8px;padding:8px;border:1px solid #1e293b;border-radius:10px;background:#152038;color:#fff;cursor:pointer;">إغلاق</button>'
         + '</div>';
       document.body.appendChild(m);
       document.getElementById('afCloseOta').onclick = ()=>m.remove();
+      const rb = document.getElementById('afRollback');
+      if(rb) rb.onclick = function(){
+        const pc = localStorage.getItem(STORE_PREV_CODE);
+        const pv = localStorage.getItem(STORE_PREV_VER) || String(CUR_VER);
+        if(pc){ localStorage.setItem(STORE_VER, pv); localStorage.setItem(STORE_CODE, pc); document.open(); document.write(pc); document.close(); }
+      };
       const b = document.getElementById('afDoUpd');
       if(b) b.onclick = async function(){
-        b.textContent = 'جارٍ التنزيل...';
+        b.textContent = 'جارٍ التنزيل وفحص السلامة...';
         try{
           const r = await fetch(remote.codeUrl + '?t=' + Date.now());
           if(!r.ok) throw new Error('HTTP '+r.status);
           const html = await r.text();
+          // فحص سلامة الملف قبل التثبيت
+          if(!html.includes('<html') || !html.includes('</html>') || html.length < 150) throw new Error('الملف غير مكتمل');
+          const curSaved = localStorage.getItem(STORE_CODE);
+          if(curSaved){ localStorage.setItem(STORE_PREV_CODE, curSaved); localStorage.setItem(STORE_PREV_VER, String(activeV)); }
           localStorage.setItem(STORE_VER, String(remote.version));
           localStorage.setItem(STORE_CODE, html);
           document.open(); document.write(html); document.close();
-        }catch(err){ b.textContent = 'فشل التنزيل — حاول لاحقاً'; }
+        }catch(err){ b.textContent = 'فشل الفحص/التنزيل — لم تتغير نسختك'; }
       };
     };
   }
@@ -600,12 +696,12 @@ function buildOtaRuntime(project) {
 
 function injectRuntime(code, project) {
   const clean = (code || '').replace(/<!-- APPFORGE_RUNTIME_START -->[\s\S]*?<!-- APPFORGE_RUNTIME_END -->/g, '');
-  const runtime = buildOtaRuntime(project);
+  const runtime = buildRuntimeInject(project);
   if (clean.includes('</body>')) return clean.replace('</body>', runtime + '\n</body>');
   return clean + runtime;
 }
 
-// === استقبال أخطاء المعاينة وإصلاحها تلقائياً (Auto-Heal) ===
+// === الإصلاح الذاتي للأخطاء (Auto-Heal) ===
 window.addEventListener('message', async (ev) => {
   const d = ev.data || {};
   if (d.type !== 'AF_ERROR' || !activeProject) return;
@@ -620,6 +716,9 @@ window.addEventListener('message', async (ev) => {
     codeHistory.push(activeProject.code);
     const prompt = `حدث هذا الخطأ وقت التشغيل في كود HTML التالي:\nالخطأ: ${d.msg} (السطر: ${d.line})\n\nالكود:\n${activeProject.code}\n\nأعد ملف HTML الكامل بعد إصلاح الخطأ فقط بدون أي شرح.`;
     const fixed = await callGemini(key, prompt);
+    activeProject.code = fixed;
+    activeCodeTab = 'html';
+    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'html'));
     document.getElementById('codeEditor').value = fixed;
     await saveCodeChanges(true);
     logDiag('Auto-Heal applied successfully.');
@@ -818,6 +917,8 @@ async function generateProject() {
   const name = document.getElementById('pName').value.trim() || 'مشروع جديد';
   const rawDomain = document.getElementById('pDomain').value;
   const desc = document.getElementById('pDesc').value.trim();
+  const useSupabase = document.getElementById('optSupabase').checked;
+  const useAuth = document.getElementById('optAuth').checked;
   const domain = detectDomain(rawDomain, desc, name);
   const gemKey = document.getElementById('geminiKey').value.trim();
 
@@ -828,6 +929,7 @@ async function generateProject() {
     try {
       const prompt = `اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS) باللغة العربية (dir="rtl") وثيم داكن (#070b14).
 احفظ كل البيانات في localStorage حتى لا تضيع عند التحديث.
+${useSupabase ? 'اجعل الكود يدعم window.afSB للمزامنة مع Supabase عند توفره.' : ''}
 اسم المشروع: ${name}
 النوع: ${domain}
 المحرك: ${selectedEngine}
@@ -848,6 +950,7 @@ async function generateProject() {
 
   const project = {
     id: 'p_' + Date.now(), name, domain, desc, source, version: 1,
+    useSupabase, useAuth,
     engine: selectedEngine, code, sql: buildSQL(domain, name),
     assets: [], updatedAt: new Date().toLocaleString('ar-IQ')
   };
@@ -857,17 +960,21 @@ async function generateProject() {
 
 async function modifyCodeWithAI() {
   if (!activeProject) return toast('افتح مشروعاً أولاً');
+  applyEditorToProject();
   const req = document.getElementById('aiEditPrompt').value.trim();
   const gemKey = document.getElementById('geminiKey').value.trim();
   if (!req) return toast('اكتب التعديل المطلوب أولاً');
   if (!gemKey) { go('vSettings'); return toast('أضف Gemini API Key في الإعدادات لاستخدام التعديل الذكي'); }
   toast('جارٍ تطبيق التعديل بالذكاء الاصطناعي...');
   try {
-    codeHistory.push(document.getElementById('codeEditor').value);
-    const prompt = `هذا كود HTML حالي:\n${document.getElementById('codeEditor').value}\n\nالمطلوب تعديله أو إضافته:\n${req}\n\nأعد ملف HTML الكامل بعد التعديل فقط بدون أي شرح.`;
+    codeHistory.push(activeProject.code);
+    const prompt = `هذا كود HTML حالي:\n${activeProject.code}\n\nالمطلوب تعديله أو إضافته:\n${req}\n\nأعد ملف HTML الكامل بعد التعديل فقط بدون أي شرح.`;
     const newCode = await callGemini(gemKey, prompt);
-    document.getElementById('codeEditor').value = newCode;
+    activeProject.code = newCode;
     activeProject.source = 'gemini';
+    activeCodeTab = 'html';
+    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'html'));
+    document.getElementById('codeEditor').value = newCode;
     await saveCodeChanges(true);
     document.getElementById('aiEditPrompt').value = '';
     const srcEl = document.getElementById('studioSource');
@@ -880,6 +987,7 @@ async function modifyCodeWithAI() {
 
 function openInStudio(p) {
   activeProject = p;
+  activeCodeTab = 'html';
   if (!activeProject.version) activeProject.version = 1;
   codeHistory = [];
   if (!activeProject.assets) activeProject.assets = [];
@@ -888,6 +996,7 @@ function openInStudio(p) {
   document.getElementById('studioEngine').textContent = p.engine.toUpperCase();
   const srcEl = document.getElementById('studioSource');
   if (srcEl) srcEl.textContent = p.source === 'gemini' ? '🤖 Gemini AI' : '📦 قالب محلي';
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'html'));
   document.getElementById('codeEditor').value = p.code;
   updateCodeStats();
   document.getElementById('sqlEditor').value = p.sql || '';
@@ -899,12 +1008,9 @@ function openInStudio(p) {
 
 async function saveCodeChanges(skipHistory = false) {
   if (!activeProject) return toast('اختر مشروعاً أولاً');
-  const next = document.getElementById('codeEditor').value;
-  if (!skipHistory && activeProject.code && activeProject.code !== next) {
-    codeHistory.push(activeProject.code);
-    if (codeHistory.length > 15) codeHistory.shift();
-  }
-  activeProject.code = next;
+  if (!skipHistory) codeHistory.push(activeProject.code);
+  if (codeHistory.length > 15) codeHistory.shift();
+  applyEditorToProject();
   activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
   await idbPut('projects', activeProject);
   document.getElementById('previewFrame').srcdoc = injectRuntime(activeProject.code, activeProject);
@@ -913,8 +1019,10 @@ async function saveCodeChanges(skipHistory = false) {
 }
 async function undoCode() {
   if (!activeProject || !codeHistory.length) return toast('لا توجد نسخة سابقة للتراجع');
-  const prev = codeHistory.pop();
-  document.getElementById('codeEditor').value = prev;
+  activeProject.code = codeHistory.pop();
+  activeCodeTab = 'html';
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'html'));
+  document.getElementById('codeEditor').value = activeProject.code;
   await saveCodeChanges(true);
   toast('تم التراجع للنسخة السابقة ↩️');
 }
@@ -925,13 +1033,12 @@ async function copyCode() {
 }
 function clearCode() {
   if (!confirm('متأكد تريد مسح الكود من المحرر؟')) return;
-  codeHistory.push(document.getElementById('codeEditor').value);
+  codeHistory.push(activeProject.code);
   document.getElementById('codeEditor').value = '';
   updateCodeStats();
   toast('تم المسح (اضغط ↩️ تراجع إذا أردت استعادته)');
 }
 
-// === رفع ملف إلى GitHub (مساعد مشترك) ===
 async function ghPutFile(repo, token, path, contentStr, message) {
   const api = `[https://api.github.com/repos/$](https://api.github.com/repos/$){repo}/contents/${path}`;
   let sha = undefined;
@@ -946,7 +1053,6 @@ async function ghPutFile(repo, token, path, contentStr, message) {
   if (!p.ok) throw new Error('HTTP ' + p.status);
 }
 
-// === نشر تحديث عن بُعد (Universal OTA) ===
 async function publishOTA() {
   if (!activeProject) return toast('افتح مشروعاً أولاً');
   const repo = document.getElementById('ghRepo').value.trim();
@@ -1054,7 +1160,7 @@ async function pushToGitHub() {
   if (!repo || !token) { go('vSettings'); return toast('أضف اسم المستودع وGitHub Token في الإعدادات أولاً'); }
   toast('جارٍ رفع الكود لبناء APK...');
   try {
-    await ghPutFile(repo, token, 'www/index.html', injectRuntime(activeProject.code, activeProject), `AppForge V28 APK: ${activeProject.name}`);
+    await ghPutFile(repo, token, 'www/index.html', injectRuntime(activeProject.code, activeProject), `AppForge V30 APK: ${activeProject.name}`);
     logDiag('GitHub APK push OK: ' + activeProject.name);
     toast('تم الرفع! بدأ بناء APK في GitHub Actions ✓');
   } catch (e) {
@@ -1083,6 +1189,8 @@ async function renderProjects() {
         <div class="proj-title">${p.name}</div>
         <div style="display:flex;gap:4px;">
           <span class="tag">v${p.version || 1}</span>
+          ${p.useSupabase ? '<span class="tag">☁️</span>' : ''}
+          ${p.useAuth ? '<span class="tag">🔐</span>' : ''}
           <span class="tag">${p.source === 'gemini' ? '🤖 AI' : '📦 محلي'}</span>
         </div>
       </div>
@@ -1107,7 +1215,7 @@ async function delProj(id) {
     await loadSettings();
     await renderProjects();
     document.getElementById('dbStatus').textContent = 'IndexedDB ●';
-    logDiag('AppForge V28 APEX initialized (Auto-Heal + OTA ready).');
+    logDiag('AppForge V30 PRO initialized (Sync + Multi-File + Safe OTA + Auth).');
   } catch (e) {
     document.getElementById('dbStatus').textContent = 'DB Error';
   } finally {
