@@ -212,7 +212,6 @@
 
 <div id="toast"></div>
 
-<!-- نافذة المعاينة بملء الشاشة -->
 <div id="fsOverlay" class="fs-overlay">
   <button class="fs-close" onclick="closeFullscreen()" title="إغلاق">✕</button>
   <iframe id="fsFrame" class="fs-frame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads"></iframe>
@@ -231,7 +230,6 @@
   </header>
 
   <main>
-    <!-- 1. مشاريعي -->
     <section id="vProjects" class="view active">
       <div class="card">
         <h2>📁 مشاريعي المحفوظة</h2>
@@ -245,7 +243,6 @@
       <div id="projectsList"></div>
     </section>
 
-    <!-- 2. المهندس -->
     <section id="vBuilder" class="view">
       <div class="card">
         <h2>⚡ قوالب جاهزة للبدء السريع (Templates)</h2>
@@ -324,7 +321,6 @@
       </div>
     </section>
 
-    <!-- 3. الاستوديو -->
     <section id="vStudio" class="view">
       <div class="card" style="padding:10px;">
         <div class="proj-head" style="margin-bottom:8px;">
@@ -369,7 +365,7 @@
             <button class="btn btn-primary" onclick="publishOTA()">📡 نشر تحديث OTA</button>
             <button class="btn btn-warn" onclick="pushToGitHub()">🚀 APK</button>
           </div>
-          <div class="hint" style="margin-top:6px;">• المعاينة معزولة ونظيفة بدون `OTA`، ويُحقن `OTA` الآمن تلقائياً عند التصدير والنشر فقط.</div>
+          <div class="hint" style="margin-top:6px;">• المعاينة معزولة ونظيفة بدون OTA، ويُحقن OTA الآمن تلقائياً عند التصدير والنشر فقط.</div>
         </div>
 
         <div id="subCode" style="display:none;">
@@ -425,7 +421,6 @@
       </div>
     </section>
 
-    <!-- 4. الإعدادات -->
     <section id="vSettings" class="view">
       <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
@@ -503,6 +498,12 @@
   </nav>
 </div>
 <script>
+// شبكة أمان: إخفاء شاشة البداية تلقائياً مهما حدث
+setTimeout(() => {
+  const sp = document.getElementById('afSplash');
+  if (sp) sp.classList.add('hide');
+}, 1200);
+
 const DEFAULT_SB = {
   url: 'https://uuipdtwptdjgtoogysat.supabase.co',
   key: 'sb_publishable_WKg4bbnS40g0earUUyvuug_EeQFOBNr'
@@ -516,7 +517,7 @@ let selectedEngine = 'web';
 let activeProject = null;
 let activeCodeTab = 'html';
 let settingsUnlocked = false;
-let codeHistory = []; // مصفوفة نقاط الاستعادة { time, label, code }
+let codeHistory = [];
 let autoHealBusy = false;
 let previewErrors = [];
 let findCursor = 0;
@@ -757,7 +758,6 @@ function validateGeneratedCode(txt, finishReason) {
     issues.push('الكود انقطع قبل نهايته </html> بسبب حجمه');
   }
 
-  // استخراج كل <script> الداخلي لفحصه
   const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
   let m, hasAlert = false, hasPrompt = false, hasConfirm = false;
   while ((m = re.exec(txt || '')) !== null) {
@@ -893,6 +893,7 @@ window.addEventListener('message', async (ev) => {
     autoHealBusy = false;
   }
 });
+
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
   ['geminiKey', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey'].forEach(id => {
@@ -974,11 +975,11 @@ function buildRuntimeInject(project) {
   const sbKey = document.getElementById('sbKey').value.trim();
   const appId = project.id || 'app';
   const ver = project.version || 1;
-  const manifestUrl = `https://raw.githubusercontent.com/${repo}/main/ota/${appId}/version.json`;
+  const manifestUrl = `[https://raw.githubusercontent.com/$](https://raw.githubusercontent.com/$){repo}/main/ota/${appId}/version.json`;
 
   let extras = '';
   if (project.useSupabase && sbUrl && sbKey) {
-    extras += `\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>\n<script>try{window.afSB=window.supabase.createClient(${JSON.stringify(sbUrl)},${JSON.stringify(sbKey)});}catch(_){}<\/script>`;
+    extras += `\n<script src="[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"><\/script>\n<script>try{window.afSB=window.supabase.createClient(${JSON.stringify(sbUrl)},${JSON.stringify(sbKey)});}catch(_){}<\/script>`;
   }
   if (project.useAuth) {
     extras += `\n<script>(function(){
@@ -1021,7 +1022,6 @@ function buildRuntimeInject(project) {
   const STORE_PREV_VER = 'af_ota_prev_ver_' + APP_ID;
   const STORE_PREV_CODE = 'af_ota_prev_code_' + APP_ID;
 
-  // استبدال آمن بدون document.write()
   function mountOtaFrame(htmlStr){
     if(document.getElementById('afOtaHost')) return;
     document.documentElement.style.height='100%';
@@ -1154,7 +1154,7 @@ function buildSmartOfflineCode(name, desc, domain, engine, ns = 'af') {
     return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;overflow:hidden;touch-action:none}#hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;font-weight:800;z-index:5}canvas{display:block}</style></head><body><div id="hud"><span>🎮 ${safeName}</span><span id="sc">0</span></div><canvas id="c"></canvas><script>const c=document.getElementById('c'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;let px=c.width/2,score=0,obs=[],speed=4;const mv=e=>px=(e.touches?e.touches[0].clientX:e.clientX);addEventListener('touchmove',mv);addEventListener('mousemove',mv);setInterval(()=>obs.push({x:Math.random()*(c.width-34),y:-40,w:34,h:34}),650);function loop(){x.fillStyle='#070b14';x.fillRect(0,0,c.width,c.height);x.fillStyle='#06b6d4';x.fillRect(px-22,c.height-90,44,44);obs.forEach((o,i)=>{o.y+=speed;x.fillStyle='#ef4444';x.fillRect(o.x,o.y,o.w,o.h);if(o.y>c.height){obs.splice(i,1);score++;speed=Math.min(11,4+score*.1);document.getElementById('sc').textContent=score;}if(o.y+o.h>c.height-90&&o.y<c.height-46&&o.x+o.w>px-22&&o.x<px+22){score=0;speed=4;obs=[];document.getElementById('sc').textContent='0';}});requestAnimationFrame(loop);}loop();<\/script></body></html>`;
   }
   if (engine === 'three') {
-    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;overflow:hidden}#hud{position:fixed;top:12px;right:12px;background:rgba(15,23,42,.85);padding:8px 14px;border-radius:10px;border:1px solid #1e293b;font-weight:700;z-index:5}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script></head><body><div id="hud">🏎️ ${safeName} (3D)</div><script>const scene=new THREE.Scene();scene.background=new THREE.Color(0x070b14);const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);cam.position.set(0,3,6);const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);const l=new THREE.DirectionalLight(0xffffff,1.2);l.position.set(4,6,4);scene.add(l);scene.add(new THREE.AmbientLight(0x404060));const m=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),new THREE.MeshStandardMaterial({color:0x06b6d4}));scene.add(m);scene.add(new THREE.GridHelper(20,20,0x1e293b,0x0f172a));function anim(){requestAnimationFrame(anim);m.rotation.x+=0.01;m.rotation.y+=0.015;ren.render(scene,cam);}anim();<\/script></body></html>`;
+    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#fff;font-family:system-ui;overflow:hidden}#hud{position:fixed;top:12px;right:12px;background:rgba(15,23,42,.85);padding:8px 14px;border-radius:10px;border:1px solid #1e293b;font-weight:700;z-index:5}</style><script src="[https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js](https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js)"><\/script></head><body><div id="hud">🏎️ ${safeName} (3D)</div><script>const scene=new THREE.Scene();scene.background=new THREE.Color(0x070b14);const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);cam.position.set(0,3,6);const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);const l=new THREE.DirectionalLight(0xffffff,1.2);l.position.set(4,6,4);scene.add(l);scene.add(new THREE.AmbientLight(0x404060));const m=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),new THREE.MeshStandardMaterial({color:0x06b6d4}));scene.add(m);scene.add(new THREE.GridHelper(20,20,0x1e293b,0x0f172a));function anim(){requestAnimationFrame(anim);m.rotation.x+=0.01;m.rotation.y+=0.015;ren.render(scene,cam);}anim();<\/script></body></html>`;
   }
   if (domain === 'social') {
     return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;padding-bottom:70px}header{position:sticky;top:0;background:#0f172a;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;z-index:10}.logo{font-weight:900;font-size:18px;background:linear-gradient(90deg,#f43f5e,#f59e0b,#8b5cf6);-webkit-background-clip:text;color:transparent}.stories{display:flex;gap:12px;padding:12px;overflow-x:auto;border-bottom:1px solid #1e293b}.story{text-align:center;font-size:11px;color:#cbd5e1;flex-shrink:0}.ring{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#f43f5e,#f59e0b);padding:2px;margin-bottom:4px}.ring div{width:100%;height:100%;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:22px}.composer{padding:12px;background:#0f172a;margin:10px;border-radius:14px;border:1px solid #1e293b}.composer input{width:100%;box-sizing:border-box;background:#091020;border:1px solid #1e293b;color:#fff;padding:10px;border-radius:10px;font-family:inherit}.composer button{width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;background:#06b6d4;color:#070b14;font-weight:800;cursor:pointer}.post{background:#0f172a;margin:10px;border-radius:14px;border:1px solid #1e293b;overflow:hidden}.ph{display:flex;justify-content:space-between;padding:10px 12px;font-weight:700;font-size:13px}.pimg{height:180px;background:linear-gradient(135deg,#1e293b,#0f172a);display:flex;align-items:center;justify-content:center;font-size:48px}.pbody{padding:10px 12px}.acts{display:flex;gap:14px;margin-bottom:6px;font-size:18px;cursor:pointer}</style></head><body><header><span class="logo">${safeName}</span><span>❤️ ✉️</span></header><div class="stories"><div class="story"><div class="ring"><div>➕</div></div>قصتك</div><div class="story"><div class="ring"><div>😎</div></div>علي</div><div class="story"><div class="ring"><div>🚀</div></div>سارة</div><div class="story"><div class="ring"><div>🔥</div></div>عمر</div></div><div class="composer"><input id="txt" placeholder="شارك منشوراً جديداً..."><button onclick="addPost()">نشر الآن</button></div><div id="feed"></div><script>const KEY='${K}soc';let posts=JSON.parse(localStorage.getItem(KEY)||'[{"user":"علي","text":"أهلاً بكم في ${safeName}! أول منشور تجريبي.","likes":12,"liked":false}]');function render(){document.getElementById('feed').innerHTML=posts.map((p,i)=>'<div class="post"><div class="ph"><span>@'+p.user+'</span><span>•••</span></div><div class="pimg">📸</div><div class="pbody"><div class="acts"><span onclick="like('+i+')">'+(p.liked?'❤️':'🤍')+' '+p.likes+'</span></div><div><strong>'+p.user+':</strong> '+p.text+'</div></div></div>').join('');}function addPost(){const v=document.getElementById('txt').value.trim();if(!v)return;posts.unshift({user:'أنا',text:v,likes:0,liked:false});localStorage.setItem(KEY,JSON.stringify(posts));document.getElementById('txt').value='';render();}function like(i){posts[i].liked=!posts[i].liked;posts[i].likes+=posts[i].liked?1:-1;localStorage.setItem(KEY,JSON.stringify(posts));render();}render();<\/script></body></html>`;
@@ -1335,7 +1335,7 @@ function clearCode() {
 
 // === رفع الملفات إلى GitHub بترميز آمن ===
 async function ghPutFile(repo, token, path, contentStr, message) {
-  const api = `https://api.github.com/repos/${repo}/contents/${path}`;
+  const api = `[https://api.github.com/repos/$](https://api.github.com/repos/$){repo}/contents/${path}`;
   let sha = undefined;
   const g = await fetchWithTimeout(api, { headers: { Authorization: `token ${token}` } }, 20000);
   if (g.ok) sha = (await g.json()).sha;
@@ -1360,7 +1360,7 @@ async function publishOTA() {
   try {
     const codePath = `ota/${activeProject.id}/index.html`;
     const verPath = `ota/${activeProject.id}/version.json`;
-    const rawCodeUrl = `https://raw.githubusercontent.com/${repo}/main/${codePath}`;
+    const rawCodeUrl = `[https://raw.githubusercontent.com/$](https://raw.githubusercontent.com/$){repo}/main/${codePath}`;
     await ghPutFile(repo, token, codePath, finalHtml, `OTA ${activeProject.name} v${nextVer}`);
     const manifest = JSON.stringify({ version: nextVer, notes: 'تحديث عبر AppForge V30.3', codeUrl: rawCodeUrl, updatedAt: new Date().toISOString() }, null, 2);
     await ghPutFile(repo, token, verPath, manifest, `OTA manifest ${activeProject.name} v${nextVer}`);
