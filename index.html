@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>AppForge V26 OMNI</title>
+<title>AppForge V27 APEX</title>
 <meta name="theme-color" content="#070b14">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
@@ -115,10 +115,15 @@
   }
   .subtab.active{background:rgba(6,182,212,.15);color:var(--accent);border-color:var(--accent);}
   .code-box{
-    width:100%;min-height:245px;background:#040812;color:#a5f3fc;
+    width:100%;min-height:240px;background:#040812;color:#a5f3fc;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
     line-height:1.45;direction:ltr;text-align:left;padding:10px;border-radius:12px;
     border:1px solid var(--line);
+  }
+  .diag-box{
+    background:#040812;border:1px solid var(--line);border-radius:10px;padding:8px;
+    font-family:ui-monospace,monospace;font-size:10.5px;color:#94a3b8;
+    max-height:110px;overflow-y:auto;direction:ltr;text-align:left;margin-top:8px;
   }
   .preview-wrap{
     display:flex;justify-content:center;background:#040812;border:1px solid var(--line);
@@ -135,6 +140,11 @@
   .asset-card small{display:block;font-size:10px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .ai-edit-box{
     background:#091020;border:1px solid rgba(6,182,212,.35);border-radius:12px;padding:10px;margin-bottom:8px;
+  }
+  .stats-bar{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:10.5px;color:var(--muted);background:#091020;
+    border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;
   }
 
   nav{
@@ -164,8 +174,8 @@
 
 <div id="afSplash">
   <div class="splash-logo">AF</div>
-  <div class="splash-title">AppForge V26 OMNI</div>
-  <div class="splash-sub">كاشف موديلات تلقائي · Time Machine · محمي</div>
+  <div class="splash-title">AppForge V27 APEX</div>
+  <div class="splash-sub">ذكي · آمن · متكامل · أوفلاين</div>
 </div>
 
 <div id="toast"></div>
@@ -175,8 +185,8 @@
     <div class="brand">
       <div class="brand-badge">AF</div>
       <div>
-        <h1>AppForge V26 OMNI</h1>
-        <span>AUTO-MODEL · UNDO · PRO</span>
+        <h1>AppForge V27 APEX</h1>
+        <span>SMART TEXT AI · SECURITY · BACKUP</span>
       </div>
     </div>
     <div class="db-pill" id="dbStatus">IndexedDB ●</div>
@@ -187,7 +197,12 @@
     <section id="vProjects" class="view active">
       <div class="card">
         <h2>📁 مشاريعي المحفوظة</h2>
-        <div class="hint">كل مشاريعك محفوظة محلياً داخل هاتفك. تقدر تفتح أي مشروع وتعدّله أو تحذفه بأي وقت حتى بدون إنترنت.</div>
+        <div class="hint">كل مشاريعك محفوظة محلياً داخل هاتفك. تقدر تأخذ نسخة احتياطية لكل مشاريعك أو تستعيدها بضغطة زر.</div>
+        <div class="row">
+          <button class="btn btn-ghost" onclick="backupAllProjects()">💾 نسخ احتياطي (JSON)</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('restoreInput').click()">📂 استعادة</button>
+          <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreAllProjects(event)">
+        </div>
       </div>
       <div id="projectsList"></div>
     </section>
@@ -196,7 +211,7 @@
     <section id="vBuilder" class="view">
       <div class="card">
         <h2>⚡ اصنع تطبيق أو لعبة جديدة</h2>
-        <div class="hint">إذا مفتاح Gemini شغّال، راح يكتشف التطبيق الموديل المتاح تلقائياً ويبني فكرتك، وإلا يبنيلك قالب ذكي أوفلاين.</div>
+        <div class="hint">إذا مفتاح Gemini شغّال، يكتشف التطبيق أفضل موديل نصوص تلقائياً، وإلا يبنيلك قالب ذكي أوفلاين مطابق لفكرتك.</div>
 
         <label>1. اسم المشروع</label>
         <input id="pName" placeholder="مثال: انسترافد أو متجر النور">
@@ -275,8 +290,11 @@
             <input id="aiEditPrompt" placeholder="مثال: غيّر اللون لأحمر، أضف زر بحث..." style="margin-top:4px;">
             <button class="btn btn-primary" onclick="modifyCodeWithAI()">✨ طبّق التعديل على الكود</button>
           </div>
-          <label>الكود الكامل (مع ميزة التراجع):</label>
-          <textarea id="codeEditor" class="code-box" spellcheck="false"></textarea>
+          <div class="stats-bar">
+            <span id="codeStats">0 سطر · 0 KB</span>
+            <span id="secStatus" style="color:var(--ok);">🛡️ فحص الأمان: سليم</span>
+          </div>
+          <textarea id="codeEditor" class="code-box" spellcheck="false" oninput="updateCodeStats()"></textarea>
           <div class="row">
             <button class="btn btn-ok" onclick="saveCodeChanges()">💾 حفظ</button>
             <button class="btn btn-warn" onclick="undoCode()" id="btnUndo">↩️ تراجع</button>
@@ -315,13 +333,13 @@
           <h2>✨ الذكاء الاصطناعي (Gemini API)</h2>
           <span class="tag" id="badgeGem">غير مضاف</span>
         </div>
-        <div class="hint">مفتاح <strong>Google AI Studio</strong> (يكتشف الموديل المتاح تلقائياً).</div>
+        <div class="hint">يتجاهل موديلات الصوت (<code>tts</code>) والصور تلقائياً ويختار أفضل موديل نصوص وبرمجة شغّال.</div>
         <label>Gemini API Key</label>
         <div class="row" style="margin-top:0;">
           <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
           <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('geminiKey',this)" title="إظهار/إخفاء">👁️</button>
         </div>
-        <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 اكتشاف الموديل وفحص الاتصال</button>
+        <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 اكتشاف موديل النصوص وفحص الاتصال</button>
       </div>
 
       <div class="card">
@@ -353,6 +371,12 @@
       </div>
 
       <button class="btn btn-primary" id="btnSaveSet" onclick="saveSettings()" disabled>💾 حفظ وقفل الإعدادات</button>
+
+      <div class="card" style="margin-top:12px;">
+        <h2>🖥️ سجل التشخيص الحي (Logs)</h2>
+        <div class="hint">يعرض آخر العمليات وحالة الاتصال لمساعدتك في اكتشاف أي خطأ بسرعة.</div>
+        <div id="diagLog" class="diag-box">System ready...</div>
+      </div>
     </section>
   </main>
 
@@ -383,6 +407,13 @@ let selectedEngine = 'web';
 let activeProject = null;
 let settingsUnlocked = false;
 let codeHistory = [];
+
+function logDiag(msg) {
+  const box = document.getElementById('diagLog');
+  if (!box) return;
+  const t = new Date().toLocaleTimeString('en-GB', { hour12: false });
+  box.innerHTML = `[${t}] ${msg}<br>` + box.innerHTML;
+}
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -468,6 +499,22 @@ document.querySelectorAll('#engineGrid .eng').forEach(el => {
   });
 });
 
+// === فاحص الأمان وإحصائيات الكود ===
+function updateCodeStats() {
+  const code = document.getElementById('codeEditor').value || '';
+  const lines = code ? code.split('\n').length : 0;
+  const kb = (new Blob([code]).size / 1024).toFixed(1);
+  document.getElementById('codeStats').textContent = `${lines} سطر · ${kb} KB`;
+  const secEl = document.getElementById('secStatus');
+  if (/eval\s*\(|document\.write\s*\(/i.test(code)) {
+    secEl.textContent = '⚠️ تنبيه أمني: دالة حساسة';
+    secEl.style.color = '#f59e0b';
+  } else {
+    secEl.textContent = '🛡️ فحص الأمان: سليم';
+    secEl.style.color = '#10b981';
+  }
+}
+
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
   ['geminiKey', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey'].forEach(id => {
@@ -511,39 +558,50 @@ function refreshBadges() {
   setB('badgeSb', !!u, 'جاهز ✓', 'غير مضاف');
 }
 
-// === كاشف الموديلات التلقائي (يحل HTTP 404 نهائياً) ===
+// === كاشف الموديلات الذكي والمصفّى (يتجاهل tts/audio/image تماماً) ===
 async function getWorkingModel(apiKey) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
   if (!res.ok) throw new Error('HTTP ' + res.status + ' (تعذّر جلب الموديلات)');
   const data = await res.json();
-  const list = (data.models || []).filter(m =>
-    (m.supportedGenerationMethods || []).includes('generateContent')
-  );
-  if (!list.length) throw new Error('لا توجد موديلات متاحة لهذا المفتاح');
-  const pick = list.find(m => m.name.includes('flash')) || list[0];
+  const list = (data.models || []).filter(m => {
+    const n = (m.name || '').toLowerCase();
+    const okMethod = (m.supportedGenerationMethods || []).includes('generateContent');
+    const isBad = /tts|audio|image|imagen|veo|embedding|live|robotics|computer-use/.test(n);
+    return okMethod && !isBad;
+  });
+  if (!list.length) throw new Error('لا توجد موديلات نصوص متاحة لهذا المفتاح');
+  const pick = list.find(m => m.name.includes('2.5-flash'))
+            || list.find(m => m.name.includes('2.0-flash'))
+            || list.find(m => m.name.includes('flash'))
+            || list[0];
   return pick.name.replace(/^models\//, '');
 }
 
 async function testGeminiKey() {
   const key = document.getElementById('geminiKey').value.trim();
   if (!key) return toast('أضف مفتاح Gemini API أولاً ثم اضغط فحص');
-  toast('جارٍ اكتشاف الموديل المتاح وفحص الاتصال...');
+  toast('جارٍ اكتشاف موديل النصوص وفحص الاتصال...');
+  logDiag('Testing Gemini API key...');
   try {
     const model = await getWorkingModel(key);
+    logDiag('Selected text model: ' + model);
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: 'قل: OK' }] }] })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status + ' (' + model + ')');
+    logDiag('Gemini OK with ' + model);
     toast('يعمل بنجاح ✓ الموديل: ' + model);
   } catch (e) {
+    logDiag('Gemini ERROR: ' + e.message);
     toast('فشل الفحص: ' + e.message);
   }
 }
 
 async function callGemini(apiKey, prompt) {
   const model = await getWorkingModel(apiKey);
+  logDiag('Generating with ' + model);
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -576,6 +634,7 @@ async function saveSettings() {
   }
   refreshBadges();
   setFieldsDisabled(true);
+  logDiag('Settings saved and locked.');
   toast('تم الحفظ وقفل الإعدادات بنجاح ✓');
 }
 
@@ -646,6 +705,7 @@ async function generateProject() {
       source = 'gemini';
       toast('تم البناء بـ Gemini بنجاح ✓');
     } catch (e) {
+      logDiag('Fallback to offline: ' + e.message);
       toast(`تعذّر Gemini (${e.message}) — تم بناء قالب محلي`);
       code = buildSmartOfflineCode(name, desc, domain, selectedEngine);
     }
@@ -695,6 +755,7 @@ function openInStudio(p) {
   const srcEl = document.getElementById('studioSource');
   if (srcEl) srcEl.textContent = p.source === 'gemini' ? '🤖 Gemini AI' : '📦 قالب محلي';
   document.getElementById('codeEditor').value = p.code;
+  updateCodeStats();
   document.getElementById('sqlEditor').value = p.sql || '';
   document.getElementById('previewFrame').srcdoc = p.code;
   renderAssets();
@@ -713,6 +774,7 @@ async function saveCodeChanges(skipHistory = false) {
   activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
   await idbPut('projects', activeProject);
   document.getElementById('previewFrame').srcdoc = activeProject.code;
+  updateCodeStats();
   toast('تم الحفظ وتحديث المعاينة ✓');
 }
 async function undoCode() {
@@ -731,7 +793,28 @@ function clearCode() {
   if (!confirm('متأكد تريد مسح الكود من المحرر؟')) return;
   codeHistory.push(document.getElementById('codeEditor').value);
   document.getElementById('codeEditor').value = '';
+  updateCodeStats();
   toast('تم المسح (اضغط ↩️ تراجع إذا أردت استعادته)');
+}
+
+async function backupAllProjects() {
+  const list = await idbGetAll('projects');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' }));
+  a.download = 'appforge-backup.json';
+  a.click();
+  toast(`تم تصدير نسخة احتياطية (${list.length} مشروع) ✓`);
+}
+async function restoreAllProjects(e) {
+  const f = (e.target.files || [])[0];
+  if (!f) return;
+  try {
+    const arr = JSON.parse(await f.text());
+    if (!Array.isArray(arr)) throw new Error('ملف غير صالح');
+    for (const p of arr) if (p && p.id) await idbPut('projects', p);
+    renderProjects();
+    toast(`تمت استعادة ${arr.length} مشروع ✓`);
+  } catch (err) { toast('فشل الاستعادة: ' + err.message); }
 }
 
 async function addAssets(e) {
@@ -799,11 +882,15 @@ async function pushToGitHub() {
     const p = await fetch(api, {
       method: 'PUT',
       headers: { Authorization: `token ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: `AppForge V26 build: ${activeProject.name}`, content: b64, sha })
+      body: JSON.stringify({ message: `AppForge V27 build: ${activeProject.name}`, content: b64, sha })
     });
     if (!p.ok) throw new Error('HTTP ' + p.status);
+    logDiag('GitHub push OK: ' + activeProject.name);
     toast('تم الرفع! بدأ بناء APK في GitHub Actions ✓');
-  } catch (e) { toast('فشل الرفع: تأكد من Token وصلاحية repo'); }
+  } catch (e) {
+    logDiag('GitHub push ERROR: ' + e.message);
+    toast('فشل الرفع: تأكد من Token وصلاحية repo');
+  }
 }
 
 async function copySql() {
@@ -850,6 +937,7 @@ async function delProj(id) {
     await loadSettings();
     await renderProjects();
     document.getElementById('dbStatus').textContent = 'IndexedDB ●';
+    logDiag('AppForge V27 APEX initialized.');
   } catch (e) {
     document.getElementById('dbStatus').textContent = 'DB Error';
   } finally {
