@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>AppForge V27 APEX</title>
+<title>AppForge V28 APEX OTA</title>
 <meta name="theme-color" content="#070b14">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
@@ -142,7 +142,7 @@
     background:#091020;border:1px solid rgba(6,182,212,.35);border-radius:12px;padding:10px;margin-bottom:8px;
   }
   .stats-bar{
-    display:flex;justify-content:space-between;align-items:center;
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;
     font-size:10.5px;color:var(--muted);background:#091020;
     border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;
   }
@@ -174,8 +174,8 @@
 
 <div id="afSplash">
   <div class="splash-logo">AF</div>
-  <div class="splash-title">AppForge V27 APEX</div>
-  <div class="splash-sub">ذكي · آمن · متكامل · أوفلاين</div>
+  <div class="splash-title">AppForge V28 APEX</div>
+  <div class="splash-sub">إصلاح ذاتي · تحديث عن بُعد OTA · أوفلاين</div>
 </div>
 
 <div id="toast"></div>
@@ -185,8 +185,8 @@
     <div class="brand">
       <div class="brand-badge">AF</div>
       <div>
-        <h1>AppForge V27 APEX</h1>
-        <span>SMART TEXT AI · SECURITY · BACKUP</span>
+        <h1>AppForge V28 APEX</h1>
+        <span>AUTO-HEAL · UNIVERSAL OTA</span>
       </div>
     </div>
     <div class="db-pill" id="dbStatus">IndexedDB ●</div>
@@ -197,7 +197,7 @@
     <section id="vProjects" class="view active">
       <div class="card">
         <h2>📁 مشاريعي المحفوظة</h2>
-        <div class="hint">كل مشاريعك محفوظة محلياً داخل هاتفك. تقدر تأخذ نسخة احتياطية لكل مشاريعك أو تستعيدها بضغطة زر.</div>
+        <div class="hint">كل مشروع يولّده التطبيق يحتوي تلقائياً على نظام <strong>التحديث عن بُعد (OTA)</strong> مع حفظ بيانات المستخدمين كاملةً.</div>
         <div class="row">
           <button class="btn btn-ghost" onclick="backupAllProjects()">💾 نسخ احتياطي (JSON)</button>
           <button class="btn btn-ghost" onclick="document.getElementById('restoreInput').click()">📂 استعادة</button>
@@ -211,10 +211,10 @@
     <section id="vBuilder" class="view">
       <div class="card">
         <h2>⚡ اصنع تطبيق أو لعبة جديدة</h2>
-        <div class="hint">إذا مفتاح Gemini شغّال، يكتشف التطبيق أفضل موديل نصوص تلقائياً، وإلا يبنيلك قالب ذكي أوفلاين مطابق لفكرتك.</div>
+        <div class="hint">يُحقن تلقائياً داخل كل مشروع: حارس أخطاء للإصلاح الذاتي + لوحة تحديثات عن بُعد داخل التطبيق نفسه.</div>
 
         <label>1. اسم المشروع</label>
-        <input id="pName" placeholder="مثال: انسترافد أو متجر النور">
+        <input id="pName" placeholder="مثال: عيادة الشفاء أو متجر النور">
 
         <label>2. نوع التطبيق (يفيدنا بتوليد قاعدة البيانات والقالب)</label>
         <select id="pDomain">
@@ -246,7 +246,7 @@
         </div>
 
         <label>4. اشرح فكرتك بالتفصيل</label>
-        <textarea id="pDesc" placeholder="مثال: تطبيق تواصل شبيه بانستكرام فيه قصص ومنشورات ولايكات..."></textarea>
+        <textarea id="pDesc" placeholder="مثال: تطبيق لإدارة سجل المرضى والمواعيد بدون فقدان البيانات..."></textarea>
 
         <button class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع وفتحه في الاستوديو</button>
       </div>
@@ -257,19 +257,26 @@
       <div class="card" style="padding:10px;">
         <div class="proj-head" style="margin-bottom:8px;">
           <strong id="studioTitle">لا يوجد مشروع مفتوح</strong>
-          <div style="display:flex;gap:5px;align-items:center;">
+          <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+            <span class="tag" id="studioVer">v1</span>
             <span class="tag" id="studioSource">—</span>
             <span class="tag" id="studioEngine">—</span>
           </div>
         </div>
         <div class="subtabs">
           <button class="subtab active" data-sub="preview" onclick="switchSub('preview')">👁️ معاينة</button>
-          <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 تعديل الكود</button>
+          <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 الكود</button>
           <button class="subtab" data-sub="assets" onclick="switchSub('assets')">🖼️ صور</button>
           <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ SQL</button>
         </div>
 
         <div id="subPreview">
+          <div class="stats-bar" style="margin-top:0;">
+            <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="autoHealToggle" checked style="width:auto;">
+              <span>🩹 الإصلاح الذاتي التلقائي (Auto-Heal)</span>
+            </label>
+          </div>
           <div class="row" style="margin:0 0 6px;">
             <button class="btn btn-ghost" style="padding:6px;font-size:11px;" onclick="setPreviewWidth('100%')">🖥️ كامل</button>
             <button class="btn btn-ghost" style="padding:6px;font-size:11px;" onclick="setPreviewWidth('420px')">📲 تابلت</button>
@@ -279,15 +286,17 @@
             <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin"></iframe>
           </div>
           <div class="row">
-            <button class="btn btn-ok" onclick="exportZip()">📦 تصدير ZIP</button>
-            <button class="btn btn-warn" onclick="pushToGitHub()">🚀 بناء APK</button>
+            <button class="btn btn-ok" onclick="exportZip()">📦 ZIP</button>
+            <button class="btn btn-primary" onclick="publishOTA()">📡 نشر تحديث OTA</button>
+            <button class="btn btn-warn" onclick="pushToGitHub()">🚀 APK</button>
           </div>
+          <div class="hint" style="margin-top:6px;">• <strong>نشر تحديث OTA:</strong> يرسل التعديل عن بُعد لكل مستخدمي التطبيق بدون فقدان بياناتهم ويبقى التنبيه محفوظاً داخل إعدادات تطبيقهم.</div>
         </div>
 
         <div id="subCode" style="display:none;">
           <div class="ai-edit-box">
             <label style="margin:0 0 4px;">✨ تعديل سريع على الكود بالذكاء الاصطناعي</label>
-            <input id="aiEditPrompt" placeholder="مثال: غيّر اللون لأحمر، أضف زر بحث..." style="margin-top:4px;">
+            <input id="aiEditPrompt" placeholder="مثال: أضف حقل رقم الهاتف، غيّر اللون لأزرق..." style="margin-top:4px;">
             <button class="btn btn-primary" onclick="modifyCodeWithAI()">✨ طبّق التعديل على الكود</button>
           </div>
           <div class="stats-bar">
@@ -333,7 +342,7 @@
           <h2>✨ الذكاء الاصطناعي (Gemini API)</h2>
           <span class="tag" id="badgeGem">غير مضاف</span>
         </div>
-        <div class="hint">يتجاهل موديلات الصوت (<code>tts</code>) والصور تلقائياً ويختار أفضل موديل نصوص وبرمجة شغّال.</div>
+        <div class="hint">يُستخدم للتوليد والتعديل والإصلاح الذاتي (Auto-Heal). يتجاهل موديلات الصوت والصور تلقائياً.</div>
         <label>Gemini API Key</label>
         <div class="row" style="margin-top:0;">
           <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
@@ -344,7 +353,7 @@
 
       <div class="card">
         <div class="proj-head">
-          <h2>🚀 بناء APK (GitHub API)</h2>
+          <h2>🚀 بناء APK وتحديثات OTA (GitHub API)</h2>
           <span class="tag" id="badgeGh">غير مضاف</span>
         </div>
         <label>اسم المستودع (Owner/Repo)</label>
@@ -374,7 +383,7 @@
 
       <div class="card" style="margin-top:12px;">
         <h2>🖥️ سجل التشخيص الحي (Logs)</h2>
-        <div class="hint">يعرض آخر العمليات وحالة الاتصال لمساعدتك في اكتشاف أي خطأ بسرعة.</div>
+        <div class="hint">يعرض آخر العمليات وأحداث الإصلاح الذاتي وتحديثات OTA.</div>
         <div id="diagLog" class="diag-box">System ready...</div>
       </div>
     </section>
@@ -407,6 +416,7 @@ let selectedEngine = 'web';
 let activeProject = null;
 let settingsUnlocked = false;
 let codeHistory = [];
+let autoHealBusy = false;
 
 function logDiag(msg) {
   const box = document.getElementById('diagLog');
@@ -464,7 +474,7 @@ function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 3200);
+  setTimeout(() => el.classList.remove('show'), 3400);
 }
 
 function go(viewId, btn) {
@@ -487,9 +497,7 @@ function switchSub(tab) {
   document.getElementById('subSql').style.display = tab === 'sql' ? 'block' : 'none';
 }
 
-function setPreviewWidth(w) {
-  document.getElementById('previewFrame').style.width = w;
-}
+function setPreviewWidth(w) { document.getElementById('previewFrame').style.width = w; }
 
 document.querySelectorAll('#engineGrid .eng').forEach(el => {
   el.addEventListener('click', () => {
@@ -497,6 +505,130 @@ document.querySelectorAll('#engineGrid .eng').forEach(el => {
     el.classList.add('active');
     selectedEngine = el.dataset.engine;
   });
+});
+
+// === حاقن نظام الإصلاح الذاتي (Auto-Heal) + التحديث عن بُعد (Universal OTA) ===
+function buildOtaRuntime(project) {
+  const repo = (document.getElementById('ghRepo').value.trim() || 'zaaz43707-cell/appforge');
+  const appId = project.id || 'app';
+  const ver = project.version || 1;
+  const manifestUrl = `https://raw.githubusercontent.com/${repo}/main/ota/${appId}/version.json`;
+  return `\n<!-- APPFORGE_RUNTIME_START -->
+<script>
+(function(){
+  // 1) حارس الأخطاء للإصلاح الذاتي داخل AppForge Studio
+  window.addEventListener('error', function(e){
+    try{
+      parent.postMessage({type:'AF_ERROR', msg:e.message||'Error', line:e.lineno||0}, '*');
+    }catch(_){}
+  });
+  window.addEventListener('unhandledrejection', function(e){
+    try{
+      parent.postMessage({type:'AF_ERROR', msg:String(e.reason||'Promise Error'), line:0}, '*');
+    }catch(_){}
+  });
+
+  // 2) نظام التحديثات عن بُعد (Universal OTA) — يحفظ البيانات في localStorage/IndexedDB ولا يلمسها
+  const APP_ID = ${JSON.stringify(appId)};
+  const CUR_VER = ${ver};
+  const VER_URL = ${JSON.stringify(manifestUrl)};
+  const STORE_VER = 'af_ota_ver_' + APP_ID;
+  const STORE_CODE = 'af_ota_code_' + APP_ID;
+
+  // تحميل آخر نسخة محفوظة محلياً إن وُجدت (بدون لمس بيانات التطبيق)
+  try{
+    const savedV = parseInt(localStorage.getItem(STORE_VER)||'0',10);
+    const savedC = localStorage.getItem(STORE_CODE);
+    if(savedV > CUR_VER && savedC && !window.__AF_OTA_BOOTED__){
+      window.__AF_OTA_BOOTED__ = true;
+      document.open(); document.write(savedC); document.close();
+      return;
+    }
+  }catch(_){}
+
+  function mountUI(remote){
+    if(document.getElementById('afOtaFab')) return;
+    const fab = document.createElement('button');
+    fab.id = 'afOtaFab';
+    fab.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:99999;border:0;border-radius:99px;padding:7px 12px;font:700 11px system-ui;background:#0f172a;color:#e2e8f0;border:1px solid #1e293b;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;';
+    const hasUpd = remote && remote.version > Math.max(CUR_VER, parseInt(localStorage.getItem(STORE_VER)||'0',10));
+    fab.textContent = hasUpd ? '🔴 تحديث متاح v' + remote.version : '⚙️ v' + Math.max(CUR_VER, parseInt(localStorage.getItem(STORE_VER)||'0',10));
+    document.body.appendChild(fab);
+
+    fab.onclick = function(){
+      const old = document.getElementById('afOtaModal'); if(old){ old.remove(); return; }
+      const m = document.createElement('div');
+      m.id = 'afOtaModal';
+      m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;';
+      const cur = Math.max(CUR_VER, parseInt(localStorage.getItem(STORE_VER)||'0',10));
+      m.innerHTML = '<div dir="rtl" style="background:#0f172a;color:#f8fafc;border:1px solid #1e293b;border-radius:16px;padding:16px;max-width:320px;width:100%;font-family:system-ui;">'
+        + '<h3 style="margin:0 0 6px;font-size:15px;">⚙️ إعدادات التحديثات</h3>'
+        + '<div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">الإصدار المثبّت حالياً: <b>v'+cur+'</b><br>بياناتك وسجلاتك محفوظة ولن تُمس عند التحديث.</div>'
+        + (hasUpd
+            ? '<div style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);padding:8px;border-radius:10px;font-size:12px;margin-bottom:10px;">✨ يتوفر إصدار أحدث <b>v'+remote.version+'</b><br>'+(remote.notes||'')+'</div>'
+              + '<button id="afDoUpd" style="width:100%;padding:10px;border:0;border-radius:10px;background:#10b981;color:#042016;font-weight:800;cursor:pointer;">⬇️ تنزيل التحديث الآن</button>'
+            : '<div style="font-size:12px;color:#10b981;margin-bottom:10px;">✓ أنت تستخدم أحدث إصدار متاح.</div>')
+        + '<button id="afCloseOta" style="width:100%;margin-top:8px;padding:8px;border:1px solid #1e293b;border-radius:10px;background:#152038;color:#fff;cursor:pointer;">إغلاق</button>'
+        + '</div>';
+      document.body.appendChild(m);
+      document.getElementById('afCloseOta').onclick = ()=>m.remove();
+      const b = document.getElementById('afDoUpd');
+      if(b) b.onclick = async function(){
+        b.textContent = 'جارٍ التنزيل...';
+        try{
+          const r = await fetch(remote.codeUrl + '?t=' + Date.now());
+          if(!r.ok) throw new Error('HTTP '+r.status);
+          const html = await r.text();
+          localStorage.setItem(STORE_VER, String(remote.version));
+          localStorage.setItem(STORE_CODE, html);
+          document.open(); document.write(html); document.close();
+        }catch(err){ b.textContent = 'فشل التنزيل — حاول لاحقاً'; }
+      };
+    };
+  }
+
+  window.addEventListener('DOMContentLoaded', function(){
+    fetch(VER_URL + '?t=' + Date.now())
+      .then(r => r.ok ? r.json() : null)
+      .then(j => mountUI(j))
+      .catch(() => mountUI(null));
+  });
+})();
+<\/script>
+<!-- APPFORGE_RUNTIME_END -->`;
+}
+
+function injectRuntime(code, project) {
+  const clean = (code || '').replace(/<!-- APPFORGE_RUNTIME_START -->[\s\S]*?<!-- APPFORGE_RUNTIME_END -->/g, '');
+  const runtime = buildOtaRuntime(project);
+  if (clean.includes('</body>')) return clean.replace('</body>', runtime + '\n</body>');
+  return clean + runtime;
+}
+
+// === استقبال أخطاء المعاينة وإصلاحها تلقائياً (Auto-Heal) ===
+window.addEventListener('message', async (ev) => {
+  const d = ev.data || {};
+  if (d.type !== 'AF_ERROR' || !activeProject) return;
+  const enabled = document.getElementById('autoHealToggle')?.checked;
+  logDiag(`Preview Error (L${d.line}): ${d.msg}`);
+  if (!enabled || autoHealBusy) return;
+  const key = document.getElementById('geminiKey').value.trim();
+  if (!key) return;
+  autoHealBusy = true;
+  toast('🩹 تم اكتشاف خطأ — جارٍ الإصلاح الذاتي...');
+  try {
+    codeHistory.push(activeProject.code);
+    const prompt = `حدث هذا الخطأ وقت التشغيل في كود HTML التالي:\nالخطأ: ${d.msg} (السطر: ${d.line})\n\nالكود:\n${activeProject.code}\n\nأعد ملف HTML الكامل بعد إصلاح الخطأ فقط بدون أي شرح.`;
+    const fixed = await callGemini(key, prompt);
+    document.getElementById('codeEditor').value = fixed;
+    await saveCodeChanges(true);
+    logDiag('Auto-Heal applied successfully.');
+    toast('✓ تم إصلاح الخطأ تلقائياً وحفظ نسخة تراجع');
+  } catch (e) {
+    logDiag('Auto-Heal failed: ' + e.message);
+  } finally {
+    autoHealBusy = false;
+  }
 });
 
 // === فاحص الأمان وإحصائيات الكود ===
@@ -558,7 +690,7 @@ function refreshBadges() {
   setB('badgeSb', !!u, 'جاهز ✓', 'غير مضاف');
 }
 
-// === كاشف الموديلات الذكي والمصفّى (يتجاهل tts/audio/image تماماً) ===
+// === كاشف الموديلات الذكي والمصفّى ===
 async function getWorkingModel(apiKey) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
   if (!res.ok) throw new Error('HTTP ' + res.status + ' (تعذّر جلب الموديلات)');
@@ -584,7 +716,6 @@ async function testGeminiKey() {
   logDiag('Testing Gemini API key...');
   try {
     const model = await getWorkingModel(key);
-    logDiag('Selected text model: ' + model);
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -601,7 +732,7 @@ async function testGeminiKey() {
 
 async function callGemini(apiKey, prompt) {
   const model = await getWorkingModel(apiKey);
-  logDiag('Generating with ' + model);
+  logDiag('Using model: ' + model);
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -678,7 +809,7 @@ function buildSmartOfflineCode(name, desc, domain, engine) {
     return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;padding:12px}header{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#0f172a;border-radius:12px;border:1px solid #1e293b;margin-bottom:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:10px;text-align:center}.img{font-size:36px;padding:16px 0}.btn{width:100%;padding:8px;border:0;border-radius:8px;background:#10b981;color:#042016;font-weight:800;margin-top:8px;cursor:pointer}</style></head><body><header><strong>🛒 ${safeName}</strong><span id="cart">السلة (0)</span></header><div class="grid"><div class="card"><div class="img">🎧</div><strong>سماعة لاسلكية</strong><div>25$</div><button class="btn" onclick="add(25)">أضف للسلة</button></div><div class="card"><div class="img">⌚</div><strong>ساعة ذكية</strong><div>40$</div><button class="btn" onclick="add(40)">أضف للسلة</button></div><div class="card"><div class="img">📱</div><strong>غطاء حماية</strong><div>10$</div><button class="btn" onclick="add(10)">أضف للسلة</button></div><div class="card"><div class="img">🔋</div><strong>شاحن سريع</strong><div>18$</div><button class="btn" onclick="add(18)">أضف للسلة</button></div></div><script>let c=0,t=0;function add(p){c++;t+=p;document.getElementById('cart').textContent='السلة ('+c+') · '+t+'$';}<\/script></body></html>`;
   }
   if (domain === 'medical') {
-    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;padding:14px}.card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:12px}input,button{width:100%;padding:10px;border-radius:10px;border:1px solid #1e293b;margin-top:8px;box-sizing:border-box;font-family:inherit}input{background:#091020;color:#fff}button{background:#06b6d4;color:#070b14;font-weight:800;border:0}.item{background:#152038;padding:10px;border-radius:10px;margin-top:8px}</style></head><body><div class="card"><h2 style="margin:0">🏥 ${safeName}</h2><small style="color:#94a3b8">${safeDesc || 'إدارة حجوزات المرضى'}</small><input id="pn" placeholder="اسم المريض"><input id="pd" placeholder="التشخيص أو سبب الزيارة"><button onclick="add()">حجز موعد</button></div><div class="card"><h3 style="margin:0">المواعيد القادمة</h3><div id="list"></div></div><script>let items=[];function add(){const n=document.getElementById('pn').value.trim(),d=document.getElementById('pd').value.trim();if(!n)return;items.unshift({n,d});document.getElementById('pn').value='';document.getElementById('pd').value='';document.getElementById('list').innerHTML=items.map(i=>'<div class="item"><strong>'+i.n+'</strong> — '+i.d+'</div>').join('');}<\/script></body></html>`;
+    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;padding:14px}.card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:12px}input,button{width:100%;padding:10px;border-radius:10px;border:1px solid #1e293b;margin-top:8px;box-sizing:border-box;font-family:inherit}input{background:#091020;color:#fff}button{background:#06b6d4;color:#070b14;font-weight:800;border:0}.item{background:#152038;padding:10px;border-radius:10px;margin-top:8px}</style></head><body><div class="card"><h2 style="margin:0">🏥 ${safeName}</h2><small style="color:#94a3b8">${safeDesc || 'إدارة حجوزات المرضى'}</small><input id="pn" placeholder="اسم المريض"><input id="pd" placeholder="التشخيص أو سبب الزيارة"><button onclick="add()">حجز موعد</button></div><div class="card"><h3 style="margin:0">المواعيد القادمة</h3><div id="list"></div></div><script>const KEY='med_${safeName}';let items=JSON.parse(localStorage.getItem(KEY)||'[]');function render(){document.getElementById('list').innerHTML=items.map(i=>'<div class="item"><strong>'+i.n+'</strong> — '+i.d+'</div>').join('');}function add(){const n=document.getElementById('pn').value.trim(),d=document.getElementById('pd').value.trim();if(!n)return;items.unshift({n,d});localStorage.setItem(KEY,JSON.stringify(items));document.getElementById('pn').value='';document.getElementById('pd').value='';render();}render();<\/script></body></html>`;
   }
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeName}</title><style>body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;padding:16px}.card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:12px}input,button{width:100%;padding:10px;border-radius:10px;border:1px solid #1e293b;margin-top:8px;box-sizing:border-box;font-family:inherit}input{background:#091020;color:#fff}button{background:#06b6d4;color:#070b14;font-weight:800;border:0;cursor:pointer}.item{background:#152038;padding:10px;border-radius:10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}</style></head><body><div class="card"><h2 style="margin:0 0 4px">${safeName}</h2><small style="color:#94a3b8">${safeDesc || 'تطبيق أوفلاين'}</small><input id="inp" placeholder="أضف مهمة أو ملاحظة..."><button onclick="add()">إضافة وحفظ</button></div><div class="card"><h3 style="margin:0">القائمة</h3><div id="list"></div></div><script>const KEY='af_note_${safeName}';let items=JSON.parse(localStorage.getItem(KEY)||'[]');function render(){document.getElementById('list').innerHTML=items.map((t,i)=>'<div class="item"><span>'+t+'</span><button style="width:auto;margin:0;padding:4px 10px;background:#ef4444;color:#fff" onclick="del('+i+')">حذف</button></div>').join('');}function add(){const v=document.getElementById('inp').value.trim();if(!v)return;items.unshift(v);localStorage.setItem(KEY,JSON.stringify(items));document.getElementById('inp').value='';render();}function del(i){items.splice(i,1);localStorage.setItem(KEY,JSON.stringify(items));render();}render();<\/script></body></html>`;
 }
@@ -696,6 +827,7 @@ async function generateProject() {
     toast('جارٍ البناء بالذكاء الاصطناعي...');
     try {
       const prompt = `اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS) باللغة العربية (dir="rtl") وثيم داكن (#070b14).
+احفظ كل البيانات في localStorage حتى لا تضيع عند التحديث.
 اسم المشروع: ${name}
 النوع: ${domain}
 المحرك: ${selectedEngine}
@@ -715,7 +847,7 @@ async function generateProject() {
   }
 
   const project = {
-    id: 'p_' + Date.now(), name, domain, desc, source,
+    id: 'p_' + Date.now(), name, domain, desc, source, version: 1,
     engine: selectedEngine, code, sql: buildSQL(domain, name),
     assets: [], updatedAt: new Date().toLocaleString('ar-IQ')
   };
@@ -748,16 +880,18 @@ async function modifyCodeWithAI() {
 
 function openInStudio(p) {
   activeProject = p;
+  if (!activeProject.version) activeProject.version = 1;
   codeHistory = [];
   if (!activeProject.assets) activeProject.assets = [];
   document.getElementById('studioTitle').textContent = p.name;
+  document.getElementById('studioVer').textContent = 'v' + p.version;
   document.getElementById('studioEngine').textContent = p.engine.toUpperCase();
   const srcEl = document.getElementById('studioSource');
   if (srcEl) srcEl.textContent = p.source === 'gemini' ? '🤖 Gemini AI' : '📦 قالب محلي';
   document.getElementById('codeEditor').value = p.code;
   updateCodeStats();
   document.getElementById('sqlEditor').value = p.sql || '';
-  document.getElementById('previewFrame').srcdoc = p.code;
+  document.getElementById('previewFrame').srcdoc = injectRuntime(p.code, p);
   renderAssets();
   go('vStudio');
   switchSub('preview');
@@ -773,7 +907,7 @@ async function saveCodeChanges(skipHistory = false) {
   activeProject.code = next;
   activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
   await idbPut('projects', activeProject);
-  document.getElementById('previewFrame').srcdoc = activeProject.code;
+  document.getElementById('previewFrame').srcdoc = injectRuntime(activeProject.code, activeProject);
   updateCodeStats();
   toast('تم الحفظ وتحديث المعاينة ✓');
 }
@@ -795,6 +929,52 @@ function clearCode() {
   document.getElementById('codeEditor').value = '';
   updateCodeStats();
   toast('تم المسح (اضغط ↩️ تراجع إذا أردت استعادته)');
+}
+
+// === رفع ملف إلى GitHub (مساعد مشترك) ===
+async function ghPutFile(repo, token, path, contentStr, message) {
+  const api = `[https://api.github.com/repos/$](https://api.github.com/repos/$){repo}/contents/${path}`;
+  let sha = undefined;
+  const g = await fetch(api, { headers: { Authorization: `token ${token}` } });
+  if (g.ok) sha = (await g.json()).sha;
+  const b64 = btoa(unescape(encodeURIComponent(contentStr)));
+  const p = await fetch(api, {
+    method: 'PUT',
+    headers: { Authorization: `token ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, content: b64, sha })
+  });
+  if (!p.ok) throw new Error('HTTP ' + p.status);
+}
+
+// === نشر تحديث عن بُعد (Universal OTA) ===
+async function publishOTA() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  const repo = document.getElementById('ghRepo').value.trim();
+  const token = document.getElementById('ghToken').value.trim();
+  if (!repo || !token) { go('vSettings'); return toast('أضف اسم المستودع وGitHub Token في الإعدادات أولاً'); }
+
+  const notes = prompt('اكتب وصفاً مختصراً لهذا التحديث (اختياري):', 'تحسينات وميزات جديدة') || '';
+  const nextVer = (activeProject.version || 1) + 1;
+  activeProject.version = nextVer;
+  const finalHtml = injectRuntime(activeProject.code, activeProject);
+
+  toast(`جارٍ نشر التحديث v${nextVer} عن بُعد...`);
+  try {
+    const codePath = `ota/${activeProject.id}/index.html`;
+    const verPath = `ota/${activeProject.id}/version.json`;
+    const rawCodeUrl = `[https://raw.githubusercontent.com/$](https://raw.githubusercontent.com/$){repo}/main/${codePath}`;
+    await ghPutFile(repo, token, codePath, finalHtml, `OTA ${activeProject.name} v${nextVer}`);
+    const manifest = JSON.stringify({ version: nextVer, notes, codeUrl: rawCodeUrl, updatedAt: new Date().toISOString() }, null, 2);
+    await ghPutFile(repo, token, verPath, manifest, `OTA manifest ${activeProject.name} v${nextVer}`);
+    await idbPut('projects', activeProject);
+    document.getElementById('studioVer').textContent = 'v' + nextVer;
+    logDiag(`OTA published: ${activeProject.name} v${nextVer}`);
+    toast(`تم نشر التحديث v${nextVer} عن بُعد بنجاح ✓`);
+  } catch (e) {
+    activeProject.version = nextVer - 1;
+    logDiag('OTA publish ERROR: ' + e.message);
+    toast('فشل نشر التحديث: ' + e.message);
+  }
 }
 
 async function backupAllProjects() {
@@ -845,16 +1025,16 @@ async function delAsset(i) { activeProject.assets.splice(i, 1); await idbPut('pr
 function exportHtml() {
   if (!activeProject) return toast('اختر مشروعاً أولاً');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([activeProject.code], { type: 'text/html;charset=utf-8' }));
+  a.href = URL.createObjectURL(new Blob([injectRuntime(activeProject.code, activeProject)], { type: 'text/html;charset=utf-8' }));
   a.download = (activeProject.name || 'app') + '.html';
   a.click();
-  toast('تم تحميل ملف HTML ✓');
+  toast('تم تحميل ملف HTML مع نظام OTA ✓');
 }
 async function exportZip() {
   if (!activeProject) return toast('اختر مشروعاً أولاً');
   if (typeof JSZip === 'undefined') return toast('تعذّر تحميل JSZip — استخدم تحميل HTML');
   const zip = new JSZip();
-  zip.file('index.html', activeProject.code);
+  zip.file('index.html', injectRuntime(activeProject.code, activeProject));
   if (activeProject.sql) zip.file('schema.sql', activeProject.sql);
   if (activeProject.assets && activeProject.assets.length) {
     const folder = zip.folder('assets');
@@ -872,23 +1052,13 @@ async function pushToGitHub() {
   const repo = document.getElementById('ghRepo').value.trim();
   const token = document.getElementById('ghToken').value.trim();
   if (!repo || !token) { go('vSettings'); return toast('أضف اسم المستودع وGitHub Token في الإعدادات أولاً'); }
-  toast('جارٍ رفع الكود إلى GitHub...');
+  toast('جارٍ رفع الكود لبناء APK...');
   try {
-    const api = `[https://api.github.com/repos/$](https://api.github.com/repos/$){repo}/contents/www/index.html`;
-    let sha = undefined;
-    const g = await fetch(api, { headers: { Authorization: `token ${token}` } });
-    if (g.ok) sha = (await g.json()).sha;
-    const b64 = btoa(unescape(encodeURIComponent(activeProject.code)));
-    const p = await fetch(api, {
-      method: 'PUT',
-      headers: { Authorization: `token ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: `AppForge V27 build: ${activeProject.name}`, content: b64, sha })
-    });
-    if (!p.ok) throw new Error('HTTP ' + p.status);
-    logDiag('GitHub push OK: ' + activeProject.name);
+    await ghPutFile(repo, token, 'www/index.html', injectRuntime(activeProject.code, activeProject), `AppForge V28 APK: ${activeProject.name}`);
+    logDiag('GitHub APK push OK: ' + activeProject.name);
     toast('تم الرفع! بدأ بناء APK في GitHub Actions ✓');
   } catch (e) {
-    logDiag('GitHub push ERROR: ' + e.message);
+    logDiag('GitHub APK push ERROR: ' + e.message);
     toast('فشل الرفع: تأكد من Token وصلاحية repo');
   }
 }
@@ -912,8 +1082,8 @@ async function renderProjects() {
       <div class="proj-head">
         <div class="proj-title">${p.name}</div>
         <div style="display:flex;gap:4px;">
+          <span class="tag">v${p.version || 1}</span>
           <span class="tag">${p.source === 'gemini' ? '🤖 AI' : '📦 محلي'}</span>
-          <span class="tag">${p.engine}</span>
         </div>
       </div>
       <div class="hint" style="margin:4px 0 8px;">${p.desc || 'بدون وصف'} · ${p.updatedAt || ''}</div>
@@ -937,7 +1107,7 @@ async function delProj(id) {
     await loadSettings();
     await renderProjects();
     document.getElementById('dbStatus').textContent = 'IndexedDB ●';
-    logDiag('AppForge V27 APEX initialized.');
+    logDiag('AppForge V28 APEX initialized (Auto-Heal + OTA ready).');
   } catch (e) {
     document.getElementById('dbStatus').textContent = 'DB Error';
   } finally {
