@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>AppForge V30 PRO</title>
+<title>AppForge V30.1 PRO</title>
 <meta name="theme-color" content="#070b14">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
@@ -180,8 +180,8 @@
 
 <div id="afSplash">
   <div class="splash-logo">AF</div>
-  <div class="splash-title">AppForge V30 PRO</div>
-  <div class="splash-sub">Cloud Sync · Multi-File · Safe OTA · Auth</div>
+  <div class="splash-title">AppForge V30.1 PRO</div>
+  <div class="splash-sub">Auto-Fallback · Cloud Sync · Multi-File · Safe OTA</div>
 </div>
 
 <div id="toast"></div>
@@ -191,8 +191,8 @@
     <div class="brand">
       <div class="brand-badge">AF</div>
       <div>
-        <h1>AppForge V30 PRO</h1>
-        <span>SYNC · MULTI-FILE · OTA · AUTH</span>
+        <h1>AppForge V30.1 PRO</h1>
+        <span>AUTO-FALLBACK · OTA · AUTH</span>
       </div>
     </div>
     <div class="db-pill" id="dbStatus">IndexedDB ●</div>
@@ -363,7 +363,7 @@
           <h2>✨ الذكاء الاصطناعي (Gemini API)</h2>
           <span class="tag" id="badgeGem">غير مضاف</span>
         </div>
-        <div class="hint">لا يُضمَّن أبداً داخل تطبيقات العملاء. يتجاهل موديلات الصوت والصور تلقائياً.</div>
+        <div class="hint">يجرّب الموديلات المتاحة تلقائياً (Auto-Fallback) حتى يجد الموديل الذي يعمل.</div>
         <label>Gemini API Key</label>
         <div class="row" style="margin-top:0;">
           <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
@@ -404,7 +404,7 @@
 
       <div class="card" style="margin-top:12px;">
         <h2>🖥️ سجل التشخيص الحي (Logs)</h2>
-        <div class="hint">يعرض آخر العمليات وأحداث الإصلاح الذاتي وتحديثات OTA.</div>
+        <div class="hint">يعرض آخر العمليات وأحداث الإصلاح الذاتي وتحديثات OTA وتجربة الموديلات.</div>
         <div id="diagLog" class="diag-box">System ready...</div>
       </div>
     </section>
@@ -603,7 +603,6 @@ function buildRuntimeInject(project) {
   return `\n<!-- APPFORGE_RUNTIME_START -->${extras}
 <script>
 (function(){
-  // 1) حارس الأخطاء للإصلاح الذاتي داخل AppForge Studio
   window.addEventListener('error', function(e){
     try{ parent.postMessage({type:'AF_ERROR', msg:e.message||'Error', line:e.lineno||0}, '*'); }catch(_){}
   });
@@ -611,7 +610,6 @@ function buildRuntimeInject(project) {
     try{ parent.postMessage({type:'AF_ERROR', msg:String(e.reason||'Promise Error'), line:0}, '*'); }catch(_){}
   });
 
-  // 2) نظام التحديثات عن بُعد (Safe OTA + Integrity + Rollback) — لا يلمس بيانات المستخدمين
   const APP_ID = ${JSON.stringify(appId)};
   const CUR_VER = ${ver};
   const VER_URL = ${JSON.stringify(manifestUrl)};
@@ -671,7 +669,6 @@ function buildRuntimeInject(project) {
           const r = await fetch(remote.codeUrl + '?t=' + Date.now());
           if(!r.ok) throw new Error('HTTP '+r.status);
           const html = await r.text();
-          // فحص سلامة الملف قبل التثبيت
           if(!html.includes('<html') || !html.includes('</html>') || html.length < 150) throw new Error('الملف غير مكتمل');
           const curSaved = localStorage.getItem(STORE_CODE);
           if(curSaved){ localStorage.setItem(STORE_PREV_CODE, curSaved); localStorage.setItem(STORE_PREV_VER, String(activeV)); }
@@ -789,8 +786,8 @@ function refreshBadges() {
   setB('badgeSb', !!u, 'جاهز ✓', 'غير مضاف');
 }
 
-// === كاشف الموديلات الذكي والمصفّى ===
-async function getWorkingModel(apiKey) {
+// === كاشف الموديلات مع Auto-Fallback تلقائي ===
+async function getCandidateModels(apiKey) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
   if (!res.ok) throw new Error('HTTP ' + res.status + ' (تعذّر جلب الموديلات)');
   const data = await res.json();
@@ -799,28 +796,48 @@ async function getWorkingModel(apiKey) {
     const okMethod = (m.supportedGenerationMethods || []).includes('generateContent');
     const isBad = /tts|audio|image|imagen|veo|embedding|live|robotics|computer-use/.test(n);
     return okMethod && !isBad;
-  });
+  }).map(m => m.name.replace(/^models\//, ''));
+
   if (!list.length) throw new Error('لا توجد موديلات نصوص متاحة لهذا المفتاح');
-  const pick = list.find(m => m.name.includes('2.5-flash'))
-            || list.find(m => m.name.includes('2.0-flash'))
-            || list.find(m => m.name.includes('flash'))
-            || list[0];
-  return pick.name.replace(/^models\//, '');
+  list.sort((a, b) => {
+    const score = s => (s.includes('flash-latest') ? 1 : s.includes('2.0-flash') ? 2 : s.includes('2.5-flash') ? 3 : s.includes('flash') ? 4 : 5);
+    return score(a) - score(b);
+  });
+  return list;
+}
+
+async function generateWithFallback(apiKey, bodyObj) {
+  const models = await getCandidateModels(apiKey);
+  let lastErr = '';
+  for (const model of models.slice(0, 6)) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyObj)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return { model, data };
+      }
+      lastErr = `HTTP ${res.status} (${model})`;
+      logDiag('Skipped ' + lastErr);
+    } catch (e) {
+      lastErr = e.message;
+    }
+  }
+  throw new Error(lastErr || 'لم يستجب أي موديل');
 }
 
 async function testGeminiKey() {
   const key = document.getElementById('geminiKey').value.trim();
   if (!key) return toast('أضف مفتاح Gemini API أولاً ثم اضغط فحص');
-  toast('جارٍ اكتشاف موديل النصوص وفحص الاتصال...');
-  logDiag('Testing Gemini API key...');
+  toast('جارٍ تجربة الموديلات المتاحة تلقائياً...');
+  logDiag('Testing Gemini API key with auto-fallback...');
   try {
-    const model = await getWorkingModel(key);
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: 'قل: OK' }] }] })
+    const { model } = await generateWithFallback(key, {
+      contents: [{ parts: [{ text: 'قل: OK' }] }]
     });
-    if (!res.ok) throw new Error('HTTP ' + res.status + ' (' + model + ')');
     logDiag('Gemini OK with ' + model);
     toast('يعمل بنجاح ✓ الموديل: ' + model);
   } catch (e) {
@@ -830,18 +847,11 @@ async function testGeminiKey() {
 }
 
 async function callGemini(apiKey, prompt) {
-  const model = await getWorkingModel(apiKey);
-  logDiag('Using model: ' + model);
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.35, maxOutputTokens: 4096 }
-    })
+  const { model, data } = await generateWithFallback(apiKey, {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.35, maxOutputTokens: 4096 }
   });
-  if (!res.ok) throw new Error('HTTP ' + res.status + ' (' + model + ')');
-  const data = await res.json();
+  logDiag('Generated with ' + model);
   let txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
   txt = txt.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
   if (!txt.toLowerCase().includes('<html')) throw new Error('كود غير صالح');
@@ -1160,7 +1170,7 @@ async function pushToGitHub() {
   if (!repo || !token) { go('vSettings'); return toast('أضف اسم المستودع وGitHub Token في الإعدادات أولاً'); }
   toast('جارٍ رفع الكود لبناء APK...');
   try {
-    await ghPutFile(repo, token, 'www/index.html', injectRuntime(activeProject.code, activeProject), `AppForge V30 APK: ${activeProject.name}`);
+    await ghPutFile(repo, token, 'www/index.html', injectRuntime(activeProject.code, activeProject), `AppForge V30.1 APK: ${activeProject.name}`);
     logDiag('GitHub APK push OK: ' + activeProject.name);
     toast('تم الرفع! بدأ بناء APK في GitHub Actions ✓');
   } catch (e) {
@@ -1215,7 +1225,7 @@ async function delProj(id) {
     await loadSettings();
     await renderProjects();
     document.getElementById('dbStatus').textContent = 'IndexedDB ●';
-    logDiag('AppForge V30 PRO initialized (Sync + Multi-File + Safe OTA + Auth).');
+    logDiag('AppForge V30.1 PRO initialized (Auto-Fallback ready).');
   } catch (e) {
     document.getElementById('dbStatus').textContent = 'DB Error';
   } finally {
