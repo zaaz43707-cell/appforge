@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>AppForge V30.1 PRO</title>
+<title>AppForge V30.2 PRO</title>
 <meta name="theme-color" content="#070b14">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
@@ -180,8 +180,8 @@
 
 <div id="afSplash">
   <div class="splash-logo">AF</div>
-  <div class="splash-title">AppForge V30.1 PRO</div>
-  <div class="splash-sub">Auto-Fallback · Cloud Sync · Multi-File · Safe OTA</div>
+  <div class="splash-title">AppForge V30.2 PRO</div>
+  <div class="splash-sub">Auto-Fallback · Clean Preview · 16K Output · Safe OTA</div>
 </div>
 
 <div id="toast"></div>
@@ -191,7 +191,7 @@
     <div class="brand">
       <div class="brand-badge">AF</div>
       <div>
-        <h1>AppForge V30.1 PRO</h1>
+        <h1>AppForge V30.2 PRO</h1>
         <span>AUTO-FALLBACK · OTA · AUTH</span>
       </div>
     </div>
@@ -217,7 +217,7 @@
     <section id="vBuilder" class="view">
       <div class="card">
         <h2>⚡ اصنع تطبيق أو لعبة جديدة</h2>
-        <div class="hint">كل مشروع يحصل تلقائياً على الإصلاح الذاتي (Auto-Heal) وتحديثات OTA الآمنة.</div>
+        <div class="hint">تم رفع سقف التوليد إلى 16K توكن مع فحص اكتمال الكود، ويُحقن نظام OTA تلقائياً عند التصدير والنشر.</div>
 
         <label>1. اسم المشروع</label>
         <input id="pName" placeholder="مثال: عيادة الشفاء أو متجر النور">
@@ -299,14 +299,14 @@
             <button class="btn btn-ghost" style="padding:6px;font-size:11px;" onclick="setPreviewWidth('320px')">📱 موبايل</button>
           </div>
           <div class="preview-wrap">
-            <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin"></iframe>
+            <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads"></iframe>
           </div>
           <div class="row">
             <button class="btn btn-ok" onclick="exportZip()">📦 ZIP</button>
             <button class="btn btn-primary" onclick="publishOTA()">📡 نشر تحديث OTA</button>
             <button class="btn btn-warn" onclick="pushToGitHub()">🚀 APK</button>
           </div>
-          <div class="hint" style="margin-top:6px;">• <strong>نشر تحديث OTA:</strong> يرسل التعديل عن بُعد مع فحص السلامة وإمكانية التراجع للنسخة السابقة، بدون فقدان بيانات المستخدمين.</div>
+          <div class="hint" style="margin-top:6px;">• <strong>المعاينة نظيفة:</strong> تُعرض بدون حقن `OTA` حتى تستجيب كل الأيقونات، ويُحقن `OTA` تلقائياً عند التصدير والنشر.</div>
         </div>
 
         <div id="subCode" style="display:none;">
@@ -846,15 +846,20 @@ async function testGeminiKey() {
   }
 }
 
+// === رفع سقف التوليد إلى 16384 + فحص اكتمال الكود ===
 async function callGemini(apiKey, prompt) {
   const { model, data } = await generateWithFallback(apiKey, {
     contents: [{ parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 0.35, maxOutputTokens: 4096 }
+    generationConfig: { temperature: 0.3, maxOutputTokens: 16384 }
   });
   logDiag('Generated with ' + model);
   let txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
   txt = txt.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+  const finish = data?.candidates?.[0]?.finishReason || '';
   if (!txt.toLowerCase().includes('<html')) throw new Error('كود غير صالح');
+  if (!txt.toLowerCase().includes('</html>') || finish === 'MAX_TOKENS') {
+    throw new Error('الكود انقطع بسبب حجمه — جرّب وصفاً أقصر أو قسّمه لمراحل');
+  }
   return txt;
 }
 
@@ -1010,7 +1015,8 @@ function openInStudio(p) {
   document.getElementById('codeEditor').value = p.code;
   updateCodeStats();
   document.getElementById('sqlEditor').value = p.sql || '';
-  document.getElementById('previewFrame').srcdoc = injectRuntime(p.code, p);
+  // معاينة نظيفة بدون حقن OTA حتى تعمل كل الأيقونات
+  document.getElementById('previewFrame').srcdoc = activeProject.code;
   renderAssets();
   go('vStudio');
   switchSub('preview');
@@ -1023,7 +1029,8 @@ async function saveCodeChanges(skipHistory = false) {
   applyEditorToProject();
   activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
   await idbPut('projects', activeProject);
-  document.getElementById('previewFrame').srcdoc = injectRuntime(activeProject.code, activeProject);
+  // معاينة نظيفة بدون حقن OTA حتى تعمل كل الأيقونات
+  document.getElementById('previewFrame').srcdoc = activeProject.code;
   updateCodeStats();
   toast('تم الحفظ وتحديث المعاينة ✓');
 }
@@ -1170,7 +1177,7 @@ async function pushToGitHub() {
   if (!repo || !token) { go('vSettings'); return toast('أضف اسم المستودع وGitHub Token في الإعدادات أولاً'); }
   toast('جارٍ رفع الكود لبناء APK...');
   try {
-    await ghPutFile(repo, token, 'www/index.html', injectRuntime(activeProject.code, activeProject), `AppForge V30.1 APK: ${activeProject.name}`);
+    await ghPutFile(repo, token, 'www/index.html', injectRuntime(activeProject.code, activeProject), `AppForge V30.2 APK: ${activeProject.name}`);
     logDiag('GitHub APK push OK: ' + activeProject.name);
     toast('تم الرفع! بدأ بناء APK في GitHub Actions ✓');
   } catch (e) {
@@ -1225,7 +1232,7 @@ async function delProj(id) {
     await loadSettings();
     await renderProjects();
     document.getElementById('dbStatus').textContent = 'IndexedDB ●';
-    logDiag('AppForge V30.1 PRO initialized (Auto-Fallback ready).');
+    logDiag('AppForge V30.2 PRO initialized (Auto-Fallback + Clean Preview + 16K Output).');
   } catch (e) {
     document.getElementById('dbStatus').textContent = 'DB Error';
   } finally {
