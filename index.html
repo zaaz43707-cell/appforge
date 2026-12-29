@@ -1235,6 +1235,19 @@ async function refineActiveProject() {
 }
 
 // === توليد المشروع مع عقد النظام الصارم وعزل localStorage ===
+function setGenProgress(show, pct, text) {
+  const wrap = document.getElementById('genProgressWrap');
+  const bar = document.getElementById('genProgressBar');
+  const txt = document.getElementById('genProgressText');
+  const num = document.getElementById('genProgressPct');
+  if (!wrap) return;
+  wrap.style.display = show ? 'block' : 'none';
+  if (bar && typeof pct === 'number') bar.style.width = pct + '%';
+  if (num && typeof pct === 'number') num.textContent = pct + '%';
+  if (txt && text) txt.textContent = text;
+}
+
+// === توليد المشروع مع عقد النظام الصارم وعزل localStorage ===
 async function generateProject() {
   const name = document.getElementById('pName').value.trim() || 'مشروع جديد';
   const rawDomain = document.getElementById('pDomain').value;
@@ -1246,21 +1259,26 @@ async function generateProject() {
   const gemKey = document.getElementById('geminiKey').value.trim();
   const pid = 'p_' + Date.now();
 
+  setGenProgress(true, 15, 'جارٍ تحليل الفكرة وتجهيز الهيكل...');
   let code = '';
   let source = 'offline';
   if (gemKey && desc) {
     toast('جارٍ البناء بالذكاء الاصطناعي مع فحص الجودة...');
     try {
-      const prompt = 'أنت مبرمج تطبيقات ويب محترف. اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS) باللغة العربية (dir="rtl") وثيم داكن (#070b14).\nقواعد إلزامية لا يجوز مخالفتها:\n1. ممنوع تماماً استخدام alert() أو prompt() أو confirm() في أي مكان.\n2. ممنوع أي زر شكلي أو مؤقت (placeholder) أو نص مثل "قريباً".\n3. كل زر وأيقونة وتبويب وإعداد يجب أن يفتح نافذة منبثقة (Modal) أو صفحة داخلية حقيقية تعمل فعلياً.\n4. احفظ كل البيانات في localStorage باستخدام البادئة app_' + pid + '_ حتى لا تتداخل بيانات المشاريع.\n' + (useSupabase ? 'اجعل الكود يدعم window.afSB للمزامنة مع Supabase عند توفره.\n' : '') + 'اسم المشروع: ' + name + '\nالنوع: ' + domain + '\nالمحرك: ' + selectedEngine + '\nالفكرة: ' + desc + '\nأعد ملف HTML الكامل فقط بدون أي شرح.'+ (pStyleVal ? ' طراز التصميم: ' + pStyleVal : '');
+      const prompt = 'أنت مبرمج تطبيقات ويب محترف. اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS) باللغة العربية (dir="rtl") وثيم داكن (#070b14).\nقواعد إلزامية لا يجوز مخالفتها:\n1. ممنوع تماماً استخدام alert() أو prompt() أو confirm() في أي مكان.\n2. ممنوع أي زر شكلي أو مؤقت (placeholder) أو نص مثل "قريباً".\n3. كل زر وأيقونة وتبويب وإعداد يجب أن يفتح نافذة منبثقة (Modal) أو صفحة داخلية حقيقية تعمل فعلياً.\n4. احفظ كل البيانات في localStorage باستخدام البادئة app_' + pid + '_ حتى لا تتداخل بيانات المشاريع.\n5. الصوت والنطق (إلزامي عند الحاجة لأي صوت في أي مجال): لا تعتمد على روابط صوت خارجية قد تفشل. للنطق والكلام بأي لغة استخدم window.speechSynthesis مع اختيار الصوت المناسب وتفعيل cancel() قبل speak()، وللمؤثرات الصوتية المتنوعة (أزرار، نجاح، خطأ، محركات، حيوانات/طيور، موسيقى) استخدم Web Audio API (AudioContext) لتوليد الصوت برمجياً فور تفاعل المستخدم مع استدعاء audioCtx.resume() داخل حدث click.\n6. التجاوب التام مع كل الأجهزة (Android / iPhone / Tablet): صمّم الواجهة لتعمل على جميع المقاسات بدون تداخل أو قصّ. استخدم viewport-fit=cover و box-sizing:border-box و min-height:100dvh و overflow-y:auto و padding-bottom:env(safe-area-inset-bottom) واجعل البطاقات والأزرار مرنة (max-width:100%, width:100% عند الحاجة).\n7. التنقل والرجوع: كل شاشة أو نافذة داخلية يجب أن تحتوي على زر رجوع/إغلاق واضح داخل التطبيق بالإضافة إلى دعم زر الرجوع في الهاتف.\n' + (useSupabase ? 'اجعل الكود يدعم window.afSB للمزامنة مع Supabase عند توفره.\n' : '') + 'اسم المشروع: ' + name + '\nالنوع: ' + domain + '\nالمحرك: ' + selectedEngine + '\nالفكرة: ' + desc + '\nأعد ملف HTML الكامل فقط بدون أي شرح.' + (pStyleVal ? ' طراز التصميم: ' + pStyleVal : '');
+      setGenProgress(true, 45, 'جارٍ البناء عبر الذكاء الاصطناعي...');
       code = await callGemini(gemKey, prompt);
+      setGenProgress(true, 85, 'تم اجتياز فحص الجودة — جارٍ الحفظ...');
       source = 'gemini';
       toast('تم البناء واجتياز فحص الجودة بنجاح ✓');
     } catch (e) {
+      setGenProgress(true, 75, 'تعذّر الاتصال — جارٍ بناء قالب محلي بديل...');
       logDiag('Fallback to offline: ' + e.message);
       toast('تعذّر Gemini (' + e.message + ') — تم بناء قالب محلي');
       code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
     }
   } else {
+    setGenProgress(true, 70, 'جارٍ بناء قالب ذكي أوفلاين...');
     code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
     toast('تم بناء قالب ذكي أوفلاين ✓');
   }
@@ -1272,8 +1290,10 @@ async function generateProject() {
     updatedAt: new Date().toLocaleString('ar-IQ')
   };
   await idbPut('projects', project);
-  openInStudio(project);
+  setGenProgress(true, 100, 'اكتمل البناء! جارٍ فتح الاستوديو...');
+  setTimeout(() => { setGenProgress(false, 0, ''); openInStudio(project); }, 250);
 }
+
 
 async function modifyCodeWithAI() {
   if (!activeProject) return toast('افتح مشروعاً أولاً');
