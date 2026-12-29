@@ -902,7 +902,7 @@ async function getCandidateModels(apiKey) {
   }).map(m => m.name.replace(/^models\//, ''));
   if (!list.length) throw new Error('لا توجد موديلات نصوص متاحة لهذا المفتاح');
   list.sort((a, b) => {
-    const score = s => (s.includes('2.5-pro') ? 1 : s.includes('pro') && !s.includes('lite') ? 2 : s.includes('2.5-flash') && !s.includes('lite') ? 3 : s.includes('flash') && !s.includes('lite') ? 4 : 5);
+    const score = s => (s.includes('2.5-flash') && !s.includes('lite') ? 1 : s.includes('flash') && !s.includes('lite') && !s.includes('preview') ? 2 : s.includes('flash') && !s.includes('lite') ? 3 : s.includes('flash') ? 4 : s.includes('2.5-pro') ? 5 : 6);
     return score(a) - score(b);
   });
   return list;
