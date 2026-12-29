@@ -911,7 +911,7 @@ async function getCandidateModels(apiKey) {
 async function generateWithFallback(apiKey, bodyObj) {
   const models = await getCandidateModels(apiKey);
   let lastErr = '';
-  for (const model of models.slice(0, 6)) {
+  for (const model of models.slice(0, 10)) {
     try {
       const res = await fetchWithTimeout(
         'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey),
