@@ -897,7 +897,7 @@ async function getCandidateModels(apiKey) {
   const list = (data.models || []).filter(m => {
     const n = (m.name || '').toLowerCase();
     const okMethod = (m.supportedGenerationMethods || []).includes('generateContent');
-    const isBad = /tts|audio|image|imagen|veo|embedding|live|robotics|computer-use/.test(n);
+    const isBad = /tts|audio|image|imagen|veo|embedding|live|robotics|computer-use|nano-banana|lyria|customtools/.test(n);
     return okMethod && !isBad;
   }).map(m => m.name.replace(/^models\//, ''));
   if (!list.length) throw new Error('لا توجد موديلات نصوص متاحة لهذا المفتاح');
