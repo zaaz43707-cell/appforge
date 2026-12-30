@@ -2004,7 +2004,12 @@ function escapeHtml(s) {
 // === IndexedDB ===
 function openDB() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VER);
+    let req;
+    try {
+      req = indexedDB.open(DB_NAME, DB_VER);
+    } catch (err) {
+      return reject(err);
+    }
     req.onupgradeneeded = e => {
       const d = e.target.result;
       if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' });
@@ -2020,58 +2025,118 @@ function openDB() {
         d.createObjectStore('ecosystem', { keyPath: 'id' });
       }
     };
-    req.onsuccess = e => { db = e.target.result; resolve(db); };
-    req.onerror = e => reject(e.target.error);
+    req.onblocked = () => {
+      if (typeof logDiag === 'function') logDiag('IndexedDB open blocked — close other tabs using this DB.');
+    };
+    req.onsuccess = e => {
+      db = e.target.result;
+      db.onclose = () => { db = null; };
+      db.onversionchange = () => { try { db.close(); } catch (_) {} db = null; };
+      resolve(db);
+    };
+    req.onerror = e => reject((e && e.target && e.target.error) || new Error('IndexedDB open failed'));
   });
 }
-function notifyIdbCountChanged(store) {
-  if (store === 'projects' || store === 'snapshots' || store === 'templates' || store === 'ecosystem') {
-    if (typeof refreshIdbCounterUI === 'function') {
-      try { refreshIdbCounterUI(); } catch (_) {}
+
+function notifyIdbCountChanged(store, action = 'update', key = '') {
+  if (store !== 'projects' && store !== 'snapshots' && store !== 'templates' && store !== 'ecosystem') return;
+  let dispatched = false;
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('af:idb-updated', { detail: { store, action, key, ts: Date.now() } }));
+      dispatched = true;
     }
+  } catch (_) {}
+  if (!dispatched && typeof refreshIdbCounterUI === 'function') {
+    try { refreshIdbCounterUI(); } catch (_) {}
   }
 }
+
 async function ensureDbReady() {
   if (!db) await openDB();
   return db;
 }
-function idbPut(store, val) {
-  return ensureDbReady().then((activeDb) => new Promise((res, rej) => {
-    const tx = activeDb.transaction(store, 'readwrite');
-    tx.objectStore(store).put(val);
-    tx.oncomplete = () => {
-      notifyIdbCountChanged(store);
-      res(true);
+
+function runIdbWriteTx(activeDb, store, action, executor) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      const outErr = err instanceof Error ? err : new Error(String((err && err.message) || err || ('IndexedDB ' + action + ' failed')));
+      if (typeof logDiag === 'function') logDiag('IDB ' + action + ' error [' + store + ']: ' + outErr.message);
+      reject(outErr);
     };
-    tx.onerror = e => rej(e.target.error);
-  }));
+    let tx;
+    try {
+      tx = activeDb.transaction(store, 'readwrite');
+    } catch (err) {
+      return fail(err);
+    }
+    tx.oncomplete = () => {
+      if (settled) return;
+      settled = true;
+      resolve(true);
+    };
+    tx.onerror = (e) => fail((e && e.target && e.target.error) || tx.error || new Error('Transaction error'));
+    tx.onabort = (e) => fail((e && e.target && e.target.error) || tx.error || new Error('Transaction aborted'));
+    try {
+      const req = executor(tx.objectStore(store));
+      if (req) req.onerror = (e) => fail((e && e.target && e.target.error) || req.error || new Error('Request error'));
+    } catch (err) {
+      try { tx.abort(); } catch (_) {}
+      fail(err);
+    }
+  });
 }
-function idbGetAll(store) {
-  return ensureDbReady().then((activeDb) => new Promise((res, rej) => {
-    const tx = activeDb.transaction(store, 'readonly');
+
+async function idbPut(store, val) {
+  const activeDb = await ensureDbReady();
+  await runIdbWriteTx(activeDb, store, 'put', (objStore) => objStore.put(val));
+  const key = (val && (val.id !== undefined ? val.id : val.k)) || '';
+  notifyIdbCountChanged(store, 'put', key);
+  return true;
+}
+
+async function idbGetAll(store) {
+  const activeDb = await ensureDbReady();
+  return await new Promise((res, rej) => {
+    let tx;
+    try {
+      tx = activeDb.transaction(store, 'readonly');
+    } catch (err) {
+      return rej(err);
+    }
     const req = tx.objectStore(store).getAll();
     req.onsuccess = () => res(req.result || []);
-    req.onerror = e => rej(e.target.error);
-  }));
+    req.onerror = e => rej((e && e.target && e.target.error) || req.error);
+    tx.onerror = e => rej((e && e.target && e.target.error) || tx.error);
+    tx.onabort = e => rej((e && e.target && e.target.error) || tx.error || new Error('Read aborted'));
+  });
 }
-function idbGet(store, key) {
-  return ensureDbReady().then((activeDb) => new Promise((res, rej) => {
-    const tx = activeDb.transaction(store, 'readonly');
+
+async function idbGet(store, key) {
+  const activeDb = await ensureDbReady();
+  return await new Promise((res, rej) => {
+    let tx;
+    try {
+      tx = activeDb.transaction(store, 'readonly');
+    } catch (err) {
+      return rej(err);
+    }
     const req = tx.objectStore(store).get(key);
     req.onsuccess = () => res(req.result);
-    req.onerror = e => rej(e.target.error);
-  }));
+    req.onerror = e => rej((e && e.target && e.target.error) || req.error);
+    tx.onerror = e => rej((e && e.target && e.target.error) || tx.error);
+    tx.onabort = e => rej((e && e.target && e.target.error) || tx.error || new Error('Read aborted'));
+  });
 }
-function idbDelete(store, key) {
-  return ensureDbReady().then((activeDb) => new Promise((res, rej) => {
-    const tx = activeDb.transaction(store, 'readwrite');
-    tx.objectStore(store).delete(key);
-    tx.oncomplete = () => {
-      notifyIdbCountChanged(store);
-      res(true);
-    };
-    tx.onerror = e => rej(e.target.error);
-  }));
+
+async function idbDelete(store, key) {
+  const activeDb = await ensureDbReady();
+  await runIdbWriteTx(activeDb, store, 'delete', (objStore) => objStore.delete(key));
+  notifyIdbCountChanged(store, 'delete', key);
+  return true;
 }
 
 // === آلة الزمن وسجل النسخ الدائم داخل IndexedDB (آخر 10 نسخ لكل مشروع) ===
@@ -9936,6 +10001,12 @@ if (typeof document !== 'undefined') {
       const vSettings = document.getElementById('vSettings');
       if (vSettings && vSettings.classList.contains('active')) startPerfMonitorLoop();
     }
+  });
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('af:idb-updated', () => {
+    refreshIdbCounterUI();
   });
 }
 

@@ -324,3 +324,9 @@ if (typeof document !== 'undefined') {
     }
   });
 }
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('af:idb-updated', () => {
+    refreshIdbCounterUI();
+  });
+}

@@ -18,6 +18,9 @@ on:
       - 'app.html'
       - 'style.css'
       - 'app.js'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'capacitor.config.json'
       - 'www/**'
       - '.github/workflows/**'
 
@@ -69,14 +72,15 @@ jobs:
             if [ -f "manifest.json" ]; then cp -f manifest.json www/manifest.json; fi
           fi
 
-          rm -f package.json package-lock.json capacitor.config.json
+          rm -f package.json package-lock.json
           rm -rf android node_modules
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npm install @capacitor/splash-screen@6 @capacitor/status-bar@6
           npm install @capacitor/camera@6 @capacitor/filesystem@6 @capacitor/local-notifications@6 @capacitor/haptics@6
 
-          cat << 'EOF' > capacitor.config.json
+          if [ ! -f "capacitor.config.json" ]; then
+            cat << 'EOF' > capacitor.config.json
           {
             "appId": "com.appforge.generated",
             "appName": "AppForge",
@@ -101,6 +105,7 @@ jobs:
             }
           }
           EOF
+          fi
 
           npx cap add android
           npx cap sync android
