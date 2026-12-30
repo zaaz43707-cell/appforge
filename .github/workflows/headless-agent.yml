@@ -1,4 +1,4 @@
-name: Secure Headless Agent (Telegram + Discord Fallback)
+name: Secure Headless Agent (Background Component Studio)
 
 on:
   repository_dispatch:
@@ -9,6 +9,14 @@ on:
         description: 'فكرة التطبيق المطلوب توليده (يُفتح له Branch + PR فقط دون لمس main)'
         required: true
         type: string
+      engine:
+        description: 'محرك البناء'
+        required: false
+        default: 'component'
+        type: choice
+        options:
+          - component
+          - classic
   schedule:
     # فحص مجدول كل 30 دقيقة لأوامر /build المصرّح بها فقط من تلغرام
     - cron: '*/30 * * * *'
@@ -30,26 +38,39 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run Secure Headless Agent
+      - name: Run Secure Background Component Studio
         id: agent
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ALLOWED_CHAT_ID: ${{ secrets.TELEGRAM_ALLOWED_CHAT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          CUSTOM_AI_URL: ${{ secrets.CUSTOM_AI_URL }}
+          CUSTOM_AI_MODEL: ${{ secrets.CUSTOM_AI_MODEL }}
+          CUSTOM_AI_KEY: ${{ secrets.CUSTOM_AI_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CLOUD_PROXY_URL: ${{ secrets.CLOUD_PROXY_URL }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           AGENT_IDEA: ${{ github.event.client_payload.idea || github.event.inputs.idea || '' }}
+          AGENT_ENGINE: ${{ github.event.client_payload.engine || github.event.inputs.engine || 'component' }}
           INCOMING_CHAT_ID: ${{ github.event.client_payload.chat_id || '' }}
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            node scripts/headless-agent.mjs --mode=telegram-poll
+            node scripts/headless-agent.mjs --mode=telegram-poll --engine="$AGENT_ENGINE"
           elif [ "${{ github.event_name }}" = "repository_dispatch" ]; then
-            node scripts/headless-agent.mjs --mode=dispatch
+            node scripts/headless-agent.mjs --mode=dispatch --engine="$AGENT_ENGINE"
           else
-            node scripts/headless-agent.mjs --mode=manual
+            node scripts/headless-agent.mjs --mode=manual --engine="$AGENT_ENGINE"
           fi
+
+      - name: Upload Generated App Artifact (Direct Download)
+        if: steps.agent.outputs.has_output == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ steps.agent.outputs.slug }}
+          path: apps/${{ steps.agent.outputs.slug }}/
+          retention-days: 14
 
       - name: Create Isolated Branch & Open Pull Request (NEVER pushes to main)
         if: steps.agent.outputs.has_output == 'true'
@@ -58,6 +79,8 @@ jobs:
           BRANCH: ${{ steps.agent.outputs.branch }}
           SLUG: ${{ steps.agent.outputs.slug }}
           MODEL: ${{ steps.agent.outputs.model }}
+          ENGINE: ${{ steps.agent.outputs.engine }}
+          FILE_COUNT: ${{ steps.agent.outputs.file_count }}
           PAGES_URL: ${{ steps.agent.outputs.pages_url }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
@@ -69,16 +92,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add "apps/$SLUG/"
-          git commit -m "feat(headless-agent): generate Gold Standard app $SLUG"
+          git commit -m "feat(headless-agent): build verified $ENGINE app $SLUG ($FILE_COUNT files)"
           git push -u origin "$BRANCH"
           PR_URL=$(gh pr create \
             --base main \
             --head "$BRANCH" \
-            --title "وكيل AppForge: تطبيق جديد ($SLUG)" \
-            --body "تم توليد هذا التطبيق تلقائياً عبر الوكيل الذكي باستخدام \`$MODEL\` داخل فرع معزول (\`$BRANCH\`) دون لمس \`main\`.\n\n- المسار: \`apps/$SLUG/\`\n- رابط GitHub Pages بعد الدمج: $PAGES_URL")
+            --title "استوديو AppForge بالخلفية: تطبيق جديد ($SLUG)" \
+            --body "تم توليد وفحص هذا التطبيق تلقائياً بالخلفية عبر محرك \`$ENGINE\` باستخدام \`$MODEL\` ($FILE_COUNT ملفات) داخل فرع معزول (\`$BRANCH\`) دون لمس \`main\`.\n\n- المسار: \`apps/$SLUG/\`\n- رابط GitHub Pages بعد الدمج: $PAGES_URL\n- يمكنك أيضاً تحميل الملفات مباشرةً من Artifacts في تشغيل GitHub Actions.")
           echo "Opened PR: $PR_URL"
           if [ -n "$DISCORD_WEBHOOK_URL" ]; then
             curl -fsS -H "Content-Type: application/json" \
-              -d "{\"content\":\"🔀 تم فتح Pull Request جديد للتطبيق **$SLUG**:\n$PR_URL\"}" \
+              -d "{\"content\":\"🔀 تم فتح Pull Request جديد للتطبيق **$SLUG** ($FILE_COUNT ملفات · \`$ENGINE\`):\n$PR_URL\"}" \
               "$DISCORD_WEBHOOK_URL" || true
           fi
