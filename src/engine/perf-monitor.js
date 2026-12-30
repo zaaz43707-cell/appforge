@@ -307,6 +307,8 @@ async function refreshPerfMonitorMetrics(lightOnly = false) {
 function openPerfMonitor() {
   go('vSettings');
   setTimeout(() => {
+    const grp = document.getElementById('settingsPerfGroup');
+    if (grp) grp.open = true;
     const card = document.getElementById('perfMonitorCard');
     if (card && typeof card.scrollIntoView === 'function') {
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });

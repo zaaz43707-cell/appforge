@@ -84,16 +84,16 @@
   select{
     white-space:normal;overflow-wrap:anywhere;text-overflow:ellipsis;
   }
-  #aiFallbackOrder{
+  #aiFallbackOrder,#selfEditMode,#selfEditFile{
     width:100%;max-width:100%;min-width:0;box-sizing:border-box;
     white-space:normal;word-break:break-word;line-height:1.4;
     font-size:13.5px;padding:10px 10px;direction:rtl;text-align:right;
   }
-  #aiFallbackOrder option{
+  #aiFallbackOrder option,#selfEditMode option,#selfEditFile option{
     white-space:normal;font-size:13.5px;padding:6px;
   }
   @media (max-width:420px){
-    #aiFallbackOrder{font-size:12.5px;padding:9px 8px;}
+    #aiFallbackOrder,#selfEditMode,#selfEditFile{font-size:12.5px;padding:9px 8px;}
   }
   input:disabled,select:disabled,textarea:disabled{opacity:.55;cursor:not-allowed;background:#070c17;}
   input:focus,select:focus,textarea:focus{border-color:var(--accent);}
@@ -286,7 +286,9 @@
   .dbg-chip.active{background:rgba(6,182,212,.15);color:var(--accent);border-color:var(--accent);}
   .dbg-status{
     display:none;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.35);
-    color:#a5f3fc;border-radius:10px;padding:8px 10px;font-size:11.5px;margin-bottom:8px;
+    color:#a5f3fc;border-radius:10px;padding:9px 11px;font-size:12px;margin-bottom:8px;
+    line-height:1.5;overflow-wrap:anywhere;word-break:break-word;
+    direction:rtl;text-align:right;unicode-bidi:plaintext;
   }
   .dbg-status.show{display:block;}
   .dbg-list{
@@ -654,9 +656,22 @@
     font-size:12px;
     color:#f8fafc;
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    line-height:1.45;
+    unicode-bidi:isolate;
+  }
+  .pm-tile strong[dir="ltr"]{
+    direction:ltr;
+    text-align:right;
+  }
+  .pm-tile-wide{
+    grid-column:1 / -1;
+  }
+  .af-num{
+    unicode-bidi:isolate;
+    direction:ltr;
+    display:inline-block;
   }
   .pm-ai-box{
     margin-top:8px;
@@ -677,7 +692,7 @@
     color:var(--muted);
     flex-wrap:wrap;
   }
-  .pm-ai-row strong{color:#67e8f9;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;overflow-wrap:anywhere;}
+  .pm-ai-row strong{color:#67e8f9;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;overflow-wrap:anywhere;unicode-bidi:isolate;}
 </style>
 </head>
 <body style="background:#070b14;color:#f8fafc;margin:0;">
@@ -771,13 +786,13 @@
 
 <div id="afSelfEditOverlay" onclick="if(event.target===this) closeSelfEditModal()">
   <div class="af-modal se-modal" role="dialog" aria-modal="true">
-    <h3>🛠️ وضع التطوير الذاتي الاحترافي (Multi-File Self-Edit)</h3>
-    <p>اطلب تطوير ميزة أو إصلاح خطأ في <strong>AppForge نفسه</strong>. يكتشف النظام الملفات المعنية تلقائياً، يولّد <strong>Unified Diff / Patch</strong> للأسطر المتغيرة فقط لتقليل زمن الاستجابة ومنع انقطاع الاتصال، يعرض الفروقات ويحذّر من أي حذف مفرط، ثم يرفعها ذرّياً في <strong>Branch + PR واحد</strong> (ممنوع الدفع لـ <code>main</code>).</p>
+    <h3>🛠️ التطوير الذاتي (Self-Edit)</h3>
+    <p>اكتب التعديل المطلوب على <strong>AppForge نفسه</strong>. يختار النظام الملفات تلقائياً، يولّد تعديلاً خفيفاً، ويعرض لك الفروقات قبل فتح <strong>Pull Request</strong> آمن (دون تعديل <code>main</code> مباشرة).</p>
 
     <label style="margin-top:0;">وضع اختيار الملفات</label>
     <select id="selfEditMode" onchange="onSelfEditModeChange()">
-      <option value="auto" selected>🤖 تحديد الملفات تلقائياً (Smart Multi-File — موصى به)</option>
-      <option value="manual">🎯 تحديد ملف واحد يدوياً (اختياري)</option>
+      <option value="auto" selected>🤖 تحديد تلقائي للملفات (موصى به)</option>
+      <option value="manual">🎯 اختيار ملف واحد يدوياً</option>
     </select>
 
     <div id="selfEditManualWrap" style="display:none;margin-top:6px;">
@@ -1394,137 +1409,148 @@
         <button class="btn btn-warn" id="btnToggleLock" style="width:auto;margin:0;padding:8px 14px;" onclick="toggleSettingsLock()">🔓 فتح التعديل</button>
       </div>
 
-      <div class="card" id="perfMonitorCard">
-        <div class="proj-head">
-          <h2>📊 مراقبة الأداء والتشغيل بدون إنترنت</h2>
-          <span class="tag" id="pmAiModeBadge">الوضع الصارم ✓</span>
-        </div>
-        <div class="hint">يراقب سرعة الواجهة (FPS)، الذاكرة، حالة الشبكة، الكاش (Service Worker)، ومقاييس الذكاء الاصطناعي لحظة بلحظة. يتوقف عداد FPS تلقائياً خارج هذه الشاشة لتوفير البطارية.</div>
-        <div class="pm-grid">
-          <div class="pm-tile"><span>سرعة الواجهة</span><strong id="pmFpsVal">— FPS</strong></div>
-          <div class="pm-tile"><span>الذاكرة (Heap)</span><strong id="pmMemVal">—</strong></div>
-          <div class="pm-tile"><span>حالة الشبكة</span><strong id="pmNetVal">—</strong></div>
-          <div class="pm-tile"><span>Service Worker</span><strong id="pmSwVal">—</strong></div>
-          <div class="pm-tile"><span>ملفات الكاش</span><strong id="pmCacheVal">—</strong></div>
-          <div class="pm-tile"><span>IndexedDB</span><strong id="pmIdbVal">—</strong></div>
-        </div>
-        <div class="pm-ai-box">
-          <div class="pm-ai-row"><span>آخر نموذج:</span><strong id="pmAiModelVal" dir="ltr">—</strong></div>
-          <div class="pm-ai-row"><span>زمن الاستجابة:</span><strong id="pmAiLatencyVal" dir="ltr">—</strong></div>
-          <div class="pm-ai-row"><span>الإحصائيات:</span><strong id="pmAiStatsVal">—</strong></div>
-        </div>
-        <div class="row wrap-row" style="margin-top:8px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="checkSwUpdate()">↻ فحص تحديث أوفلاين</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="refreshPerfMonitorMetrics()">📊 تحديث القراءات</button>
-          <button type="button" class="btn btn-danger btn-sm" onclick="clearAppCache()">🧹 مسح الكاش</button>
-        </div>
-        <button type="button" class="btn btn-ok btn-sm" id="btnApplySwUpdate" style="display:none;margin-top:6px;" onclick="applySwUpdateNow()">✨ تفعيل الإصدار الجديد المحمّل الآن</button>
-      </div>
-
-      <div class="af-sec-label">🔑 الربط الأساسي للذكاء الاصطناعي والسحابة</div>
-
       <div class="card" id="cloudProxyCard">
         <div class="proj-head">
-          <h2>☁️ البروكسي السحابي الافتراضي (يعمل فوراً بدون مفاتيح)</h2>
+          <h2>☁️ الذكاء الاصطناعي (جاهز فوراً بدون مفاتيح)</h2>
           <span class="tag" id="badgeProxy" style="color:#10b981;border-color:rgba(16,185,129,.4);">مفعّل افتراضياً ✓</span>
         </div>
-        <div class="hint">يرسل جميع طلبات الذكاء الاصطناعي تلقائياً بصيغة <code>OpenAI Chat Completions</code> (<code>POST</code> مع <code>messages</code> و<code>temperature</code>) دون الحاجة لإدخال أي مفتاح API داخل التطبيق.</div>
+        <div class="hint">يعمل التطبيق مباشرة عبر البروكسي السحابي دون الحاجة لإدخال أي مفتاح API. أضف مفاتيح احتياطية بالأسفل فقط إذا أردت بديلاً إضافياً.</div>
         <label class="toggle-row" style="margin-top:8px;border-color:rgba(6,182,212,.45);background:rgba(6,182,212,.09);">
           <input type="checkbox" id="aiProxyEnabled" checked disabled>
-          <span>⚡ تفعيل البروكسي السحابي كخيار أساسي وافتراضي</span>
+          <span>⚡ تفعيل البروكسي السحابي كخيار أساسي</span>
         </label>
         <label>رابط البروكسي السحابي (Cloudflare Worker)</label>
         <input id="aiProxyUrl" type="url" dir="ltr" value="https://appforge-ai.zaaz43707.workers.dev" placeholder="https://appforge-ai.zaaz43707.workers.dev" disabled>
-        <button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="testCloudProxy()">🧪 فحص البروكسي السحابي</button>
-      </div>
-
-      <div class="card">
-        <div class="proj-head">
-          <h2>✨ مفاتيح Gemini احتياطية (اختياري — Multi-Key)</h2>
-          <span class="tag" id="badgeGem">اختياري</span>
-        </div>
-        <div class="hint">تم استبعاد النماذج القديمة/المتوقفة (مثل <code>gemini-2.5-flash</code> و<code>gemini-2.5-pro</code> و<code>2.0</code>/<code>1.5</code>) لمنع أخطاء <strong>HTTP 404</strong>، مع تدوير تلقائي للمفاتيح عند <strong>HTTP 429</strong> وتجاهل النماذج المعطوبة مؤقتاً (Cooldown).</div>
-        <label class="toggle-row" style="margin-top:8px;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08);">
-          <input type="checkbox" id="aiStrictStrongMode" checked disabled>
-          <span>🛡️ منع النماذج الخفيفة (<code>flash-lite</code> / <code>mini</code> / <code>8b</code>) والاعتماد على النماذج القوية فقط</span>
-        </label>
-        <label>المفتاح الأساسي (Gemini API Key)</label>
-        <div class="row" style="margin-top:0;">
-          <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('geminiKey',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-        <label>مفاتيح Gemini إضافية للتدوير التلقائي (API Key Rotation)</label>
-        <textarea id="geminiKeysExtra" dir="ltr" placeholder="AIza... (مفتاح في كل سطر أو مفصول بفاصلة)" style="min-height:68px;font-family:ui-monospace,monospace;font-size:13px;" disabled></textarea>
-        <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">اختياري — التطبيق يعمل فوراً عبر البروكسي السحابي، ويمكنك إضافة مفاتيح Gemini كنسخة احتياطية إضافية.</div>
-        <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 فحص جميع مفاتيح Gemini واكتشاف النماذج النشطة</button>
-      </div>
-
-      <div class="card">
-        <div class="proj-head">
-          <h2>🛟 مزوّدات بديلة مجانية (Auto-Fallback)</h2>
-          <span class="tag" id="badgeFallback">اختياري</span>
-        </div>
-        <div class="hint">تعمل تلقائياً عند تعذّر البروكسي السحابي أو نفاد حصة Gemini (429)، كما يمكنك تغيير الأولوية من هنا.</div>
-        <label>أولوية المزوّدات (Fallback Order)</label>
-        <select id="aiFallbackOrder" disabled>
-          <option value="proxy_first" selected>البروكسي السحابي أولاً ← Gemini ← Groq ← OpenRouter</option>
-          <option value="gemini_groq_openrouter">Gemini ← Groq (120B) ← OpenRouter</option>
-          <option value="gemini_openrouter_groq">Gemini ← OpenRouter ← Groq</option>
-          <option value="groq_first">Groq (120B) ← OpenRouter ← Gemini</option>
-          <option value="openrouter_first">OpenRouter ← Groq ← Gemini</option>
-        </select>
-        <div class="hint" style="margin-top:4px;">عند انتهاء مهلة 35 ثانية أو <code>0 chars</code> أو خطأ <code>429</code> يحوّل المحرك تلقائياً وفوراً إلى <strong>Groq (openai/gpt-oss-120b)</strong> ثم <strong>OpenRouter</strong> (إن وُجدت مفاتيح احتياطية).</div>
-
-        <label style="margin-top:10px;">OpenRouter API Key (مجاني — يبدأ بـ sk-or-)</label>
-        <div class="row" style="margin-top:0;">
-          <input id="openrouterKey" type="password" dir="ltr" placeholder="sk-or-v1-..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('openrouterKey',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-        <label>نموذج OpenRouter (الافتراضي: <code>openrouter/free</code>)</label>
-        <input id="openrouterModel" dir="ltr" placeholder="openrouter/free" disabled>
-        <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('openrouter')">🧪 فحص OpenRouter</button>
-
-        <label style="margin-top:10px;">Groq API Key (مجاني وسريع — يبدأ بـ gsk_)</label>
-        <div class="row" style="margin-top:0;">
-          <input id="groqKey" type="password" dir="ltr" placeholder="gsk_..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('groqKey',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-        <label>نموذج Groq (الافتراضي: <code>openai/gpt-oss-120b</code>)</label>
-        <input id="groqModel" dir="ltr" placeholder="openai/gpt-oss-120b" disabled>
-        <div class="hint" style="margin-top:4px;">إذا رجع النموذج 404/429 يتنقل Groq تلقائياً بين النماذج القوية: <code>openai/gpt-oss-120b</code>، <code>llama-3.3-70b-versatile</code>، <code>qwen/qwen3.8-27b</code> أو النماذج المتاحة من الحساب.</div>
-        <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('groq')">🧪 فحص Groq</button>
-      </div>
-
-      <div class="card">
-        <div class="proj-head">
-          <h2>🚀 بناء APK وتحديثات OTA (GitHub API)</h2>
-          <span class="tag" id="badgeGh">غير مضاف</span>
-        </div>
-        <label>اسم المستودع (Owner/Repo)</label>
-        <input id="ghRepo" dir="ltr" placeholder="zaaz43707-cell/appforge" disabled>
-        <label>GitHub Token (يبدأ بـ ghp_)</label>
-        <div class="row" style="margin-top:0;">
-          <input id="ghToken" type="password" dir="ltr" placeholder="ghp_..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('ghToken',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="proj-head">
-          <h2>🗄️ Supabase (اختياري للمزامنة السحابية)</h2>
-          <span class="tag" id="badgeSb">افتراضي</span>
-        </div>
-        <label>Project URL</label>
-        <input id="sbUrl" dir="ltr" placeholder="https://xxxx.supabase.co" disabled>
-        <label>Publishable / Anon Key</label>
-        <div class="row" style="margin-top:0;">
-          <input id="sbKey" type="password" dir="ltr" placeholder="sb_publishable_..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('sbKey',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-        <button class="btn btn-ghost" onclick="testSupabaseConnection()">🔌 فحص اتصال Supabase واكتشاف الجداول</button>
+        <button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="testCloudProxy()">🧪 فحص الاتصال بالذكاء الاصطناعي</button>
       </div>
 
       <button class="btn btn-primary" id="btnSaveSet" onclick="saveSettings()" disabled style="margin-bottom:10px;">💾 حفظ وقفل الإعدادات</button>
+
+      <details class="af-adv-group" id="settingsBackupKeysGroup" style="margin-bottom:10px;">
+        <summary>🔑 مفاتيح احتياطية اختيارية (Gemini · Groq · OpenRouter)</summary>
+        <div class="af-adv-body">
+          <div class="card">
+            <div class="proj-head">
+              <h2>✨ مفاتيح Gemini احتياطية (Multi-Key)</h2>
+              <span class="tag" id="badgeGem">اختياري</span>
+            </div>
+            <div class="hint">تُستخدم تلقائياً كبديل عند انشغال البروكسي، مع تدوير تلقائي للمفاتيح عند <strong>429</strong> وتجاهل النماذج القديمة.</div>
+            <label class="toggle-row" style="margin-top:8px;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08);">
+              <input type="checkbox" id="aiStrictStrongMode" checked disabled>
+              <span>🛡️ منع النماذج الخفيفة والاعتماد على النماذج القوية فقط</span>
+            </label>
+            <label>المفتاح الأساسي (Gemini API Key)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('geminiKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <label>مفاتيح Gemini إضافية للتدوير التلقائي</label>
+            <textarea id="geminiKeysExtra" dir="ltr" placeholder="AIza... (مفتاح في كل سطر أو مفصول بفاصلة)" style="min-height:68px;font-family:ui-monospace,monospace;font-size:13px;" disabled></textarea>
+            <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">اختياري — التطبيق يعمل فوراً عبر البروكسي السحابي.</div>
+            <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 فحص مفاتيح Gemini</button>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="proj-head">
+              <h2>🛟 مزوّدات بديلة مجانية (Auto-Fallback)</h2>
+              <span class="tag" id="badgeFallback">اختياري</span>
+            </div>
+            <label>أولوية المزوّدات (Fallback Order)</label>
+            <select id="aiFallbackOrder" disabled>
+              <option value="proxy_first" selected>البروكسي أولاً ← Gemini ← Groq ← OpenRouter</option>
+              <option value="gemini_groq_openrouter">Gemini ← Groq (120B) ← OpenRouter</option>
+              <option value="gemini_openrouter_groq">Gemini ← OpenRouter ← Groq</option>
+              <option value="groq_first">Groq (120B) ← OpenRouter ← Gemini</option>
+              <option value="openrouter_first">OpenRouter ← Groq ← Gemini</option>
+            </select>
+            <div class="hint" style="margin-top:4px;">عند انتهاء المهلة أو خطأ <code>429</code> يحوّل المحرك تلقائياً للمزوّد الاحتياطي المتاح.</div>
+
+            <label style="margin-top:10px;">OpenRouter API Key (اختياري)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="openrouterKey" type="password" dir="ltr" placeholder="sk-or-v1-..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('openrouterKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <label>نموذج OpenRouter</label>
+            <input id="openrouterModel" dir="ltr" placeholder="openrouter/free" disabled>
+            <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('openrouter')">🧪 فحص OpenRouter</button>
+
+            <label style="margin-top:10px;">Groq API Key (اختياري)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="groqKey" type="password" dir="ltr" placeholder="gsk_..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('groqKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <label>نموذج Groq</label>
+            <input id="groqModel" dir="ltr" placeholder="openai/gpt-oss-120b" disabled>
+            <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('groq')">🧪 فحص Groq</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="af-adv-group" id="settingsIntegrationsGroup" style="margin-bottom:10px;">
+        <summary>🔗 ربط GitHub وSupabase (اختياري للمزامنة والنشر)</summary>
+        <div class="af-adv-body">
+          <div class="card">
+            <div class="proj-head">
+              <h2>🚀 GitHub API (APK / OTA / Self-Edit)</h2>
+              <span class="tag" id="badgeGh">غير مضاف</span>
+            </div>
+            <label>اسم المستودع (Owner/Repo)</label>
+            <input id="ghRepo" dir="ltr" placeholder="zaaz43707-cell/appforge" disabled>
+            <label>GitHub Token (يبدأ بـ ghp_)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="ghToken" type="password" dir="ltr" placeholder="ghp_..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('ghToken',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="proj-head">
+              <h2>🗄️ Supabase (اختياري للمزامنة السحابية)</h2>
+              <span class="tag" id="badgeSb">افتراضي</span>
+            </div>
+            <label>Project URL</label>
+            <input id="sbUrl" dir="ltr" placeholder="https://xxxx.supabase.co" disabled>
+            <label>Publishable / Anon Key</label>
+            <div class="row" style="margin-top:0;">
+              <input id="sbKey" type="password" dir="ltr" placeholder="sb_publishable_..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('sbKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <button class="btn btn-ghost" onclick="testSupabaseConnection()">🔌 فحص اتصال Supabase واكتشاف الجداول</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="af-adv-group" id="settingsPerfGroup" style="margin-bottom:10px;">
+        <summary>📊 مراقبة الأداء والتشغيل بدون إنترنت</summary>
+        <div class="af-adv-body">
+          <div class="card" id="perfMonitorCard" style="margin-bottom:0;">
+            <div class="proj-head">
+              <h2>📊 الأداء والكاش والاتصال</h2>
+              <span class="tag" id="pmAiModeBadge">الوضع الصارم ✓</span>
+            </div>
+            <div class="hint">يراقب سرعة الواجهة والذاكرة والكاش وحالة الذكاء الاصطناعي لحظة بلحظة.</div>
+            <div class="pm-grid">
+              <div class="pm-tile"><span>سرعة الواجهة</span><strong id="pmFpsVal" dir="ltr">— FPS</strong></div>
+              <div class="pm-tile"><span>الذاكرة (Heap)</span><strong id="pmMemVal" dir="ltr">—</strong></div>
+              <div class="pm-tile"><span>حالة الشبكة</span><strong id="pmNetVal" dir="auto">—</strong></div>
+              <div class="pm-tile"><span>Service Worker</span><strong id="pmSwVal" dir="auto">—</strong></div>
+              <div class="pm-tile"><span>ملفات الكاش</span><strong id="pmCacheVal" dir="auto">—</strong></div>
+              <div class="pm-tile pm-tile-wide"><span>IndexedDB (المخزون المحلي)</span><strong id="pmIdbVal" dir="rtl">—</strong></div>
+            </div>
+            <div class="pm-ai-box">
+              <div class="pm-ai-row"><span>آخر نموذج:</span><strong id="pmAiModelVal" dir="ltr">—</strong></div>
+              <div class="pm-ai-row"><span>زمن الاستجابة:</span><strong id="pmAiLatencyVal" dir="ltr">—</strong></div>
+              <div class="pm-ai-row"><span>الإحصائيات:</span><strong id="pmAiStatsVal" dir="rtl">—</strong></div>
+            </div>
+            <div class="row wrap-row" style="margin-top:8px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkSwUpdate()">↻ فحص تحديث أوفلاين</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="refreshPerfMonitorMetrics()">📊 تحديث القراءات</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="clearAppCache()">🧹 مسح الكاش</button>
+            </div>
+            <button type="button" class="btn btn-ok btn-sm" id="btnApplySwUpdate" style="display:none;margin-top:6px;" onclick="applySwUpdateNow()">✨ تفعيل الإصدار الجديد المحمّل الآن</button>
+          </div>
+        </div>
+      </details>
 
       <details class="af-adv-group" id="settingsDevGroup" style="margin-bottom:10px;">
         <summary>🔧 أدوات المطور والتصدير والوكيل الذاتي (Export / Telegram / Self-Edit)</summary>
@@ -3928,14 +3954,52 @@ function extractPromptTextFromBody(bodyObj) {
 }
 
 // === تقسيم الحمولة الكبيرة وتلخيص السياق المنظم لمنع 413 / 429 ===
-const AI_SAFE_PROMPT_MAX_CHARS = 18000;
-const AI_413_RETRY_CAPS = [11000, 7000, 4500];
+const AI_SAFE_PROMPT_MAX_CHARS = 12000;
+const AI_PROXY_SAFE_PROMPT_MAX_CHARS = 9000;
+const AI_413_RETRY_CAPS = [6500, 4500, 3000];
 const AI_429_RETRY_DELAY_MS = 2500;
 
 function isPayloadTooLargeError(status, message) {
   if (Number(status) === 413) return true;
   const s = String(message || '').toLowerCase();
   return /413|payload too large|request entity too large|context[_ ]length[_ ]exceeded|maximum context length|too many tokens|tokens per minute|request too large|prompt is too long|exceeds.*token/.test(s);
+}
+
+function isRateLimitErrorText(status, message) {
+  if (Number(status) === 429) return true;
+  const s = String(message || '').toLowerCase();
+  return /(?:^|[\s:"'\[,])429(?:[\s:"'\],]|$)|rate[_ ]?limit|quota exceeded|resource[_ ]exhausted|too many requests/.test(s);
+}
+
+function formatFriendlyAiError(status, rawDetail, label = 'الذكاء الاصطناعي') {
+  const detail = String(rawDetail || '').trim();
+  let summary = '';
+  try {
+    const parsed = JSON.parse(detail);
+    if (parsed && typeof parsed === 'object') {
+      const parts = [];
+      if (parsed.error) parts.push(typeof parsed.error === 'string' ? parsed.error : (parsed.error.message || ''));
+      if (Array.isArray(parsed.details)) parts.push(parsed.details.join(' '));
+      summary = parts.filter(Boolean).join(' ');
+    }
+  } catch (_) {}
+  const checkText = summary || detail;
+  if (isPayloadTooLargeError(status, checkText)) {
+    return 'الطلب أكبر من الحد المسموح للنموذج الحالي (413). قلّل النص أو عدّل ملفاً واحداً في كل مرة.';
+  }
+  if (isRateLimitErrorText(status, checkText)) {
+    return 'وصل النموذج إلى حد الطلبات المؤقت (429). انتظر ثواني قليلة أو أضف مفتاحاً احتياطياً في الإعدادات.';
+  }
+  if (Number(status) === 503 || /all providers busy/i.test(checkText)) {
+    return 'جميع مزوّدات الذكاء الاصطناعي مشغولة الآن (503). أعد المحاولة بعد لحظات أو أضف مفتاح Gemini/Groq احتياطي.';
+  }
+  if (Number(status) === 401 || Number(status) === 403) {
+    return 'تعذّر التحقق من صلاحية الاتصال (' + status + '). راجع الإعدادات أو رابط البروكسي.';
+  }
+  if (Number(status) >= 500) {
+    return 'عطل مؤقت في خدمة ' + label + ' (' + status + '). أعد المحاولة بعد قليل.';
+  }
+  return 'تعذّر الاتصال بـ ' + label + (status ? (' (' + status + ')') : '') + (checkText ? (': ' + checkText.slice(0, 120)) : '');
 }
 
 function summarizeLargeContextText(rawText, maxChars = 4000) {
@@ -4375,8 +4439,9 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
       const label = (isOR ? 'OR/' : 'Groq/') + model + (keyTag ? ' (' + keyTag + ')' : '');
       const modelMaxCap = getMaxOutputTokensForModel(provider, model);
       const maxTokens = Math.min(modelMaxCap, requestedMax);
-      const messages = opts.useSystemPrompt !== false
-        ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
+      const sysText = typeof opts.systemPrompt === 'string' ? opts.systemPrompt : STRICT_SYSTEM_PROMPT;
+      const messages = (opts.useSystemPrompt !== false && sysText)
+        ? [{ role: 'system', content: sysText }, { role: 'user', content: promptText }]
         : [{ role: 'user', content: promptText }];
       let reqBody = {
         model,
@@ -4572,7 +4637,7 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
     throw new Error('رابط البروكسي السحابي غير صالح');
   }
   const rawPromptText = extractPromptTextFromBody(bodyObj);
-  const maxPromptCap = opts.maxPromptChars || AI_SAFE_PROMPT_MAX_CHARS;
+  const maxPromptCap = opts.maxPromptChars || AI_PROXY_SAFE_PROMPT_MAX_CHARS;
   const promptText = rawPromptText.length > maxPromptCap
     ? compactLargePrompt(rawPromptText, maxPromptCap)
     : rawPromptText;
@@ -4581,8 +4646,9 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
     if (opts.onStatus) opts.onStatus('📦 تم تلخيص الحمولة الكبيرة (' + rawPromptText.length + ' ← ' + promptText.length + ' حرف) لمنع خطأ 413...');
   }
   const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
-  const messages = opts.useSystemPrompt !== false
-    ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
+  const sysText = typeof opts.systemPrompt === 'string' ? opts.systemPrompt : STRICT_SYSTEM_PROMPT;
+  const messages = (opts.useSystemPrompt !== false && sysText)
+    ? [{ role: 'system', content: sysText }, { role: 'user', content: promptText }]
     : [{ role: 'user', content: promptText }];
   const reqBody = {
     messages,
@@ -4603,23 +4669,24 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
     });
     if (!res.ok) {
       let errDetail = '';
-      try { errDetail = (await res.text()).slice(0, 180); } catch (_) {}
-      const msg = 'HTTP ' + res.status + ' (' + baseLabel + ')' + (errDetail ? (': ' + errDetail) : '');
-      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: res.status, latencyMs: Date.now() - t0, error: msg });
-      logDiag('CloudProxy error: ' + msg);
+      try { errDetail = (await res.text()).slice(0, 1200); } catch (_) {}
+      const rawLogMsg = 'HTTP ' + res.status + ' (' + baseLabel + ')' + (errDetail ? (': ' + errDetail.slice(0, 320)) : '');
+      const friendlyMsg = formatFriendlyAiError(res.status, errDetail, baseLabel);
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: res.status, latencyMs: Date.now() - t0, error: rawLogMsg });
+      logDiag('CloudProxy error: ' + rawLogMsg);
       if (isPayloadTooLargeError(res.status, errDetail)) {
-        const pErr = new Error('حجم الطلب كبير جداً (' + res.status + ') — جارٍ تقليص السياق وإعادة المحاولة بأمان');
+        const pErr = new Error('حجم الطلب أكبر من الحد المسموح (413) — جارٍ تقليص السياق وإعادة المحاولة تلقائياً...');
         pErr.status = 413;
         pErr.code = 'PAYLOAD_TOO_LARGE';
         pErr.isPayloadTooLarge = true;
         throw pErr;
       }
-      if (res.status === 429) {
+      if (isRateLimitErrorText(res.status, errDetail)) {
         const hasBackupKeys = getGeminiKeys().length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0;
         if (hasBackupKeys) setCooldown('model429::proxy::default', COOLDOWN_429_MS);
-        throw makeFastFailoverError(msg, 'RATE_LIMIT_429', 429);
+        throw makeFastFailoverError(friendlyMsg, 'RATE_LIMIT_429', 429);
       }
-      const err = new Error(msg);
+      const err = new Error(friendlyMsg);
       err.status = res.status;
       throw err;
     }
@@ -4669,14 +4736,18 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
       if (parsedJson && typeof parsedJson === 'object') {
         if (parsedJson.error) {
           const eMsg = typeof parsedJson.error === 'string' ? parsedJson.error : (parsedJson.error.message || JSON.stringify(parsedJson.error));
-          if (isPayloadTooLargeError(parsedJson.error.status || parsedJson.error.code, eMsg)) {
-            const pErr = new Error('حجم الطلب كبير جداً (413): ' + eMsg);
+          const wrappedDetail = rawText.slice(0, 1200);
+          if (isPayloadTooLargeError(parsedJson.error.status || parsedJson.error.code, wrappedDetail)) {
+            const pErr = new Error('حجم الطلب أكبر من الحد المسموح (413) — جارٍ تقليص السياق وإعادة المحاولة تلقائياً...');
             pErr.status = 413;
             pErr.code = 'PAYLOAD_TOO_LARGE';
             pErr.isPayloadTooLarge = true;
             throw pErr;
           }
-          throw new Error('CloudProxy: ' + eMsg);
+          const eCode = isRateLimitErrorText(parsedJson.error.status || parsedJson.error.code, wrappedDetail) ? 429 : (parsedJson.error.status || 0);
+          const fErr = new Error(formatFriendlyAiError(eCode, wrappedDetail, baseLabel));
+          if (eCode) fErr.status = eCode;
+          throw fErr;
         }
         const ext = extractProxyText(parsedJson);
         fullText = ext.text;
@@ -4739,17 +4810,21 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
 
   const tryCompactBodyFor413 = (err) => {
     const isTooLarge = err && (err.isPayloadTooLarge || isPayloadTooLargeError(err.status, err.message));
-    if (!isTooLarge || compactLevel >= AI_413_RETRY_CAPS.length) return false;
-    const cap = AI_413_RETRY_CAPS[compactLevel++];
+    if (!isTooLarge) return false;
     const origTxt = extractPromptTextFromBody(activeBody);
-    const nextTxt = compactLargePrompt(origTxt, cap);
-    if (nextTxt.length >= origTxt.length && compactLevel >= AI_413_RETRY_CAPS.length) return false;
-    activeBody = cloneBodyWithPrompt(activeBody, nextTxt);
-    const note = '📦 حجم الطلب تجاوز الحد (413) — إعادة المحاولة بسياق مختصر (' + nextTxt.length + ' حرف)...';
-    logDiag('Auto-compact 413 retry level ' + compactLevel + ': ' + origTxt.length + ' -> ' + nextTxt.length + ' chars');
-    if (opts.onStatus) opts.onStatus(note);
-    toast(note);
-    return true;
+    while (compactLevel < AI_413_RETRY_CAPS.length) {
+      const cap = AI_413_RETRY_CAPS[compactLevel++];
+      if (origTxt.length <= cap) continue;
+      const nextTxt = compactLargePrompt(origTxt, cap);
+      if (nextTxt.length >= origTxt.length) continue;
+      activeBody = cloneBodyWithPrompt(activeBody, nextTxt);
+      const note = '📦 حجم الطلب تجاوز الحد (413) — إعادة المحاولة بسياق مختصر (' + nextTxt.length + ' حرف)...';
+      logDiag('Auto-compact 413 retry level ' + compactLevel + ': ' + origTxt.length + ' -> ' + nextTxt.length + ' chars');
+      if (opts.onStatus) opts.onStatus(note);
+      toast(note);
+      return true;
+    }
+    return false;
   };
 
   const promoteFastFailover = (reasonLabel) => {
@@ -4882,7 +4957,13 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
       logDiag('Retry Gemini with active unfrozen Flash model after external fallback failure.');
     }
   }
-  throw new Error(errors.length ? errors.join(' | ') : 'فعّل البروكسي السحابي أو أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
+  let finalErrMsg = errors.length === 1
+    ? String(errors[0]).replace(/^(?:CloudProxy|Gemini(?:\[K\d+\])?|groq|openrouter):\s*/i, '')
+    : (errors.length ? errors.join(' | ') : 'فعّل البروكسي السحابي أو أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
+  if (/جارٍ تقليص السياق وإعادة المحاولة/.test(finalErrMsg)) {
+    finalErrMsg = 'الطلب أكبر من الحد المسموح للنموذج الحالي (413). قلّل الوصف أو عدّل ملفاً واحداً في كل مرة.';
+  }
+  throw new Error(finalErrMsg);
 }
 
 async function generateWithFallback(apiKey, bodyObj, opts = {}) {
@@ -9620,11 +9701,15 @@ function parseSelfEditJsonResponse(rawText) {
   };
 }
 
+const SELF_EDIT_SYSTEM_PROMPT = 'You are a precise code-editing assistant for AppForge (modular src/ project). Return valid strict JSON only with no markdown or commentary. Never use alert/prompt/confirm or unescaped <' + '/script>.';
+
 // === استدعاء AI يفضّل دائماً أقوى نموذج متاح مع كشف النموذج الخفيف ===
 async function callSelfEditStrongAI(gemKey, prompt, opts = {}) {
   let usedModel = '';
   let usedLite = false;
-  const res = await callAiWithAutoContinue(gemKey, prompt, Object.assign({}, opts, {
+  const res = await callAiWithAutoContinue(gemKey, prompt, Object.assign({
+    systemPrompt: SELF_EDIT_SYSTEM_PROMPT
+  }, opts, {
     stream: opts.stream !== false,
     onUsedModel: (m, isLite) => {
       usedModel = m || usedModel;
@@ -9876,12 +9961,12 @@ async function generateSelfEditProposal() {
       return '=== FILE: ' + origObj.path + ' (' + lines.length + ' lines — focused context chunk) ===\n' + out.join('\n');
     };
 
-    const splitFilesIntoChunks = (list, maxChunkChars = 14000) => {
+    const splitFilesIntoChunks = (list, maxChunkChars = 5200) => {
       const batches = [];
       let curBatch = [];
       let curLen = 0;
       for (const o of list) {
-        const chunkText = buildCompactFileContextChunk(o, 6500, req);
+        const chunkText = buildCompactFileContextChunk(o, 3200, req);
         if (curBatch.length && (curLen + chunkText.length) > maxChunkChars) {
           batches.push(curBatch);
           curBatch = [];
@@ -9894,7 +9979,7 @@ async function generateSelfEditProposal() {
       return batches;
     };
 
-    const batches = splitFilesIntoChunks(originals, 14000);
+    const batches = splitFilesIntoChunks(originals, 5200);
     const mergedFiles = [];
     let prTitleAcc = '';
     const summaryAcc = [];
@@ -9904,27 +9989,21 @@ async function generateSelfEditProposal() {
       const batchLabel = batches.length > 1 ? (' (دفعة ' + (bi + 1) + '/' + batches.length + ')') : '';
       const contextBundle = batch.map(item => item.chunkText).join('\n\n');
 
-      setSelfEditStatus('🧠 3/4 جارٍ توليد Unified Diff / Patch' + batchLabel + ' (' + batch.length + ' ملف)...');
-      const editPrompt = 'أنت مهندس برمجيات رئيسي تطور تطبيق AppForge نفسه (معمارية modular داخل src/).\n'
-        + 'المهمة المطلوبة:\n' + req + '\n\n'
-        + (discoveryNote ? ('سبب اختيار الملفات: ' + discoveryNote + '\n\n') : '')
-        + (batches.length > 1 ? ('ملاحظة: هذه هي الدفعة ' + (bi + 1) + ' من أصل ' + batches.length + ' من ملفات المهمة.\n\n') : '')
-        + 'قواعد إلزامية صارمة:\n'
-        + '1. حافظ على الترابط الكامل بين جميع الملفات (الدوال، معرّفات DOM، CSS، الاستيرادات/التصديرات).\n'
-        + '2. ممنوع إعادة كتابة الملف كاملاً! أرسل **فقط مقاطع Unified Diff / Patch** للأسطر المتغيرة مع 3 أسطر سياق قبل/بعد كل تغيير (بدون بادئة رقم السطر مثل "12: ").\n'
-        + '3. ممنوع حذف أو اختصار أي دالة أو ميزة غير متعلقة بالطلب، وممنوع // TODO أو alert/prompt/confirm.\n'
-        + '4. إذا عدّلت ملف .js/.mjs يُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
-        + '5. يجب أن يبدأ كل مقطع patch بـ @@ -oldStart,oldCount +newStart,newCount @@ وأن يستخدم بادئة " " للسياق، "-" للمحذوف، و"+" للمضاف.\n'
-        + '6. أعد النتيجة بتنسيق JSON صرف فقط (بدون أي شرح أو تفكير أو Markdown خارج JSON) بهذه الصيغة:\n'
-        + '{"prTitle":"عنوان قصير بالعربي","overallSummary":"ملخص التعديلات بالعربي","files":[{"path":"مسار_الملف","summary":"ملخص ما تعدّل","patch":"@@ -10,4 +10,5 @@\\n context\\n-old\\n+new\\n context"}]}\n\n'
-        + 'سياق الملفات الحالية (أرقام الأسطر للمرجع فقط ولا تكتبها داخل الـ patch):\n' + contextBundle;
+      setSelfEditStatus('🧠 3/4 جارٍ توليد التعديل' + batchLabel + ' (' + batch.length + ' ملف)...');
+      const editPrompt = 'المهمة: ' + req + '\n'
+        + (discoveryNote ? ('السبب: ' + discoveryNote + '\n') : '')
+        + (batches.length > 1 ? ('الدفعة ' + (bi + 1) + '/' + batches.length + '\n') : '')
+        + 'أرجع JSON صرف فقط بدون Markdown:\n'
+        + '{"prTitle":"عنوان قصير","overallSummary":"ملخص مختصر","files":[{"path":"مسار","summary":"ملخص","patch":"@@ -10,4 +10,5 @@\\n context\\n-old\\n+new\\n context"}]}\n'
+        + 'القواعد: أرسل فقط Unified Diff مع 3 أسطر سياق بدون رقم السطر. ممنوع حذف دوال غير متعلقة أو استخدام alert/prompt/confirm أو <' + '/script> خام.\n\n'
+        + 'الملفات:\n' + contextBundle;
 
       const aiRes = await callSelfEditStrongAI(gemKey, editPrompt, {
         temperature: 0.1,
-        maxOutputTokens: 16384,
+        maxOutputTokens: 4096,
         maxContinuations: 1,
         queueGapMs: 2000,
-        maxPromptChars: 18000,
+        maxPromptChars: 6500,
         onStatus: (msg) => setSelfEditStatus(msg, 'warn'),
         onUsedModel: trackModel
       });
@@ -10504,6 +10583,8 @@ async function refreshPerfMonitorMetrics(lightOnly = false) {
 function openPerfMonitor() {
   go('vSettings');
   setTimeout(() => {
+    const grp = document.getElementById('settingsPerfGroup');
+    if (grp) grp.open = true;
     const card = document.getElementById('perfMonitorCard');
     if (card && typeof card.scrollIntoView === 'function') {
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });
