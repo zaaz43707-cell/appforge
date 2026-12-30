@@ -26,7 +26,9 @@ appforge/
 │   │   ├── multifile.js          # المشاريع متعددة الملفات + مستكشف الملفات + التراجع والبحث
 │   │   ├── validator.js          # STRICT_SYSTEM_PROMPT + Tailwind/Lucide + الذاكرة البرمجية + الفاحص
 │   │   ├── debug-heal.js         # Console Debugger + حلقة الإصلاح الذاتي الصامتة (Self-Healing Loop)
+│   │   ├── ecosystem.js          # منظومة التطبيقات المترابطة وسجل الجداول المشتركة (Shared Supabase)
 │   │   ├── pipeline.js           # مسار البناء ذو 3 مراحل + وضع المستشار + فتح الاستوديو
+│   │   ├── multi-agent.js        # استوديو الفريق متعدد الوكلاء (Architect + UI/UX + QA)
 │   │   ├── pyodide-runner.js     # تشغيل Python داخل المتصفح عبر Pyodide / WebAssembly (Lazy Loading)
 │   │   └── init.js               # التهيئة الأولية والصوت والمشاريع
 │   └── templates/

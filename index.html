@@ -490,6 +490,47 @@
   .tag.py-ready{border-color:rgba(16,185,129,.45);color:#34d399;background:rgba(16,185,129,.12);}
   .tag.py-busy{border-color:rgba(245,158,11,.45);color:#fbbf24;background:rgba(245,158,11,.12);}
   .tag.py-err{border-color:rgba(239,68,68,.45);color:#f87171;background:rgba(239,68,68,.12);}
+  /* Phase 8A: Shared Ecosystem Registry & Multi-Agent Studio */
+  .eco-prefix-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px;}
+  .eco-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+  .eco-item{
+    background:#091020;border:1px solid var(--line);border-radius:10px;padding:9px 10px;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .eco-meta{min-width:0;flex:1 1 170px;}
+  .eco-meta strong{display:block;font-size:12.5px;color:#f8fafc;}
+  .eco-meta small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;}
+  .eco-tables{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;}
+  .eco-tables code{font-size:11px;padding:2px 6px;border-radius:6px;background:rgba(6,182,212,.14);color:#67e8f9;border:1px solid rgba(6,182,212,.3);}
+  .ma-panel{
+    display:none;margin-top:10px;background:#091020;border:1px solid rgba(6,182,212,.45);
+    border-radius:14px;padding:12px;
+  }
+  .ma-panel.show{display:block;}
+  .ma-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;}
+  .ma-step{
+    background:#0f172a;border:1px solid var(--line);border-radius:10px;padding:7px 8px;
+    text-align:center;font-size:11px;
+  }
+  .ma-step strong{display:block;color:#f8fafc;margin-bottom:2px;}
+  .ma-step-st{font-size:10px;color:var(--muted);}
+  .ma-step.active{border-color:#06b6d4;background:rgba(6,182,212,.14);}
+  .ma-step.active .ma-step-st{color:#67e8f9;}
+  .ma-step.done{border-color:#10b981;background:rgba(16,185,129,.12);}
+  .ma-step.done .ma-step-st{color:#34d399;}
+  .ma-step.warn{border-color:#f59e0b;background:rgba(245,158,11,.12);}
+  .ma-step.warn .ma-step-st{color:#fbbf24;}
+  .ma-chat{
+    max-height:280px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    display:flex;flex-direction:column;gap:8px;padding:8px;
+    background:#040812;border:1px solid var(--line);border-radius:10px;
+  }
+  .ma-msg{border-radius:10px;padding:8px 10px;font-size:11.5px;line-height:1.5;border:1px solid var(--line);background:#0f172a;}
+  .ma-msg.ma-arch{border-right:3px solid #8b5cf6;}
+  .ma-msg.ma-ui{border-right:3px solid #06b6d4;}
+  .ma-msg.ma-qa{border-right:3px solid #10b981;}
+  .ma-msg-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;font-size:11px;color:#cbd5e1;}
+  .ma-msg-body{white-space:pre-wrap;overflow-wrap:anywhere;color:#e2e8f0;}
 </style>
 </head>
 <body style="background:#070b14;color:#f8fafc;margin:0;">
@@ -717,6 +758,15 @@
           <input type="checkbox" id="optTailwind" checked onchange="saveDraft()">
           <span>✨ تصميم احترافي تلقائي (Tailwind CSS + أيقونات Lucide)</span>
         </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="optEcosystem" onchange="saveDraft()">
+          <span>🌐 ربط بمنظومة التطبيقات (Shared Ecosystem)</span>
+        </label>
+        <div class="eco-prefix-row">
+          <label for="ecoPrefix" style="margin:0;font-size:11.5px;color:var(--muted);">بادئة الجداول المشتركة:</label>
+          <input id="ecoPrefix" type="text" dir="ltr" value="eco_" placeholder="eco_" oninput="saveDraft()" style="max-width:130px;padding:6px 10px;font-size:13px;">
+          <span class="tag" id="ecoBuilderBadge">لا توجد تطبيقات مرتبطة بعد</span>
+        </div>
 <label>4.5 طراز التصميم (اختياري)</label>
 <select id="pStyle" style="margin-bottom:8px;" onchange="saveDraft()">
   <option value="">تلقائي حسب الفكرة</option>
@@ -730,7 +780,21 @@
 
         <div class="row wrap-row" style="margin-top:8px;">
           <button type="button" class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع مباشرةً</button>
-          <button type="button" class="btn btn-ghost" onclick="startArchitectSession()">🧠 المبرمج المستشار (الخطة أولاً)</button>
+          <button type="button" class="btn btn-ok" onclick="runMultiAgentBuild()">👥 بناء بفريق الوكلاء</button>
+          <button type="button" class="btn btn-ghost" onclick="startArchitectSession()">🧠 المبرمج المستشار</button>
+        </div>
+
+        <div id="multiAgentPanel" class="ma-panel">
+          <div class="proj-head">
+            <strong style="font-size:13px;color:#67e8f9;">👥 استوديو الفريق متعدد الوكلاء (Multi-Agent Studio)</strong>
+            <button type="button" class="btn btn-ghost btn-sm" style="width:auto;" onclick="closeMultiAgentPanel()">✖ إغلاق</button>
+          </div>
+          <div class="ma-steps">
+            <div class="ma-step idle" id="maStep_architect"><strong>🏗️ Architect</strong><span class="ma-step-st">انتظار</span></div>
+            <div class="ma-step idle" id="maStep_designer"><strong>🎨 UI/UX</strong><span class="ma-step-st">انتظار</span></div>
+            <div class="ma-step idle" id="maStep_qa"><strong>🧪 QA</strong><span class="ma-step-st">انتظار</span></div>
+          </div>
+          <div id="maChatLog" class="ma-chat"></div>
         </div>
 
         <div id="architectPanel" class="arch-panel">
@@ -1063,6 +1127,19 @@
             <div id="dbRowsStatus" class="hint" style="margin-top:6px;">أدخل اسم الجدول واضغط «جلب» لعرض السجلات الحقيقية من Supabase.</div>
             <div id="dbRowsContainer" class="db-rows"></div>
           </div>
+
+          <div class="db-card">
+            <div class="db-card-head">
+              <strong>🌐 سجل المنظومة المشتركة (Shared Schema Registry)</strong>
+              <span class="tag" id="ecoCountBadge">0 جدول</span>
+            </div>
+            <div class="hint">يعرض الجداول المشتركة المحفوظة في <code>IndexedDB</code> لكل تطبيق مفعّل فيه «ربط بمنظومة التطبيقات» حتى تكتشفها التطبيقات الجديدة تلقائياً (مثل: المبيعات تقرأ من المخزون).</div>
+            <div class="row wrap-row" style="margin-top:6px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="copyEcosystemRegistrySql()">📋 نسخ SQL السجل المركزي (Supabase)</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="renderEcosystemRegistry()">↻ تحديث</button>
+            </div>
+            <div id="ecoRegistryList" class="eco-list"></div>
+          </div>
         </div>
 
         <div id="subPython" style="display:none;">
@@ -1239,7 +1316,7 @@ const DEFAULT_SB = {
   key: 'sb_publishable_WKg4bbnS40g0earUUyvuug_EeQFOBNr'
 };
 const DB_NAME = 'AppForgeV22DB';
-const DB_VER = 3;
+const DB_VER = 4;
 const DRAFT_KEY = 'af_builder_draft_v303';
 
 let db = null;
@@ -1645,6 +1722,9 @@ function openDB() {
       if (!d.objectStoreNames.contains('templates')) {
         d.createObjectStore('templates', { keyPath: 'id' });
       }
+      if (!d.objectStoreNames.contains('ecosystem')) {
+        d.createObjectStore('ecosystem', { keyPath: 'id' });
+      }
     };
     req.onsuccess = e => { db = e.target.result; resolve(db); };
     req.onerror = e => reject(e.target.error);
@@ -1863,8 +1943,9 @@ function go(viewId, btn) {
     renderProjects();
     if (typeof renderLocalTemplates === 'function') renderLocalTemplates();
   }
-  if (viewId === 'vBuilder' && typeof renderLocalTemplates === 'function') {
-    renderLocalTemplates();
+  if (viewId === 'vBuilder') {
+    if (typeof renderLocalTemplates === 'function') renderLocalTemplates();
+    if (typeof renderEcosystemRegistry === 'function') renderEcosystemRegistry();
   }
 }
 
@@ -1881,7 +1962,10 @@ function switchSub(tab) {
   if (tab !== 'preview' && visualEditMode) toggleVisualEditMode(false, true);
   if (tab === 'files') renderFilesExplorer();
   if (tab === 'debug') renderDebugConsole();
-  if (tab === 'sql') renderDatabaseTab();
+  if (tab === 'sql') {
+    renderDatabaseTab();
+    if (typeof renderEcosystemRegistry === 'function') renderEcosystemRegistry();
+  }
   if (tab === 'python' && typeof initPythonPanel === 'function') initPythonPanel();
 }
 
@@ -2137,6 +2221,13 @@ function getPreviewSrcdoc(project, withVisualEditor = true) {
     if (/<\/head>/i.test(compiled)) compiled = compiled.replace(/<\/head>/i, () => natBridge + '\n</head>');
     else compiled = natBridge + compiled;
   }
+  if (project.useEcosystem && typeof buildEcosystemBridgeScript === 'function') {
+    const ecoBridge = buildEcosystemBridgeScript(project, window.__afEcoCache || []);
+    if (ecoBridge) {
+      if (/<\/head>/i.test(compiled)) compiled = compiled.replace(/<\/head>/i, () => ecoBridge + '\n</head>');
+      else compiled = ecoBridge + compiled;
+    }
+  }
   if (project.useSupabase) {
     const sbUrl = document.getElementById('sbUrl')?.value.trim() || '';
     const sbKey = document.getElementById('sbKey')?.value.trim() || '';
@@ -2244,6 +2335,8 @@ function saveDraft() {
       useSupabase: !!document.getElementById('optSupabase')?.checked,
       useAuth: !!document.getElementById('optAuth')?.checked,
       useModernUi: document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true,
+      useEcosystem: !!document.getElementById('optEcosystem')?.checked,
+      ecoPrefix: document.getElementById('ecoPrefix')?.value || 'eco_',
       engine: selectedEngine,
       preset: selectedPreset
     };
@@ -2264,6 +2357,8 @@ function loadDraft() {
     if (typeof d.useSupabase === 'boolean' && document.getElementById('optSupabase')) document.getElementById('optSupabase').checked = d.useSupabase;
     if (typeof d.useAuth === 'boolean' && document.getElementById('optAuth')) document.getElementById('optAuth').checked = d.useAuth;
     if (typeof d.useModernUi === 'boolean' && document.getElementById('optTailwind')) document.getElementById('optTailwind').checked = d.useModernUi;
+    if (typeof d.useEcosystem === 'boolean' && document.getElementById('optEcosystem')) document.getElementById('optEcosystem').checked = d.useEcosystem;
+    if (typeof d.ecoPrefix === 'string' && document.getElementById('ecoPrefix')) document.getElementById('ecoPrefix').value = d.ecoPrefix;
     if (d.engine) {
       selectedEngine = d.engine;
       document.querySelectorAll('#engineGrid .eng').forEach(x => x.classList.toggle('active', x.dataset.engine === d.engine));
@@ -2296,6 +2391,7 @@ function stripInjectedScripts(html) {
     .replace(/<script\s+data-af-debug-bridge="1"[\s\S]*?<\/script>/gi, '')
     .replace(/<script\s+data-af-selfheal-probe="1"[\s\S]*?<\/script>/gi, '')
     .replace(/<script\s+data-af-native-bridge="1"[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\s+data-af-eco-bridge="1"[\s\S]*?<\/script>/gi, '')
     .replace(/<!-- APPFORGE_RUNTIME_START -->[\s\S]*?<!-- APPFORGE_RUNTIME_END -->/g, '');
 }
 function splitHtmlIntoFiles(rawHtml) {
@@ -4239,6 +4335,9 @@ function buildRuntimeInject(project) {
   const manifestUrl = 'https://raw.githubusercontent.com/' + repo + '/main/ota/' + appId + '/version.json';
 
   let extras = buildNativeBridgeScript();
+  if (project.useEcosystem && typeof buildEcosystemBridgeScript === 'function') {
+    extras += buildEcosystemBridgeScript(project, window.__afEcoCache || []);
+  }
   if (project.useSupabase && sbUrl && sbKey) {
     extras += buildSupabaseBridgeScript(project, sbUrl, sbKey);
   }
@@ -4298,9 +4397,10 @@ function buildSQL(domain, name, opts = {}) {
   const userCol = useAuth ? '  user_id UUID DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,\n' : '';
   const suffixMap = { security: 'reports', social: 'posts', medical: 'patients', store: 'orders', offline: 'notes' };
   const suffix = suffixMap[domain] || 'notes';
-  const tbl = slug + '_' + suffix;
+  const ecoPfx = (opts.useEcosystem && typeof normalizeEcoPrefix === 'function') ? normalizeEcoPrefix(opts.ecoPrefix || 'eco_') : '';
+  const tbl = ecoPfx ? (ecoPfx + slug + '_' + suffix) : (slug + '_' + suffix);
 
-  if (domain === 'offline' && !useSupabase) {
+  if (domain === 'offline' && !useSupabase && !opts.useEcosystem) {
     return '-- هذا المشروع يعمل أوفلاين بالكامل (Local-First).\n-- فعّل خيار "ربط Supabase" بالأعلى لتوليد جدول ' + tbl + ' وسياسات RLS.';
   }
 
@@ -4850,6 +4950,251 @@ function deleteLocalTemplate(tplId) {
   });
 }
 
+// === منظومة التطبيقات المترابطة (App-to-Ecosystem Shared Supabase — Phase 8A) ===
+const DEFAULT_ECO_PREFIX = 'eco_';
+
+function hasEcosystemStore() {
+  return !!(db && db.objectStoreNames && db.objectStoreNames.contains('ecosystem'));
+}
+
+function normalizeEcoPrefix(raw) {
+  let p = String(raw || '').toLowerCase().trim()
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+/, '');
+  if (!p) return DEFAULT_ECO_PREFIX;
+  if (/^[0-9]/.test(p)) p = 'eco_' + p;
+  if (!p.endsWith('_')) p += '_';
+  return p.slice(0, 24);
+}
+
+function getSelectedEcoPrefix() {
+  const inp = document.getElementById('ecoPrefix');
+  return normalizeEcoPrefix(inp ? inp.value : DEFAULT_ECO_PREFIX);
+}
+
+function parseSqlTablesAndColumns(sqlText) {
+  const src = String(sqlText || '');
+  const tables = [];
+  const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([\s\S]*?)\)\s*;/gi;
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const tableName = m[1];
+    const body = m[2] || '';
+    const columns = [];
+    body.split(/\r?\n|,/).forEach(rawLine => {
+      const line = rawLine.replace(/--.*$/, '').trim();
+      if (!line) return;
+      if (/^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT)\b/i.test(line)) return;
+      const cm = line.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s+([A-Z][A-Z0-9_()]*(?:\s+[A-Z]+)?)/i);
+      if (cm) {
+        const colName = cm[1];
+        const colType = cm[2].toUpperCase();
+        if (!columns.some(c => c.name === colName)) {
+          columns.push({ name: colName, type: colType });
+        }
+      }
+    });
+    if (!tables.some(t => t.name === tableName)) {
+      tables.push({ name: tableName, columns });
+    }
+  }
+  return tables;
+}
+
+function ensureEcosystemPrefixInSql(sqlText, prefix) {
+  const pfx = normalizeEcoPrefix(prefix);
+  const src = String(sqlText || '');
+  const tables = parseSqlTablesAndColumns(src);
+  if (!tables.length) return src;
+  let out = src;
+  tables.forEach(t => {
+    const oldName = t.name;
+    if (oldName.toLowerCase().startsWith(pfx.toLowerCase())) return;
+    if (/^eco_schema_registry$/i.test(oldName)) return;
+    const newName = pfx + oldName.replace(/^_+/, '');
+    const re = new RegExp('\\b(public\\.)?' + escapeRegex(oldName) + '\\b', 'g');
+    out = out.replace(re, (full, pub) => (pub || '') + newName);
+  });
+  return out;
+}
+
+async function listEcosystemEntries() {
+  if (!hasEcosystemStore()) return [];
+  try {
+    const rows = await idbGetAll('ecosystem');
+    return rows.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+  } catch (_) {
+    return [];
+  }
+}
+
+async function registerProjectInEcosystem(project) {
+  if (!project || !project.useEcosystem || !hasEcosystemStore()) return null;
+  const prefix = normalizeEcoPrefix(project.ecoPrefix || DEFAULT_ECO_PREFIX);
+  const sql = ensureEcosystemPrefixInSql(project.sql || '', prefix);
+  project.ecoPrefix = prefix;
+  project.sql = sql;
+  const tables = parseSqlTablesAndColumns(sql);
+  if (!tables.length) return null;
+
+  const entry = {
+    id: 'eco_' + String(project.id || Date.now()),
+    projectId: String(project.id || ''),
+    projectName: String(project.name || 'تطبيق'),
+    prefix,
+    domain: String(project.domain || 'offline'),
+    tables,
+    sql,
+    updatedAt: new Date().toLocaleString('ar-IQ'),
+    updatedAtMs: Date.now()
+  };
+  await idbPut('ecosystem', entry);
+  await renderEcosystemRegistry();
+  logDiag('[Ecosystem] Registered ' + tables.length + ' shared table(s) for "' + entry.projectName + '" (prefix=' + prefix + ')');
+  return entry;
+}
+
+async function buildEcosystemPromptContext(prefix) {
+  const pfx = normalizeEcoPrefix(prefix);
+  const entries = await listEcosystemEntries();
+  const sameScope = entries.filter(e => !pfx || e.prefix === pfx || true);
+  if (!sameScope.length) {
+    return '\n=== منظومة التطبيقات المترابطة (Shared Ecosystem) ===\n'
+      + '- هذا هو أول تطبيق في مساحة العمل (البادئة الموحدة: ' + pfx + ').\n'
+      + '- يجب أن تبدأ أسماء جميع الجداول في schema.sql بالبادئة ' + pfx + ' (مثال: ' + pfx + 'items أو ' + pfx + 'orders).\n';
+  }
+  const lines = sameScope.slice(0, 12).map(e => {
+    const tblDesc = (e.tables || []).map(t => {
+      const cols = (t.columns || []).map(c => c.name + ':' + c.type).join(', ');
+      return t.name + ' (' + (cols || 'id') + ')';
+    }).join(' | ');
+    return '- تطبيق «' + e.projectName + '» [' + e.prefix + ']: ' + tblDesc;
+  }).join('\n');
+
+  return '\n=== منظومة التطبيقات المترابطة (Shared Ecosystem Registry) ===\n'
+    + '- البادئة الموحدة للجداول الجديدة: ' + pfx + '\n'
+    + '- الجداول المشتركة المتوفرة من تطبيقات سابقة (يمكنك القراءة منها والربط معها عبر window.afDB.table("<table_name>") أو window.afEco.readTable("<table_name>")):\n'
+    + lines + '\n'
+    + '- أنشئ الجداول الجديدة الخاصة بهذا المشروع بنفس البادئة ' + pfx + ' مع الاحتفاظ بأسماء الجداول القديمة عند القراءة منها فقط (لا تحذفها أو تغير بنيتها).\n';
+}
+
+function buildEcosystemRegistrySql(entries, prefix) {
+  const pfx = normalizeEcoPrefix(prefix);
+  const header = [
+    '-- سجل منظومة التطبيقات المشتركة (Shared Schema Registry) لقاعدة Supabase',
+    'CREATE TABLE IF NOT EXISTS public.eco_schema_registry (',
+    '  id TEXT PRIMARY KEY,',
+    '  project_name TEXT NOT NULL,',
+    '  prefix TEXT NOT NULL DEFAULT ' + JSON.stringify(pfx).replace(/"/g, "'") + ',',
+    '  tables_json JSONB NOT NULL DEFAULT \'[]\'::jsonb,',
+    '  updated_at TIMESTAMPTZ DEFAULT NOW()',
+    ');',
+    'ALTER TABLE public.eco_schema_registry ENABLE ROW LEVEL SECURITY;',
+    'DROP POLICY IF EXISTS "eco_reg_read" ON public.eco_schema_registry;',
+    'CREATE POLICY "eco_reg_read" ON public.eco_schema_registry FOR SELECT USING (true);',
+    'DROP POLICY IF EXISTS "eco_reg_write" ON public.eco_schema_registry;',
+    'CREATE POLICY "eco_reg_write" ON public.eco_schema_registry FOR ALL USING (true) WITH CHECK (true);'
+  ];
+  const inserts = (entries || []).map(e => {
+    const idSql = String(e.id || '').replace(/'/g, "''");
+    const nameSql = String(e.projectName || '').replace(/'/g, "''");
+    const pfxSql = String(e.prefix || pfx).replace(/'/g, "''");
+    const jsonSql = JSON.stringify(e.tables || []).replace(/'/g, "''");
+    return "INSERT INTO public.eco_schema_registry (id, project_name, prefix, tables_json, updated_at) VALUES ('" + idSql + "', '" + nameSql + "', '" + pfxSql + "', '" + jsonSql + "'::jsonb, NOW()) ON CONFLICT (id) DO UPDATE SET project_name=EXCLUDED.project_name, tables_json=EXCLUDED.tables_json, updated_at=NOW();";
+  });
+  return header.concat(inserts).join('\n');
+}
+
+function buildEcosystemBridgeScript(project, entries) {
+  if (!project || !project.useEcosystem) return '';
+  const pfx = normalizeEcoPrefix(project.ecoPrefix || DEFAULT_ECO_PREFIX);
+  const compact = (entries || []).slice(0, 20).map(e => ({
+    app: e.projectName,
+    prefix: e.prefix,
+    tables: (e.tables || []).map(t => ({ name: t.name, columns: (t.columns || []).map(c => c.name) }))
+  }));
+  const code = '(function(){'
+    + 'var PFX=' + JSON.stringify(pfx) + ',REG=' + JSON.stringify(compact) + ';'
+    + 'window.afEco={'
+    + '__ready:true,'
+    + 'getPrefix:function(){return PFX;},'
+    + 'listApps:function(){return REG.slice();},'
+    + 'getTables:function(){var out=[];REG.forEach(function(a){(a.tables||[]).forEach(function(t){out.push({app:a.app,name:t.name,columns:t.columns||[]});});});return out;},'
+    + 'readTable:async function(name,limit){if(window.afDB&&typeof window.afDB.table==="function"){return await window.afDB.table(name).list(limit||50);}try{var k=Object.keys(localStorage).find(function(x){return x.endsWith("_db_"+name);});return{data:k?JSON.parse(localStorage.getItem(k)||"[]"):[],source:"local-eco",error:null};}catch(e){return{data:[],source:"local-eco",error:e.message};}}'
+    + '};})();';
+  return '\n<script data-af-eco-bridge="1">' + code + '<\/script>';
+}
+
+async function copyEcosystemRegistrySql() {
+  const entries = await listEcosystemEntries();
+  const sql = buildEcosystemRegistrySql(entries, getSelectedEcoPrefix());
+  try {
+    await navigator.clipboard.writeText(sql);
+    toast('✓ تم نسخ SQL سجل المنظومة المشتركة');
+  } catch (_) {
+    openAppModal({
+      title: '🌐 SQL سجل المنظومة المشتركة',
+      desc: sql.slice(0, 1200) + (sql.length > 1200 ? '\n...' : ''),
+      confirmText: 'إغلاق',
+      onConfirm: () => closeAppModal()
+    });
+  }
+}
+
+function deleteEcosystemEntry(entryId) {
+  openAppModal({
+    title: '🗑️ إزالة من سجل المنظومة',
+    desc: 'سيتم حذف سجل جداول هذا التطبيق من السجل المحلي للمنظومة (لن تُحذف البيانات من Supabase أو المشروع نفسه).',
+    confirmText: 'إزالة',
+    confirmClass: 'btn-danger',
+    onConfirm: async () => {
+      closeAppModal();
+      try {
+        await idbDelete('ecosystem', entryId);
+        await renderEcosystemRegistry();
+        toast('تمت الإزالة من سجل المنظومة');
+      } catch (e) {
+        toast('فشل الحذف: ' + e.message);
+      }
+    }
+  });
+}
+
+async function renderEcosystemRegistry() {
+  const entries = await listEcosystemEntries();
+  const totalTables = entries.reduce((sum, e) => sum + ((e.tables && e.tables.length) || 0), 0);
+  const badge1 = document.getElementById('ecoCountBadge');
+  if (badge1) badge1.textContent = totalTables + ' جدول';
+  const badge2 = document.getElementById('ecoBuilderBadge');
+  if (badge2) badge2.textContent = entries.length ? (entries.length + ' تطبيق · ' + totalTables + ' جدول') : 'لا توجد تطبيقات مرتبطة بعد';
+
+  const box = document.getElementById('ecoRegistryList');
+  if (!box) return;
+  if (!entries.length) {
+    box.innerHTML = '<div class="hint">لا توجد جداول مشتركة مسجلة بعد — فعّل خيار «ربط بمنظومة التطبيقات» عند إنشاء مشروع جديد.</div>';
+    return;
+  }
+  box.innerHTML = entries.map(e => {
+    const tbls = (e.tables || []).map(t => '<code>' + escapeHtml(t.name) + '</code>').join(' ');
+    const safeId = escapeHtml(e.id);
+    return '<div class="eco-item">'
+      + '<div class="eco-meta">'
+      + '<strong>🌐 ' + escapeHtml(e.projectName) + ' <span class="tag" style="margin-inline-start:4px;">' + escapeHtml(e.prefix) + '</span></strong>'
+      + '<div class="eco-tables">' + (tbls || '—') + '</div>'
+      + '<small>' + escapeHtml(e.updatedAt || '') + '</small>'
+      + '</div>'
+      + '<button type="button" class="btn btn-danger btn-sm" style="width:auto;" onclick="deleteEcosystemEntry(\'' + safeId + '\')">🗑️</button>'
+      + '</div>';
+  }).join('');
+}
+
+async function refreshEcosystemPreviewForActive() {
+  if (!activeProject) return;
+  const entries = await listEcosystemEntries();
+  window.__afEcoCache = entries;
+}
+
 const studioHistory = [];
 function saveStudioHistory() {
   if (!activeProject || !activeProject.code) return;
@@ -5109,6 +5454,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         + 'المحرك: ' + ctx.engine + '\n'
         + 'ربط Supabase: ' + (ctx.useSupabase ? 'مفعّل' : 'غير مفعّل') + (ctx.useAuth ? ' مع تسجيل دخول' : '') + '\n'
         + (ctx.style ? 'طراز التصميم: ' + ctx.style + '\n' : '')
+        + (ctx.ecoContext || '')
         + 'وصف المستخدم: ' + ctx.desc + '\n\n'
         + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
         + '<<<PLAN>>>\n'
@@ -5118,7 +5464,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         + '- نموذج البيانات ومفاتيح localStorage ببادئة app_' + ctx.pid + '_\n'
         + '<<<END:PLAN>>>\n'
         + '<<<SQL>>>\n'
-        + (ctx.useSupabase ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
+        + ((ctx.useSupabase || ctx.useEcosystem) ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS' + (ctx.useEcosystem ? (' ببادئة ' + ctx.ecoPrefix) : '') + ' وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
         + '\n<<<END:SQL>>>';
       const r1 = await callAiWithAutoContinue(gemKey, p1, Object.assign({}, baseOpts, {
         temperature: 0.2,
@@ -5131,6 +5477,9 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
       const sqlCandidate = parseTaggedBlock(r1.text, 'SQL');
       if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
         finalSql = sqlCandidate;
+      }
+      if (ctx.useEcosystem && typeof ensureEcosystemPrefixInSql === 'function') {
+        finalSql = ensureEcosystemPrefixInSql(finalSql, ctx.ecoPrefix || 'eco_');
       }
       logDiag('Stage 1/3 complete (' + r1.model + ', plan=' + planText.length + ' chars)');
     } catch (e1) {
@@ -5367,10 +5716,13 @@ async function generateProject(approvedPlanOverride = null) {
   const useSupabase = document.getElementById('optSupabase').checked;
   const useAuth = document.getElementById('optAuth').checked;
   const useModernUi = document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true;
+  const useEcosystem = !!document.getElementById('optEcosystem')?.checked;
+  const ecoPrefix = (typeof getSelectedEcoPrefix === 'function') ? getSelectedEcoPrefix() : 'eco_';
+  const ecoContext = (useEcosystem && typeof buildEcosystemPromptContext === 'function') ? await buildEcosystemPromptContext(ecoPrefix) : '';
   const domain = detectDomain(rawDomain, desc, name);
   const gemKey = document.getElementById('geminiKey').value.trim();
   const pid = 'p_' + Date.now();
-  const defaultSql = buildSQL(domain, name, { useSupabase, useAuth });
+  const defaultSql = buildSQL(domain, name, { useSupabase, useAuth, useEcosystem, ecoPrefix });
   const primaryTable = extractPrimaryTableName(defaultSql);
 
   const metaModel = document.getElementById('genMetaModel');
@@ -5429,6 +5781,7 @@ async function generateProject(approvedPlanOverride = null) {
       const result = await runMultiStepGeneration(gemKey, {
         pid, name, desc, domain, engine: selectedEngine, preset: selectedPreset,
         style: pStyleVal, useSupabase, useAuth, useModernUi,
+        useEcosystem, ecoPrefix, ecoContext,
         approvedPlan: approvedPlanOverride || '',
         defaultSql, primaryTable,
         signal: activeGenController.signal
@@ -5537,7 +5890,7 @@ async function generateProject(approvedPlanOverride = null) {
 
   const project = {
     id: pid, name, domain, desc, source, version: 1,
-    useSupabase, useAuth, useModernUi, engine: selectedEngine, preset: selectedPreset,
+    useSupabase, useAuth, useModernUi, useEcosystem, ecoPrefix, engine: selectedEngine, preset: selectedPreset,
     code: code || '',
     files: files || splitHtmlIntoFiles(code),
     sql: sqlText,
@@ -5552,6 +5905,9 @@ async function generateProject(approvedPlanOverride = null) {
   try {
     await idbPut('projects', project);
     await saveProjectSnapshot(project, 'نسخة البناء الأولي v1');
+    if (useEcosystem && typeof registerProjectInEcosystem === 'function') {
+      await registerProjectInEcosystem(project);
+    }
   } catch (dbErr) {
     clearInterval(elapsedTimer);
     setGenProgress(false, 0, '');
@@ -5620,6 +5976,7 @@ function openInStudio(p) {
   if (!activeProject.assets) activeProject.assets = [];
   resetConsole();
   toggleVisualEditMode(false, true);
+  if (typeof refreshEcosystemPreviewForActive === 'function') refreshEcosystemPreviewForActive();
   setDbgStatus('', false);
   if (p && p.selfHeal && p.selfHeal.checked) {
     if (p.selfHeal.attempts > 0 && p.selfHeal.fixed) {
@@ -5699,6 +6056,306 @@ function clearCode() {
   document.getElementById('codeEditor').value = '';
   updateCodeStats();
   toast('تم المسح (يمكنك الاستعادة من ↩️ تراجع أو نقاط الاستعادة)');
+}
+
+// === استوديو الفريق متعدد الوكلاء (Multi-Agent Studio — Phase 8A) ===
+let multiAgentBusy = false;
+let multiAgentLog = [];
+
+const MA_AGENTS = {
+  architect: { key: 'architect', title: 'المهندس المعماري (Architect)', ico: '🏗️', cls: 'ma-arch' },
+  designer: { key: 'designer', title: 'المصمم البصري (UI/UX Designer)', ico: '🎨', cls: 'ma-ui' },
+  qa: { key: 'qa', title: 'فاحص الجودة (QA Engineer)', ico: '🧪', cls: 'ma-qa' }
+};
+
+function setAgentStepState(agentKey, state, note = '') {
+  const step = document.getElementById('maStep_' + agentKey);
+  if (!step) return;
+  step.classList.remove('idle', 'active', 'done', 'warn');
+  step.classList.add(state || 'idle');
+  const stEl = step.querySelector('.ma-step-st');
+  if (stEl) stEl.textContent = note || (state === 'active' ? 'يعمل...' : (state === 'done' ? 'اكتمل ✓' : (state === 'warn' ? 'ملاحظات' : 'انتظار')));
+}
+
+function appendAgentMessage(agentKey, text, badge = '') {
+  const agent = MA_AGENTS[agentKey] || { title: 'الوكيل', ico: '🤖', cls: '' };
+  const entry = {
+    agent: agentKey,
+    title: agent.title,
+    ico: agent.ico,
+    badge,
+    text: String(text || ''),
+    time: new Date().toLocaleTimeString('en-GB', { hour12: false })
+  };
+  multiAgentLog.push(entry);
+  const logEl = document.getElementById('maChatLog');
+  if (!logEl) return;
+  const row = document.createElement('div');
+  row.className = 'ma-msg ' + agent.cls;
+  row.innerHTML = '<div class="ma-msg-head"><strong>' + agent.ico + ' ' + escapeHtml(agent.title) + '</strong>'
+    + '<span>' + (badge ? ('<b class="tag">' + escapeHtml(badge) + '</b> ') : '') + escapeHtml(entry.time) + '</span></div>'
+    + '<div class="ma-msg-body">' + escapeHtml(entry.text) + '</div>';
+  logEl.appendChild(row);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function closeMultiAgentPanel() {
+  const p = document.getElementById('multiAgentPanel');
+  if (p) p.classList.remove('show');
+}
+
+function resetMultiAgentUI() {
+  multiAgentLog = [];
+  const logEl = document.getElementById('maChatLog');
+  if (logEl) logEl.innerHTML = '';
+  setAgentStepState('architect', 'idle', 'انتظار');
+  setAgentStepState('designer', 'idle', 'انتظار');
+  setAgentStepState('qa', 'idle', 'انتظار');
+}
+
+async function runMultiAgentBuild() {
+  if (activeGenController || multiAgentBusy) return toast('يوجد توليد جارٍ حالياً — انتظر أو اضغط إيقاف');
+  const desc = document.getElementById('pDesc')?.value.trim() || '';
+  if (!desc) return toast('اكتب وصف فكرة مشروعك أولاً في الحقل رقم 5');
+  if (!hasAnyAiKey()) {
+    go('vSettings');
+    return toast('أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات لتشغيل فريق الوكلاء');
+  }
+
+  const name = document.getElementById('pName')?.value.trim() || 'مشروع جديد';
+  const rawDomain = document.getElementById('pDomain')?.value || 'auto';
+  const pStyleVal = document.getElementById('pStyle')?.value || '';
+  const useSupabase = !!document.getElementById('optSupabase')?.checked;
+  const useAuth = !!document.getElementById('optAuth')?.checked;
+  const useModernUi = document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true;
+  const useEcosystem = !!document.getElementById('optEcosystem')?.checked;
+  const ecoPrefix = getSelectedEcoPrefix();
+  const domain = detectDomain(rawDomain, desc, name);
+  const gemKey = document.getElementById('geminiKey')?.value.trim() || '';
+  const pid = 'p_' + Date.now();
+  const defaultSql = buildSQL(domain, name, { useSupabase, useAuth, useEcosystem, ecoPrefix });
+  const cancelBtn = document.getElementById('btnCancelGen');
+
+  const panel = document.getElementById('multiAgentPanel');
+  if (panel) {
+    panel.classList.add('show');
+    if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  resetMultiAgentUI();
+  multiAgentBusy = true;
+  activeGenController = new AbortController();
+  const signal = activeGenController.signal;
+  if (cancelBtn) cancelBtn.style.display = '';
+  setLiteModelWarning(false, '');
+
+  const startMs = performance.now();
+  const elapsedTimer = setInterval(() => {
+    const el = document.getElementById('genMetaElapsed');
+    if (el) el.textContent = ((performance.now() - startMs) / 1000).toFixed(1) + 's';
+  }, 150);
+
+  let usedModel = '';
+  let usedLite = false;
+  const ecoContext = useEcosystem ? await buildEcosystemPromptContext(ecoPrefix) : '';
+  const trackModel = (m, isLite) => {
+    usedModel = m || usedModel;
+    if (isLite || isLiteModel(m)) {
+      usedLite = true;
+      setLiteModelWarning(true, m);
+    }
+    const mm = document.getElementById('genMetaModel');
+    if (mm && m) mm.textContent = 'model: ' + m;
+  };
+
+  try {
+    // ═══════════════════════════════════════════
+    // الوكيل 1: المهندس المعماري (Architect)
+    // ═══════════════════════════════════════════
+    setAgentStepState('architect', 'active', 'يخطط الهيكل وSQL...');
+    setGenProgress(true, 12, '🏗️ الوكيل 1/3 (المهندس المعماري): يصمم هيكل الملفات وملف schema.sql...');
+    appendAgentMessage('architect', 'أهلاً! سأقوم بتحليل فكرة «' + name + '» وتصميم هيكل الملفات وخطة الشاشات وملف schema.sql' + (useEcosystem ? ' مترابطة ضمن المنظومة ببادئة ' + ecoPrefix : '') + '...', 'بدء التخطيط');
+
+    const archPrompt = 'أنت «المهندس المعماري (Architect)» ضمن فريق تطوير برمجي متعدد الوكلاء.\n'
+      + 'مهمتك: وضع مخطط معماري احترافي ومفصل لملفات مشروع عربي + مخطط SQL كامل.\n'
+      + 'المشروع: ' + name + '\n'
+      + 'القالب: ' + selectedPreset + ' | النوع: ' + domain + ' | المحرك: ' + selectedEngine + '\n'
+      + 'Supabase: ' + (useSupabase ? 'مفعّل' : 'محلي فقط') + (useAuth ? ' مع Auth' : '') + '\n'
+      + 'وصف المستخدم: ' + desc + '\n'
+      + ecoContext + '\n'
+      + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
+      + '<<<PLAN>>>\n'
+      + '- هيكل الملفات والمسؤوليات (index.html, style.css, app.js)\n'
+      + '- جميع الشاشات/التبويبات والبطاقات والنماذج والنوافذ المنبثقة المطلوبة\n'
+      + '- جميع الأزرار والعمليات التفاعلية وقواعد البيانات\n'
+      + '- نموذج البيانات ومفاتيح localStorage ببادئة app_' + pid + '_\n'
+      + '<<<END:PLAN>>>\n'
+      + '<<<SQL>>>\n'
+      + ((useSupabase || useEcosystem)
+        ? ('مخطط PostgreSQL كامل بـ CREATE TABLE IF NOT EXISTS' + (useEcosystem ? (' ببادئة ' + ecoPrefix) : '') + ' مع ENABLE ROW LEVEL SECURITY وسياسات RLS' + (useAuth ? ' مرتبطة بـ auth.uid()' : ''))
+        : '-- Local-first app')
+      + '\n<<<END:SQL>>>';
+
+    const rArch = await callAiWithAutoContinue(gemKey, archPrompt, {
+      signal,
+      temperature: 0.2,
+      maxOutputTokens: 8192,
+      maxContinuations: 1,
+      onUsedModel: trackModel,
+      isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
+    });
+
+    const planText = parseTaggedBlock(rArch.text, 'PLAN') || stripFence(rArch.text).slice(0, 2600);
+    let finalSql = defaultSql;
+    const sqlCandidate = parseTaggedBlock(rArch.text, 'SQL');
+    if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
+      finalSql = sqlCandidate;
+    }
+    if (useEcosystem) {
+      finalSql = ensureEcosystemPrefixInSql(finalSql, ecoPrefix);
+    }
+    const plannedTables = parseSqlTablesAndColumns(finalSql).map(t => t.name);
+    setAgentStepState('architect', 'done', 'تم التصميم ✓');
+    appendAgentMessage('architect', planText.slice(0, 700) + (planText.length > 700 ? '\n...' : '') + (plannedTables.length ? ('\n\n🗄️ الجداول: ' + plannedTables.join(', ')) : ''), 'المعمارية جاهزة');
+
+    // ═══════════════════════════════════════════
+    // الوكيل 2: المصمم البصري والمطور (UI/UX Designer)
+    // ═══════════════════════════════════════════
+    setAgentStepState('designer', 'active', 'يبني الواجهة بـ Tailwind...');
+    setGenProgress(true, 40, '🎨 الوكيل 2/3 (المصمم البصري): يبني واجهات Tailwind CSS + Lucide مع RTL كامل...');
+    appendAgentMessage('designer', 'استلمت المخطط المعماري! سأبني واجهة حديثة متجاوبة (RTL) باستخدام Tailwind CSS وأيقونات Lucide، ثم أربط كل الأزرار والنماذج برمجياً.', 'تصميم وتطوير');
+
+    const primaryTable = extractPrimaryTableName(finalSql) || 'items';
+    const modernUiRule = useModernUi
+      ? '- ضمّن Tailwind CSS (`<script src="https://cdn.tailwindcss.com"><\/script>`) وأيقونات Lucide (`<script src="https://unpkg.com/lucide@latest"><\/script>`) واستخدم <i data-lucide="..."></i> مع استدعاء lucide.createIcons().\n'
+      : '';
+    const sbEcoRule = useSupabase
+      ? ('- استخدم window.afDB.table("' + primaryTable + '") (list/add/update/remove).' + (useEcosystem ? ' وتوجد دوال window.afEco (getTables/readTable) لقراءة الجداول المشتركة من المنظومة.' : '') + '\n')
+      : ('- احفظ البيانات محلياً في localStorage ببادئة app_' + pid + '_. ' + (useEcosystem ? 'واستفد من window.afEco.readTable(tableName) لقراءة جداول التطبيقات المرتبطة.' : '') + '\n');
+
+    const designPrompt = 'أنت «المصمم البصري (UI/UX Designer)» ضمن فريق متعدد الوكلاء.\n'
+      + 'مهمتك: تحويل المخطط المعماري التالي إلى تطبيق HTML/CSS/JS متكامل وفاخر وجاهز للإنتاج بدون أي اختصار أو // TODO:\n\n'
+      + '=== خطة المهندس المعماري ===\n' + planText + '\n'
+      + ecoContext + '\n'
+      + '=== مواصفات الواجهة ===\n'
+      + '- اسم المشروع: ' + name + '\n'
+      + '- الفكرة: ' + desc + '\n'
+      + '- اللغة: العربية بالكامل (lang="ar" dir="rtl")\n'
+      + '- الثيم: ' + (pStyleVal || 'داكن أنيق (#070b14) ببطاقات (#0f172a) وتدرجات سماوية وبنفسجية متوازنة') + '\n'
+      + modernUiRule
+      + sbEcoRule
+      + '- متوافق مع Android وiOS (viewport-fit=cover، min-height:100dvh، safe-area-inset-*، حقول font-size:16px).\n'
+      + '- جميع الأزرار والتبويبات والنماذج يجب أن تعمل فعلياً مع بيانات أولية تجريبية عند أول فتح.\n'
+      + '- ممنوع alert/prompt/confirm — استخدم Modals وتنبيهات Toast داخلية، واستخدم escapeHtml لمنع XSS.\n'
+      + 'أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح أو ```.';
+
+    let bundleHtml = await callGemini(gemKey, designPrompt, {
+      signal,
+      onUsedModel: trackModel
+    });
+    bundleHtml = ensureModernUiLibs(bundleHtml, useModernUi);
+    let files = splitHtmlIntoFiles(bundleHtml);
+    setAgentStepState('designer', 'done', 'تم البناء ✓');
+    appendAgentMessage('designer', 'تم تصميم وبناء واجهات «' + name + '» (' + Object.keys(files).length + ' ملفات، ' + (bundleHtml.length / 1024).toFixed(1) + ' KB) بتجاوب RTL كامل.', 'تم التسليم للفحص');
+
+    // ═══════════════════════════════════════════
+    // الوكيل 3: فاحص الجودة (QA Engineer)
+    // ═══════════════════════════════════════════
+    setAgentStepState('qa', 'active', 'يفحص الأخطاء والجودة...');
+    setGenProgress(true, 76, '🧪 الوكيل 3/3 (فاحص الجودة): يراجع الكود والأزرار والأخطاء...');
+    const domContract = extractDomContract(bundleHtml);
+    const valIssues = validateGeneratedCode(bundleHtml, '');
+    const lazyIssues = findLazinessIssues(bundleHtml);
+    const allQaIssues = [...new Set([...valIssues, ...lazyIssues])];
+    let qaFixedCount = 0;
+
+    if (allQaIssues.length > 0) {
+      appendAgentMessage('qa', 'رصدت ' + allQaIssues.length + ' ملاحظة جودة/اختصار:\n- ' + allQaIssues.slice(0, 5).join('\n- ') + '\n\nجارٍ تنفيذ إصلاح فوري وإعادة الفحص...', 'إصلاح مطلوب');
+      const qaFixPrompt = 'أنت «فاحص الجودة (QA Engineer)». راجعت التطبيق التالي ووجدت الأخطاء التالية:\n- '
+        + allQaIssues.join('\n- ')
+        + '\n\nالمعرّفات الأساسية: ' + (domContract.ids.join(', ') || '—')
+        + '\nالدوال المطلوبة: ' + (domContract.handlers.join(', ') || '—')
+        + '\n\nالكود الحالي:\n' + bundleHtml
+        + '\n\nأصلح كل هذه الملاحظات بدقة بدون حذف أو تبسيط أي ميزة أو تبويب، وأعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>).';
+      const qaFixed = await callGemini(gemKey, qaFixPrompt, {
+        signal,
+        onUsedModel: trackModel
+      });
+      if (qaFixed && /<html/i.test(qaFixed)) {
+        bundleHtml = ensureModernUiLibs(qaFixed, useModernUi);
+        files = splitHtmlIntoFiles(bundleHtml);
+        qaFixedCount = allQaIssues.length;
+      }
+    }
+
+    // تشغيل حلقة الإصلاح الذاتي الصامتة في iframe معزول
+    let selfHealReport = null;
+    const draftProj = {
+      id: pid, name, domain, desc, source: 'gemini', version: 1,
+      useSupabase, useAuth, useModernUi, useEcosystem, ecoPrefix,
+      engine: selectedEngine, preset: selectedPreset,
+      files, code: bundleHtml, sql: finalSql, plan: planText
+    };
+    if (typeof runSilentSelfHealLoop === 'function') {
+      selfHealReport = await runSilentSelfHealLoop(gemKey, draftProj, {
+        signal,
+        maxAttempts: 2,
+        onProgress: (att, maxA, errs) => {
+          setGenProgress(true, 88 + att * 4, '🧪 فاحص الجودة: إصلاح وقت التشغيل (' + att + '/' + maxA + ' — ' + errs.length + ' خطأ)...');
+        },
+        onModel: (m) => trackModel(m, false)
+      });
+      files = draftProj.files;
+      bundleHtml = draftProj.code;
+    }
+
+    const remainStatic = validateGeneratedCode(bundleHtml, '');
+    const remainRuntime = (selfHealReport && selfHealReport.remainingErrors) ? selfHealReport.remainingErrors.length : 0;
+    const qaOk = remainStatic.length === 0 && remainRuntime === 0;
+    setAgentStepState('qa', qaOk ? 'done' : 'warn', qaOk ? 'معتمد للإنتاج ✓' : 'تم مع ملاحظات');
+    appendAgentMessage('qa',
+      qaOk
+        ? ('✓ تم اعتماد النسخة النهائية! عدد المعرّفات: ' + domContract.ids.length + ' | الدوال: ' + domContract.handlers.length + (qaFixedCount ? (' | تم إصلاح ' + qaFixedCount + ' ملاحظة') : '') + (selfHealReport && selfHealReport.fixed ? (' | أُصلح ' + selfHealReport.initialErrors.length + ' خطأ وقت التشغيل') : '') + '.')
+        : ('⚠️ اكتمل البناء مع ' + (remainStatic.length + remainRuntime) + ' ملاحظة يمكنك متابعتها في تبويب Console.'),
+      qaOk ? 'اجتاز QA' : 'مراجعة'
+    );
+
+    const project = {
+      id: pid, name, domain, desc, source: 'gemini', version: 1,
+      useSupabase, useAuth, useModernUi, useEcosystem, ecoPrefix,
+      engine: selectedEngine, preset: selectedPreset,
+      code: '', files, sql: finalSql, plan: planText,
+      usedModel, usedLiteModel: usedLite,
+      selfHeal: selfHealReport || null,
+      agentLog: multiAgentLog.slice(),
+      assets: [],
+      updatedAt: new Date().toLocaleString('ar-IQ')
+    };
+    project.code = compileProjectBundle(project);
+    await idbPut('projects', project);
+    await saveProjectSnapshot(project, 'نسخة فريق الوكلاء (Multi-Agent) v1');
+    if (useEcosystem) await registerProjectInEcosystem(project);
+
+    setGenProgress(true, 100, '🎉 اكتمل بناء فريق الوكلاء! جارٍ فتح الاستوديو...');
+    logDiag('[Multi-Agent] Built "' + name + '" (agents=3, model=' + usedModel + ', qaOk=' + qaOk + ')');
+    toast(qaOk ? '🎉 أنجز فريق الوكلاء التطبيق بنجاح واجتاز فحص الجودة!' : '✓ أنجز فريق الوكلاء التطبيق (راجع ملاحظات Console)');
+    setTimeout(() => { setGenProgress(false, 0, ''); openInStudio(project); }, 350);
+  } catch (e) {
+    if (e && e.name === 'AbortError') {
+      appendAgentMessage('qa', 'تم إيقاف جلسة فريق الوكلاء بناءً على طلبك.', 'ملغى');
+      setGenProgress(false, 0, '');
+      toast('تم إيقاف البناء');
+    } else {
+      appendAgentMessage('qa', 'حدث خطأ أثناء عمل الفريق: ' + e.message, 'خطأ');
+      setGenProgress(false, 0, '');
+      logDiag('[Multi-Agent] ERROR: ' + e.message);
+      toast('تعذّر إكمال فريق الوكلاء: ' + e.message);
+    }
+  } finally {
+    clearInterval(elapsedTimer);
+    activeGenController = null;
+    multiAgentBusy = false;
+    if (cancelBtn) cancelBtn.style.display = 'none';
+  }
 }
 
 // === رفع الملفات إلى GitHub بترميز آمن ===
@@ -7119,6 +7776,7 @@ function testStudioAudio() {
     loadDraft();
     await renderProjects();
     if (typeof renderLocalTemplates === 'function') await renderLocalTemplates();
+    if (typeof renderEcosystemRegistry === 'function') await renderEcosystemRegistry();
     document.getElementById('dbStatus').textContent = 'IndexedDB ●';
     logDiag('AppForge V30.3 PRO initialized (All Guardrails Active).');
   } catch (e) {
