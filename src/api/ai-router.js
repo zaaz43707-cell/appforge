@@ -1,8 +1,10 @@
 // === كاشف الموديلات الذكي + استبعاد النماذج القديمة (404) + تدوير المفاتيح (429) + OpenRouter / Groq ===
 const MODEL_CACHE_KEY = 'af_gemini_models_cache_v2';
+const MODEL_COOLDOWN_KEY = 'af_model_cooldowns_v1';
 const MODEL_CACHE_TTL_MS = 30 * 60 * 1000;
-const COOLDOWN_429_MS = 60 * 1000;
+const COOLDOWN_429_MS = 10 * 60 * 1000; // 10 دقائق تجميد لكل نموذج عند HTTP 429
 const COOLDOWN_KEY_MS = 120 * 1000;
+const AI_REQUEST_QUEUE_GAP_MS = 2000; // فاصل زمني 2000ms بين طلبات الوكلاء والذكاء الاصطناعي
 const GROQ_FREE_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
 const OPENROUTER_DEFAULT_MODEL = 'openrouter/free';
 // يستبعد النماذج المتوقفة/القديمة (مثل gemini-2.5-flash و gemini-2.5-pro و 2.0 و 1.5) والنماذج غير النصية لمنع 404
@@ -11,6 +13,80 @@ const DEPRECATED_GEMINI_RE = /gemini-(?:1\.0|1\.5|2\.0)(?:-|$)|gemini-2\.5-(?:fl
 let memModelsCacheMap = {};
 const deadGeminiModels = new Set();
 const cooldownMap = new Map();
+let cooldownHydrated = false;
+let aiQueueTail = Promise.resolve();
+let aiLastRequestCompletedAt = 0;
+
+function normalizeModelCooldownName(modelName) {
+  return String(modelName || '').replace(/^models\//, '').trim().toLowerCase();
+}
+
+function hydrateCooldowns() {
+  if (cooldownHydrated) return;
+  cooldownHydrated = true;
+  try {
+    const raw = localStorage.getItem(MODEL_COOLDOWN_KEY);
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    const now = Date.now();
+    if (obj && typeof obj === 'object') {
+      for (const [k, until] of Object.entries(obj)) {
+        if (typeof until === 'number' && until > now) cooldownMap.set(k, until);
+      }
+    }
+  } catch (_) {}
+}
+
+function persistCooldowns() {
+  try {
+    const now = Date.now();
+    const out = {};
+    for (const [k, until] of cooldownMap.entries()) {
+      if (until > now) out[k] = until;
+      else cooldownMap.delete(k);
+    }
+    localStorage.setItem(MODEL_COOLDOWN_KEY, JSON.stringify(out));
+  } catch (_) {}
+}
+
+// === طابور الطلبات التسلسلي (Request Queue) بفاصل 2000ms لمنع أخطاء 429 المتزامنة ===
+function enqueueAiRequest(fn, opts = {}) {
+  const gapMs = typeof opts.queueGapMs === 'number' ? opts.queueGapMs : AI_REQUEST_QUEUE_GAP_MS;
+  const run = async () => {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    const elapsed = aiLastRequestCompletedAt ? (Date.now() - aiLastRequestCompletedAt) : gapMs;
+    const waitMs = Math.max(0, gapMs - elapsed);
+    if (waitMs > 0) {
+      if (typeof opts.onQueueWait === 'function') opts.onQueueWait(waitMs);
+      logDiag('AI Queue: انتظار ' + waitMs + 'ms قبل الطلب التالي لمنع HTTP 429...');
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (opts.signal) opts.signal.removeEventListener('abort', onAbort);
+          resolve();
+        }, waitMs);
+        const onAbort = () => {
+          clearTimeout(timer);
+          const abortErr = new Error('تم إيقاف التوليد');
+          abortErr.name = 'AbortError';
+          reject(abortErr);
+        };
+        if (opts.signal) opts.signal.addEventListener('abort', onAbort, { once: true });
+      });
+    }
+    try {
+      return await fn();
+    } finally {
+      aiLastRequestCompletedAt = Date.now();
+    }
+  };
+  const task = aiQueueTail.then(run, run);
+  aiQueueTail = task.catch(() => {});
+  return task;
+}
 
 // === قياسات أداء الذكاء الاصطناعي الحية + وضع حظر النماذج الخفيفة (Phase 9) ===
 const STRICT_STRONG_BLOCK_MSG = 'تم منع النماذج الخفيفة (الوضع الصارم مفعّل) — أضف مفتاح Gemini ثانٍ أو مفتاح Groq (openai/gpt-oss-120b / llama-3.3-70b-versatile) أو أوقف خيار «منع النماذج الخفيفة» من الإعدادات.';
@@ -168,14 +244,49 @@ function getMaxOutputTokensForModel(provider, model) {
 }
 
 function isOnCooldown(id) {
+  hydrateCooldowns();
   const until = cooldownMap.get(id) || 0;
   if (until && Date.now() < until) return true;
-  if (until) cooldownMap.delete(id);
+  if (until) {
+    cooldownMap.delete(id);
+    persistCooldowns();
+  }
   return false;
 }
 
 function setCooldown(id, ms) {
+  hydrateCooldowns();
   cooldownMap.set(id, Date.now() + ms);
+  persistCooldowns();
+}
+
+function freezeModel429(provider, fp, model) {
+  const norm = normalizeModelCooldownName(model);
+  if (fp && norm) {
+    setCooldown((provider === 'gemini' ? 'gem' : provider) + '::' + fp + '::' + model, COOLDOWN_429_MS);
+  }
+  if (norm) {
+    setCooldown('model429::' + provider + '::' + norm, COOLDOWN_429_MS);
+    logDiag('❄️ تم تجميد النموذج ' + model + ' لمدة 10 دقائق بسبب HTTP 429.');
+  }
+}
+
+function isModel429Frozen(provider, fp, model) {
+  const norm = normalizeModelCooldownName(model);
+  const keyScope = (provider === 'gemini' ? 'gem' : provider) + '::' + fp + '::' + model;
+  return isOnCooldown(keyScope) || (norm ? isOnCooldown('model429::' + provider + '::' + norm) : false);
+}
+
+function getActiveCooldownsSummary() {
+  hydrateCooldowns();
+  const now = Date.now();
+  const out = [];
+  for (const [k, until] of cooldownMap.entries()) {
+    if (until > now && k.startsWith('model429::')) {
+      out.push({ key: k, model: k.split('::').slice(2).join('::'), remainingSec: Math.ceil((until - now) / 1000) });
+    }
+  }
+  return out;
 }
 
 function loadCacheMap() {
@@ -417,13 +528,18 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
     recordAiMetric({ provider: 'gemini', model: liteModels[0] || 'lite-only', ok: false, status: 'BLOCKED_LITE', latencyMs: 0, error: 'strict_strong_mode' });
     throw new Error(STRICT_STRONG_BLOCK_MSG);
   }
-  const strongReady = strongModels.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
-  const liteReady = strictMode ? [] : liteModels.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
+  const strongReady = strongModels.filter(m => !isModel429Frozen('gemini', fp, m));
+  const liteReady = strictMode ? [] : liteModels.filter(m => !isModel429Frozen('gemini', fp, m));
+  // إذا كانت كل النماذج القوية مجمّدة مؤقتاً (10 دقائق بسبب 429)، لا تعاود ضربها — حوّل مباشرةً لـ Groq أو OpenRouter
+  const activeStrong = strongReady.length ? strongReady : (opts.forceTryFrozen ? strongModels : []);
+  if (strictMode && !activeStrong.length && strongModels.length) {
+    throw makeFastFailoverError('جميع نماذج Gemini القوية مجمّدة مؤقتاً (10 دقائق بسبب 429)', 'RATE_LIMIT_429', 429);
+  }
   const ordered = (strictMode
-    ? (strongReady.length ? strongReady : strongModels)
+    ? activeStrong
     : [
-        ...(strongReady.length ? strongReady : strongModels),
-        ...(liteReady.length ? liteReady : liteModels)
+        ...activeStrong,
+        ...(liteReady.length ? liteReady : (opts.forceTryFrozen ? liteModels : []))
       ]
   ).slice(0, 8);
   let lastErr = '';
@@ -482,14 +598,15 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
           if (se.status === 404) { markGeminiModelDead(apiKey, model); continue; }
           if (is429) {
             saw429Count++;
-            setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
-            if (!opts.providerOnly) {
-              throw makeFastFailoverError('HTTP 429 (' + label + ')', 'RATE_LIMIT_429', 429);
+            freezeModel429('gemini', fp, model);
+            const hasGroqOrOr = !opts.providerOnly && (getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0);
+            if (!opts.providerOnly && hasGroqOrOr) {
+              throw makeFastFailoverError('HTTP 429 (' + label + ' — تجميد 10 دقائق)', 'RATE_LIMIT_429', 429);
             }
             continue;
           }
           if (isTimeout || isEmpty) {
-            setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
+            freezeModel429('gemini', fp, model);
             throw makeFastFailoverError(
               isEmpty ? ('أعاد النموذج 0 chars (' + label + ')') : se.message,
               isEmpty ? 'EMPTY_STREAM' : 'FIRST_RESPONSE_TIMEOUT',
@@ -527,7 +644,7 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
         const finishReason = data?.candidates?.[0]?.finishReason || '';
         if (!text || !text.trim()) {
           recordAiMetric({ provider: 'gemini', model: label, ok: false, status: '0CHARS', latencyMs: Date.now() - t1, error: 'empty_response_0chars' });
-          setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
+          freezeModel429('gemini', fp, model);
           throw makeFastFailoverError('أعاد النموذج 0 chars (' + label + ')', 'EMPTY_STREAM', '0CHARS');
         }
         saveModelsCache(apiKey, models, model);
@@ -542,8 +659,11 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
       if (res.status === 404) markGeminiModelDead(apiKey, model);
       else if (res.status === 429) {
         saw429Count++;
-        setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
-        if (!opts.providerOnly) throw makeFastFailoverError(lastErr, 'RATE_LIMIT_429', 429);
+        freezeModel429('gemini', fp, model);
+        const hasGroqOrOr = !opts.providerOnly && (getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0);
+        if (!opts.providerOnly && hasGroqOrOr) {
+          throw makeFastFailoverError(lastErr + ' — تجميد 10 دقائق', 'RATE_LIMIT_429', 429);
+        }
       } else if (res.status === 401 || res.status === 403) {
         setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
         const authErr = new Error(lastErr);
@@ -560,7 +680,7 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
       if (sig.didTimeout()) {
         const toErr = makeFastFailoverError('انتهت مهلة الاستجابة (' + Math.round(firstTimeoutMs / 1000) + 's) على ' + label, 'FIRST_RESPONSE_TIMEOUT', 'TIMEOUT');
         recordAiMetric({ provider: 'gemini', model: label, ok: false, status: 'TIMEOUT', latencyMs: Date.now() - t1, error: toErr.message });
-        setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
+        freezeModel429('gemini', fp, model);
         throw toErr;
       }
       lastErr = e.message;
@@ -743,7 +863,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
             recordAiMetric({ provider, model: label, ok: false, status: isTimeout ? 'TIMEOUT' : (isEmpty ? '0CHARS' : (se.status || 'ERR')), latencyMs: Date.now() - t0, error: lastErr });
             logDiag(provider + ' stream skipped ' + label + ': ' + lastErr);
             if (se.status === 429 || isTimeout || isEmpty) {
-              setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
+              freezeModel429(provider, fp, model);
               continue;
             }
             if (se.status === 401 || se.status === 403) break;
@@ -784,7 +904,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
           const fr = data?.choices?.[0]?.finish_reason === 'length' ? 'MAX_TOKENS' : 'STOP';
           if (!text || !text.trim()) {
             recordAiMetric({ provider, model: label, ok: false, status: '0CHARS', latencyMs: Date.now() - t1, error: 'empty_response_0chars' });
-            setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
+            freezeModel429(provider, fp, model);
             lastErr = 'أعاد النموذج 0 chars (' + label + ')';
             continue;
           }
@@ -805,7 +925,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
         lastErr = 'HTTP ' + res.status + ' (' + label + ')';
         recordAiMetric({ provider, model: label, ok: false, status: res.status, latencyMs: Date.now() - t1, error: lastErr });
         logDiag(provider + ' skipped ' + lastErr);
-        if (res.status === 429) setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
+        if (res.status === 429) freezeModel429(provider, fp, model);
         else if (res.status === 401 || res.status === 403) break;
         else if (res.status === 404 && !isOR && !fetchedGroqList) {
           fetchedGroqList = true;
@@ -821,7 +941,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
         const isTimeout = sig.didTimeout();
         lastErr = isTimeout ? ('انتهت مهلة الاستجابة (' + Math.round(firstTimeoutMs / 1000) + 's) على ' + label) : e.message;
         recordAiMetric({ provider, model: label, ok: false, status: isTimeout ? 'TIMEOUT' : (e.status || 'NET'), latencyMs: Date.now() - t1, error: lastErr });
-        if (isTimeout) setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
+        if (isTimeout) freezeModel429(provider, fp, model);
         logDiag(provider + ' error ' + label + ': ' + lastErr);
       } finally {
         sig.cleanup();
@@ -831,10 +951,12 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
   throw new Error(lastErr || (strictMode ? STRICT_STRONG_BLOCK_MSG : ('فشل الاتصال بـ ' + provider)));
 }
 
-async function generateWithFallback(apiKey, bodyObj, opts = {}) {
+async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
   const queue = opts.providerOnly ? [opts.providerOnly] : getFallbackProviderOrder().slice();
   const attempted = new Set();
   const errors = [];
+  let geminiRetryFlashUsed = false;
+  let geminiHitModel429 = false;
 
   const promoteFastFailover = (reasonLabel) => {
     if (opts.providerOnly) return;
@@ -879,9 +1001,10 @@ async function generateWithFallback(apiKey, bodyObj, opts = {}) {
           errors.push('Gemini' + (keyLabel ? '[' + keyLabel + ']' : '') + ': ' + ge.message);
           logDiag('Key rotation -> next (failed ' + (keyLabel || 'K1') + ': ' + ge.message + ')');
           if (ge && (ge.fastFailover || ge.status === 429 || ge.code === 'FIRST_RESPONSE_TIMEOUT' || ge.code === 'EMPTY_STREAM')) {
+            geminiHitModel429 = true;
             fastReason = ge.code === 'FIRST_RESPONSE_TIMEOUT'
               ? 'انتهت مهلة Gemini (35s)'
-              : (ge.code === 'EMPTY_STREAM' ? 'أعاد Gemini استجابة فارغة (0 chars)' : 'خطأ 429 على Gemini');
+              : (ge.code === 'EMPTY_STREAM' ? 'أعاد Gemini استجابة فارغة (0 chars)' : 'تجميد نموذج Gemini لمدة 10 دقائق (429)');
             if (hasExternalFallback) break;
           }
         }
@@ -910,8 +1033,26 @@ async function generateWithFallback(apiKey, bodyObj, opts = {}) {
         }
       }
     }
+
+    // إذا تعذّر Groq/OpenRouter بعد تجميد نموذج Pro على Gemini، أعد محاولة Gemini مرة واحدة لتجربة نموذج Flash نشط غير مجمّد
+    if (!queue.length && !opts.providerOnly && geminiHitModel429 && !geminiRetryFlashUsed && attempted.has('gemini') && getGeminiKeys(apiKey).length > 0) {
+      geminiRetryFlashUsed = true;
+      attempted.delete('gemini');
+      queue.push('gemini');
+      logDiag('Retry Gemini with active unfrozen Flash model after external fallback failure.');
+    }
   }
   throw new Error(errors.length ? errors.join(' | ') : 'أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
+}
+
+async function generateWithFallback(apiKey, bodyObj, opts = {}) {
+  if (opts._inAiQueue) {
+    return await generateWithFallbackCore(apiKey, bodyObj, opts);
+  }
+  return await enqueueAiRequest(
+    () => generateWithFallbackCore(apiKey, bodyObj, Object.assign({}, opts, { _inAiQueue: true })),
+    opts
+  );
 }
 
 // === دمج الإكمال التلقائي بدون تكرار الأجزاء ===

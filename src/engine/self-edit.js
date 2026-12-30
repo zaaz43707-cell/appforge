@@ -395,6 +395,96 @@ function extractJsonObject(rawText) {
   return JSON.parse(s.slice(start, end + 1));
 }
 
+function parseUnifiedDiffHunks(patchText) {
+  let raw = String(patchText || '').replace(/\r\n/g, '\n');
+  raw = raw.replace(/^```(?:diff|patch|udiff)?\s*\n?/i, '').replace(/\n?\s*```$/i, '').trim();
+  const lines = raw.split('\n');
+  const hunks = [];
+  let cur = null;
+  for (const line of lines) {
+    const hdr = line.match(/^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@/);
+    if (hdr) {
+      if (cur) hunks.push(cur);
+      cur = {
+        oldStart: Math.max(1, parseInt(hdr[1], 10) || 1),
+        oldCount: hdr[2] !== undefined ? parseInt(hdr[2], 10) : null,
+        newStart: Math.max(1, parseInt(hdr[3], 10) || 1),
+        newCount: hdr[4] !== undefined ? parseInt(hdr[4], 10) : null,
+        lines: []
+      };
+      continue;
+    }
+    if (!cur) continue;
+    if (line.startsWith('\\ No newline')) continue;
+    if (line.startsWith('+') || line.startsWith('-') || line.startsWith(' ')) {
+      cur.lines.push({ op: line[0], text: line.slice(1) });
+    } else if (line === '') {
+      cur.lines.push({ op: ' ', text: '' });
+    }
+  }
+  if (cur) hunks.push(cur);
+  return hunks;
+}
+
+function applyUnifiedDiffPatch(originalContent, patchText) {
+  const srcLines = String(originalContent || '').replace(/\r\n/g, '\n').split('\n');
+  const hunks = parseUnifiedDiffHunks(patchText);
+  if (!hunks.length) {
+    throw new Error('لم يتضمن الـ Patch أي مقطع Unified Diff صالح (@@ ... @@).');
+  }
+
+  let outLines = srcLines.slice();
+  let runningDelta = 0;
+
+  const matchesAt = (arr, startIdx, expected) => {
+    if (startIdx < 0 || startIdx + expected.length > arr.length) return false;
+    for (let i = 0; i < expected.length; i++) {
+      if (arr[startIdx + i] !== expected[i]) return false;
+    }
+    return true;
+  };
+
+  for (let hi = 0; hi < hunks.length; hi++) {
+    const h = hunks[hi];
+    const expected = h.lines.filter(l => l.op !== '+').map(l => l.text);
+    const replacement = h.lines.filter(l => l.op !== '-').map(l => l.text);
+    const targetIdx = Math.max(0, (h.oldStart - 1) + runningDelta);
+    let matchedIdx = -1;
+
+    if (expected.length === 0) {
+      matchedIdx = Math.min(outLines.length, targetIdx);
+    } else if (matchesAt(outLines, targetIdx, expected)) {
+      matchedIdx = targetIdx;
+    } else {
+      // البحث الذكي قرب رقم السطر (±60 سطر) لتجاوز انحراف الترقيم البسيط من النموذج
+      for (let dist = 1; dist <= 60; dist++) {
+        if (matchesAt(outLines, targetIdx - dist, expected)) { matchedIdx = targetIdx - dist; break; }
+        if (matchesAt(outLines, targetIdx + dist, expected)) { matchedIdx = targetIdx + dist; break; }
+      }
+      if (matchedIdx === -1) {
+        // بحث أخير فريد داخل الملف بأكمله
+        const hits = [];
+        for (let pos = 0; pos <= outLines.length - expected.length; pos++) {
+          if (matchesAt(outLines, pos, expected)) {
+            hits.push(pos);
+            if (hits.length > 1) break;
+          }
+        }
+        if (hits.length === 1) matchedIdx = hits[0];
+      }
+    }
+
+    if (matchedIdx === -1) {
+      throw new Error('تعذّر تطبيق المقطع رقم ' + (hi + 1) + ' من Unified Diff — السياق غير مطابق للملف الأصلي.');
+    }
+
+    outLines.splice(matchedIdx, expected.length, ...replacement);
+    runningDelta += (replacement.length - expected.length);
+  }
+
+  return outLines.join('\n');
+}
+
 function parseSelfEditJsonResponse(rawText) {
   const parsed = extractJsonObject(rawText);
   if (!parsed || !Array.isArray(parsed.files) || !parsed.files.length) {
@@ -403,9 +493,10 @@ function parseSelfEditJsonResponse(rawText) {
   const files = parsed.files.map(f => ({
     path: String((f && f.path) || '').trim(),
     summary: String((f && f.summary) || 'تعديل').trim(),
-    content: String((f && typeof f.content === 'string') ? f.content : '')
-  })).filter(f => f.path);
-  if (!files.length) throw new Error('لم تتضمن الاستجابة أي ملفات صالحة.');
+    patch: (f && typeof f.patch === 'string') ? f.patch : '',
+    content: (f && typeof f.content === 'string') ? f.content : ''
+  })).filter(f => f.path && (f.patch || f.content));
+  if (!files.length) throw new Error('لم تتضمن الاستجابة أي patch أو ملفات صالحة.');
   return {
     prTitle: String(parsed.prTitle || '').trim(),
     overallSummary: String(parsed.overallSummary || '').trim(),
@@ -628,32 +719,36 @@ async function generateSelfEditProposal() {
       crlfMap.set(o.path, /\r\n/.test(o.content));
     });
 
-    const contextBundle = originals.map(o =>
-      '=== FILE: ' + o.path + ' (' + o.content.split(/\r?\n/).length + ' lines) ===\n' + o.content
-    ).join('\n\n');
+    const contextBundle = originals.map(o => {
+      const lines = o.content.replace(/\r\n/g, '\n').split('\n');
+      const numbered = lines.map((ln, idx) => (idx + 1) + ': ' + ln).join('\n');
+      return '=== FILE: ' + o.path + ' (' + lines.length + ' lines) ===\n' + numbered;
+    }).join('\n\n');
 
-    setSelfEditStatus('🧠 3/4 جارٍ توليد التعديلات المترابطة عبر أعلى نموذج متاح (' + originals.length + ' ملفات)...');
+    setSelfEditStatus('🧠 3/4 جارٍ توليد Unified Diff / Patch للأسطر المتغيرة فقط (' + originals.length + ' ملفات)...');
     const editPrompt = 'أنت مهندس برمجيات رئيسي تطور تطبيق AppForge نفسه (معمارية modular داخل src/).\n'
       + 'المهمة المطلوبة:\n' + req + '\n\n'
       + (discoveryNote ? ('سبب اختيار الملفات: ' + discoveryNote + '\n\n') : '')
       + 'قواعد إلزامية صارمة:\n'
       + '1. حافظ على الترابط الكامل بين جميع الملفات (الدوال، معرّفات DOM، CSS، الاستيرادات/التصديرات).\n'
-      + '2. ممنوع تماماً حذف أو اختصار أي دالة أو ميزة غير متعلقة بالطلب، وممنوع // TODO أو alert/prompt/confirm.\n'
-      + '3. إذا عدّلت ملف .js/.mjs يُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
-      + '4. أعد فقط الملفات التي تحتاج تعديلاً فعلياً وبمحتواها الكامل بعد التعديل.\n'
-      + '5. أعد النتيجة بتنسيق JSON صرف فقط (بدون أي شرح أو تفكير أو Markdown خارج JSON) بهذه الصيغة:\n'
-      + '{"prTitle":"عنوان قصير بالعربي","overallSummary":"ملخص التعديلات بالعربي","files":[{"path":"مسار_الملف","summary":"ملخص ما تعدّل","content":"المحتوى الكامل للملف المعدّل"}]}\n\n'
-      + 'سياق الملفات الحالية:\n' + contextBundle;
+      + '2. ممنوع إعادة كتابة الملف كاملاً! أرسل **فقط مقاطع Unified Diff / Patch** للأسطر المتغيرة مع 3 أسطر سياق قبل/بعد كل تغيير (بدون بادئة رقم السطر مثل "12: ").\n'
+      + '3. ممنوع حذف أو اختصار أي دالة أو ميزة غير متعلقة بالطلب، وممنوع // TODO أو alert/prompt/confirm.\n'
+      + '4. إذا عدّلت ملف .js/.mjs يُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
+      + '5. يجب أن يبدأ كل مقطع patch بـ @@ -oldStart,oldCount +newStart,newCount @@ وأن يستخدم بادئة " " للسياق، "-" للمحذوف، و"+" للمضاف.\n'
+      + '6. أعد النتيجة بتنسيق JSON صرف فقط (بدون أي شرح أو تفكير أو Markdown خارج JSON) بهذه الصيغة:\n'
+      + '{"prTitle":"عنوان قصير بالعربي","overallSummary":"ملخص التعديلات بالعربي","files":[{"path":"مسار_الملف","summary":"ملخص ما تعدّل","patch":"@@ -10,4 +10,5 @@\\n context\\n-old\\n+new\\n context"}]}\n\n'
+      + 'سياق الملفات الحالية (أرقام الأسطر للمرجع فقط ولا تكتبها داخل الـ patch):\n' + contextBundle;
 
     const aiRes = await callSelfEditStrongAI(gemKey, editPrompt, {
-      temperature: 0.15,
-      maxOutputTokens: 65536,
-      maxContinuations: 2,
+      temperature: 0.1,
+      maxOutputTokens: 16384,
+      maxContinuations: 1,
+      queueGapMs: 2000,
       onUsedModel: trackModel
     });
     if (aiRes.isLite) setSelfEditLiteWarning(true, aiRes.model);
 
-    setSelfEditStatus('🧪 4/4 جارٍ فحص الصيغة (Syntax) وحارس عدد الأسطر وبناء معاينة الفروقات...');
+    setSelfEditStatus('🧪 4/4 جارٍ تطبيق الـ Patch وفحص الصيغة (Syntax) وحارس عدد الأسطر...');
     const parsed = parseSelfEditJsonResponse(aiRes.text);
     const preparedFiles = [];
     let hasGuardWarning = false;
@@ -665,7 +760,16 @@ async function generateSelfEditProposal() {
         logDiag('[Self-Edit] Skipped unexpected file outside context: ' + outFile.path);
         continue;
       }
-      let newContent = outFile.content;
+      let newContent = '';
+      let patchMode = 'patch';
+      if (outFile.patch && /@@\s+-\d+/.test(outFile.patch)) {
+        newContent = applyUnifiedDiffPatch(orig.content, outFile.patch);
+      } else if (outFile.content) {
+        newContent = outFile.content;
+        patchMode = 'full';
+      } else {
+        throw new Error('الملف ' + outFile.path + ' لا يحتوي على Unified Diff صالح أو محتوى بديل.');
+      }
       if (crlfMap.get(outFile.path)) {
         newContent = newContent.replace(/\r?\n/g, '\r\n');
       }
@@ -675,7 +779,7 @@ async function generateSelfEditProposal() {
       if (guard.warning) hasGuardWarning = true;
       preparedFiles.push({
         path: outFile.path,
-        summary: outFile.summary,
+        summary: outFile.summary + (patchMode === 'patch' ? ' (Unified Diff)' : ' (Full)'),
         oldContent: orig.content,
         newContent,
         stats,
@@ -705,11 +809,11 @@ async function generateSelfEditProposal() {
 
     renderSelfEditDiffViewer(selfEditDraft);
     if (hasGuardWarning) {
-      setSelfEditStatus('⚠️ تم تجهيز الفروقات ولكن حارس الأسطر رصد حذفاً يفوق 25% — راجع الفروقات وفعّل الإقرار قبل فتح PR.', 'warn');
+      setSelfEditStatus('⚠️ تم تطبيق الـ Patch ولكن حارس الأسطر رصد حذفاً يفوق 25% — راجع الفروقات وفعّل الإقرار قبل فتح PR.', 'warn');
     } else {
-      setSelfEditStatus('✓ تم فحص ' + preparedFiles.length + ' ملفات بنجاح — راجع الفروقات ثم اضغط «إنشاء Branch وفتح PR».', 'ok');
+      setSelfEditStatus('✓ تم تطبيق الـ Patch وفحص ' + preparedFiles.length + ' ملفات بنجاح — راجع الفروقات ثم اضغط «إنشاء Branch وفتح PR».', 'ok');
     }
-    logDiag('[Self-Edit] Multi-file proposal ready (' + preparedFiles.length + ' files -> ' + branch + ', warn=' + hasGuardWarning + ', lite=' + selfEditDraft.usedLite + ')');
+    logDiag('[Self-Edit] Patch proposal ready (' + preparedFiles.length + ' files -> ' + branch + ', warn=' + hasGuardWarning + ', lite=' + selfEditDraft.usedLite + ')');
   } catch (e) {
     setSelfEditStatus('❌ تعذّر توليد التعديل: ' + e.message, 'err');
     logDiag('[Self-Edit] ERROR: ' + e.message);
