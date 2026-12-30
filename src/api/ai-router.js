@@ -3,7 +3,7 @@ const MODEL_CACHE_KEY = 'af_gemini_models_cache_v2';
 const MODEL_CACHE_TTL_MS = 30 * 60 * 1000;
 const COOLDOWN_429_MS = 60 * 1000;
 const COOLDOWN_KEY_MS = 120 * 1000;
-const GROQ_FREE_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+const GROQ_FREE_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
 const OPENROUTER_DEFAULT_MODEL = 'openrouter/free';
 // يستبعد النماذج المتوقفة/القديمة (مثل gemini-2.5-flash و gemini-2.5-pro و 2.0 و 1.5) والنماذج غير النصية لمنع 404
 const DEPRECATED_GEMINI_RE = /gemini-(?:1\.0|1\.5|2\.0)(?:-|$)|gemini-2\.5-(?:flash(?!-lite)|pro)(?:-|$)|tts|audio|image|imagen|veo|embedding|live|robotics|computer-use|nano-banana|lyria|customtools|aqa|bisect|learnlm|-exp(?:-|$)|exp-/i;
@@ -68,13 +68,39 @@ function isDeprecatedGeminiModel(modelName) {
 function scoreGeminiModel(modelName) {
   const s = String(modelName || '').toLowerCase();
   const isModern = /gemini-(?:3|4)/.test(s);
-  if (isModern && s.includes('flash') && !s.includes('lite') && !s.includes('preview')) return 1;
-  if (isModern && s.includes('flash-lite')) return 2;
-  if (isModern && s.includes('flash')) return 3;
-  if (s.includes('flash') && !s.includes('lite')) return 4;
-  if (s.includes('flash-lite')) return 5;
-  if (isModern && s.includes('pro')) return 6;
-  return 7;
+  const lite = isLiteModel(s);
+  if (isModern && s.includes('pro') && !lite && !s.includes('preview')) return 1;
+  if (isModern && s.includes('pro') && !lite) return 2;
+  if (isModern && s.includes('flash') && !lite && !s.includes('preview')) return 3;
+  if (isModern && s.includes('flash') && !lite) return 4;
+  if (s.includes('pro') && !lite) return 5;
+  if (s.includes('flash') && !lite) return 6;
+  if (!lite) return 7;
+  if (isModern && s.includes('flash-lite')) return 9;
+  return 10;
+}
+
+function scoreGroqModel(modelId) {
+  const s = String(modelId || '').toLowerCase();
+  if (s.includes('gpt-oss-120b')) return 1;
+  if (s.includes('llama-3.3-70b')) return 2;
+  if (/70b|120b|405b/.test(s)) return 3;
+  if (/qwen.*(?:32b|27b)/.test(s)) return 4;
+  if (s.includes('gpt-oss-20b')) return 5;
+  if (!isLiteModel(s)) return 6;
+  return 9;
+}
+
+function getMaxOutputTokensForModel(provider, model) {
+  const m = String(model || '').toLowerCase();
+  if (provider === 'gemini') return 65536;
+  if (provider === 'openrouter') return 65536;
+  if (provider === 'groq') {
+    if (/gpt-oss-(?:120b|20b)/.test(m)) return 65536;
+    if (/llama-3\.3-70b|qwen/.test(m)) return 32768;
+    return 32768;
+  }
+  return 32768;
 }
 
 function isOnCooldown(id) {
@@ -137,8 +163,8 @@ function markGeminiModelDead(apiKey, model) {
 }
 
 function prioritizeModel(models, preferred) {
-  const arr = (models || []).slice();
-  if (preferred && arr.includes(preferred)) {
+  const arr = (models || []).slice().sort((a, b) => scoreGeminiModel(a) - scoreGeminiModel(b));
+  if (preferred && arr.includes(preferred) && !isLiteModel(preferred)) {
     return [preferred].concat(arr.filter(m => m !== preferred));
   }
   return arr;
@@ -275,9 +301,15 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
   const fp = keyFingerprint(apiKey);
   const models = await getCandidateModels(apiKey, !!opts.forceRefreshModels);
   const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
-  // Prefer models NOT currently on 429 cooldown
-  const readyModels = models.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
-  const ordered = (readyModels.length ? readyModels : models).slice(0, 6);
+  // Always prefer strong (non-lite) models first; only fall back to flash-lite on 429/failure
+  const strongModels = models.filter(m => !isLiteModel(m));
+  const liteModels = models.filter(m => isLiteModel(m));
+  const strongReady = strongModels.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
+  const liteReady = liteModels.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
+  const ordered = [
+    ...(strongReady.length ? strongReady : strongModels),
+    ...(liteReady.length ? liteReady : liteModels)
+  ].slice(0, 8);
   let lastErr = '';
   let saw429Count = 0;
 
@@ -327,8 +359,8 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
             throw authErr;
           }
           if (se.status === 400) {
-            // Retry safely with lower token cap and without systemInstruction if rejected
-            reqBody = buildGeminiRequestBody(bodyObj, opts, 16384);
+            // Retry safely with stepped-down token cap if rejected
+            reqBody = buildGeminiRequestBody(bodyObj, opts, 32768);
           } else if (se.status === 503) {
             continue;
           }
@@ -391,7 +423,8 @@ async function discoverGroqModels(apiKey) {
     const data = await res.json();
     return (data.data || [])
       .map(m => String(m.id || ''))
-      .filter(id => id && !/whisper|tts|audio|guard|embed|vision|orpheus|playai/i.test(id));
+      .filter(id => id && !/whisper|tts|audio|guard|embed|vision|orpheus|playai/i.test(id))
+      .sort((a, b) => scoreGroqModel(a) - scoreGroqModel(b));
   } catch (_) {
     return [];
   }
@@ -408,10 +441,17 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
   let candidateModels = isOR
     ? Array.from(new Set([configuredModel || OPENROUTER_DEFAULT_MODEL, OPENROUTER_DEFAULT_MODEL]))
     : Array.from(new Set([configuredModel, ...GROQ_FREE_FALLBACK_MODELS].filter(Boolean)));
+  if (!isOR) {
+    // Keep non-lite strongest models ahead unless explicitly overridden by user
+    candidateModels.sort((a, b) => {
+      if (configuredModel && a === configuredModel && !isLiteModel(a)) return -1;
+      if (configuredModel && b === configuredModel && !isLiteModel(b)) return 1;
+      return scoreGroqModel(a) - scoreGroqModel(b);
+    });
+  }
   const promptText = extractPromptTextFromBody(bodyObj);
   const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
   const requestedMax = bodyObj?.generationConfig?.maxOutputTokens || 65536;
-  const maxTokens = Math.min(isOR ? 32768 : 16384, requestedMax);
   const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
 
   let lastErr = '';
@@ -439,6 +479,8 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
         throw abortErr;
       }
       const label = (isOR ? 'OR/' : 'Groq/') + model + (keyTag ? ' (' + keyTag + ')' : '');
+      const modelMaxCap = getMaxOutputTokensForModel(provider, model);
+      const maxTokens = Math.min(modelMaxCap, requestedMax);
       const messages = opts.useSystemPrompt !== false
         ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
         : [{ role: 'user', content: promptText }];
@@ -521,7 +563,8 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
               continue;
             }
             if (se.status === 400) {
-              reqBody = Object.assign({}, reqBody, { max_tokens: Math.min(maxTokens, 8192) });
+              const stepped = reqBody.max_tokens > 32768 ? 32768 : (reqBody.max_tokens > 16384 ? 16384 : 8192);
+              reqBody = Object.assign({}, reqBody, { max_tokens: stepped });
             } else if (se.status === 503) {
               continue;
             }
@@ -729,6 +772,10 @@ async function callGemini(apiKey, prompt, opts = {}) {
     logDiag('Attempt ' + attempt + ' generated with ' + res.model + (res.streamed ? ' (SSE stream)' : '') + (res.continuations ? ' (continued x' + res.continuations + ')' : ''));
     let txt = String(res.text || '');
     txt = txt.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+    if (typeof sanitizeHtmlOutput === 'function' && /<html/i.test(txt)) {
+      const cleanedHtml = sanitizeHtmlOutput(txt);
+      if (cleanedHtml) txt = cleanedHtml;
+    }
     const issues = validateGeneratedCode(txt, res.finishReason || '');
     if (issues.length === 0) {
       setLiteModelWarning(usedLite, usedModel);
