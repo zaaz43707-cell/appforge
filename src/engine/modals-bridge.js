@@ -58,6 +58,16 @@ function closeAppModal() {
   modalConfirmCb = null;
 }
 
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  const appOv = document.getElementById('afModalOverlay');
+  if (appOv && appOv.classList.contains('show')) { closeAppModal(); return; }
+  const seOv = document.getElementById('afSelfEditOverlay');
+  if (seOv && seOv.classList.contains('show') && typeof closeSelfEditModal === 'function') {
+    closeSelfEditModal();
+  }
+});
+
 function logDiag(msg) {
   const box = document.getElementById('diagLog');
   if (!box) return;

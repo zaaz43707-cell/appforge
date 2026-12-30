@@ -88,18 +88,44 @@
 </div>
 
 <div id="afSelfEditOverlay" onclick="if(event.target===this) closeSelfEditModal()">
-  <div class="af-modal" style="max-width:460px;" role="dialog" aria-modal="true">
-    <h3>🛠️ وضع التطوير الذاتي (Self-Edit Mode)</h3>
-    <p>اطلب تطوير أو إضافة ميزة إلى <strong>AppForge نفسه</strong>. يتم قراءة الملف من GitHub، توليد التعديل، ثم إنشاء <strong>Branch جديد وفتح PR</strong> للمراجعة فقط (ممنوع الدفع المباشر لـ <code>main</code>).</p>
-    <label style="margin-top:0;">الملف المستهدف داخل المستودع</label>
-    <select id="selfEditFile"></select>
+  <div class="af-modal se-modal" role="dialog" aria-modal="true">
+    <h3>🛠️ وضع التطوير الذاتي الاحترافي (Multi-File Self-Edit)</h3>
+    <p>اطلب تطوير ميزة أو إصلاح خطأ في <strong>AppForge نفسه</strong>. يكتشف النظام الملفات المعنية تلقائياً، يعدّلها كسياق واحد مترابط، يعرض الفروقات ويحذّر من أي حذف مفرط، ثم يرفعها ذرّياً في <strong>Branch + PR واحد</strong> (ممنوع الدفع لـ <code>main</code>).</p>
+
+    <label style="margin-top:0;">وضع اختيار الملفات</label>
+    <select id="selfEditMode" onchange="onSelfEditModeChange()">
+      <option value="auto" selected>🤖 تحديد الملفات تلقائياً (Smart Multi-File — موصى به)</option>
+      <option value="manual">🎯 تحديد ملف واحد يدوياً (اختياري)</option>
+    </select>
+
+    <div id="selfEditManualWrap" style="display:none;margin-top:6px;">
+      <label style="margin-top:0;">الملف المستهدف يدوياً</label>
+      <select id="selfEditFile"></select>
+    </div>
+
     <label>وصف التعديل أو الميزة المطلوبة</label>
-    <textarea id="selfEditPrompt" placeholder="مثال: أضف زر مسح البحث داخل شاشة المشاريع مع أيقونة واضحة..." style="min-height:92px;"></textarea>
+    <textarea id="selfEditPrompt" placeholder="مثال: أضف زر مسح البحث داخل شاشة المشاريع مع أيقونة واضحة وتنسيق متجاوب..." style="min-height:86px;"></textarea>
+
+    <div id="selfEditLiteWarn" class="lite-warn">
+      <span class="se-lite-txt">⚠️ تم استخدام نموذج خفيف — يُنصح بمفتاح أقوى لتعديلات متعددة الملفات.</span>
+    </div>
+
     <div id="selfEditStatus" class="dbg-status" style="margin-top:8px;"></div>
-    <pre id="selfEditPreview" style="display:none;margin-top:8px;background:#040812;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;line-height:1.5;max-height:180px;overflow:auto;white-space:pre-wrap;color:#cbd5e1;direction:rtl;text-align:right;"></pre>
+    <pre id="selfEditPreview" class="se-summary-box"></pre>
+
+    <div id="selfEditGuardWarn" class="se-guard-warn">
+      <div id="selfEditGuardText" style="white-space:pre-wrap;line-height:1.5;"></div>
+      <label class="toggle-row" style="margin:8px 0 0;color:#fecaca;">
+        <input type="checkbox" id="selfEditOverrideGuard" onchange="updateSelfEditPrButtonState()" style="width:auto;">
+        <span>أفهم التحذير وراجعت الفروقات يدوياً وأوافق على فتح الـ PR</span>
+      </label>
+    </div>
+
+    <div id="selfEditDiffList" class="se-diff-list"></div>
     <div id="selfEditPrLink"></div>
+
     <div class="row wrap-row" style="margin-top:10px;">
-      <button type="button" class="btn btn-primary btn-sm" id="btnSelfEditGenerate" onclick="generateSelfEditProposal()">🧠 توليد اقتراح التعديل</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btnSelfEditGenerate" onclick="generateSelfEditProposal()">🧠 اكتشاف وتوليد التعديلات</button>
       <button type="button" class="btn btn-ok btn-sm" id="btnSelfEditCreatePR" onclick="createSelfEditPullRequest()" disabled>🌿 إنشاء Branch وفتح PR</button>
     </div>
     <button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px;" onclick="closeSelfEditModal()">إغلاق</button>
