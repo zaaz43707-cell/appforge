@@ -1,0 +1,11 @@
+{
+  "name": "appforge",
+  "version": "30.3.0",
+  "private": true,
+  "type": "module",
+  "description": "AppForge PRO — modular source build compiling into standalone index.html (GitHub Pages / Capacitor / Safe OTA compatible).",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check"
+  }
+}
