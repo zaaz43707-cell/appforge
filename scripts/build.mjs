@@ -24,6 +24,7 @@ const SCRIPT_MODULES = [
   'src/templates/multilang-export.js',
   'src/engine/pyodide-runner.js',
   'src/engine/self-edit.js',
+  'src/engine/perf-monitor.js',
   'src/engine/init.js',
 ];
 

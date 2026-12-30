@@ -237,6 +237,12 @@ function go(viewId, btn) {
   if (viewId === 'vBuilder') {
     if (typeof renderLocalTemplates === 'function') renderLocalTemplates();
     if (typeof renderEcosystemRegistry === 'function') renderEcosystemRegistry();
+    if (typeof refreshPerfMonitorMetrics === 'function') refreshPerfMonitorMetrics(true);
+  }
+  if (viewId === 'vSettings') {
+    if (typeof startPerfMonitorLoop === 'function') startPerfMonitorLoop();
+  } else if (typeof stopPerfMonitorLoop === 'function') {
+    stopPerfMonitorLoop();
   }
 }
 

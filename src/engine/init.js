@@ -75,6 +75,7 @@ function updateNetStatus() {
   el.style.color = on ? '#10b981' : '#ef4444';
   el.style.background = on ? 'rgba(16,185,129,.15)' : 'rgba(239,68,68,.15)';
   el.style.borderColor = on ? 'rgba(16,185,129,.3)' : 'rgba(239,68,68,.3)';
+  if (typeof refreshPerfMonitorMetrics === 'function') refreshPerfMonitorMetrics(true);
 }
 window.addEventListener('online', updateNetStatus);
 window.addEventListener('offline', updateNetStatus);
@@ -226,8 +227,10 @@ function testStudioAudio() {
     await renderProjects();
     if (typeof renderLocalTemplates === 'function') await renderLocalTemplates();
     if (typeof renderEcosystemRegistry === 'function') await renderEcosystemRegistry();
+    if (typeof registerAppForgeServiceWorker === 'function') registerAppForgeServiceWorker();
+    if (typeof refreshPerfMonitorMetrics === 'function') refreshPerfMonitorMetrics();
     document.getElementById('dbStatus').textContent = 'IndexedDB ●';
-    logDiag('AppForge V30.3 PRO initialized (All Guardrails Active).');
+    logDiag('AppForge V30.3 PRO initialized (All Guardrails + Phase 9 SW/Monitor Active).');
   } catch (e) {
     document.getElementById('dbStatus').textContent = 'DB Error';
   } finally {
