@@ -351,6 +351,46 @@
   .db-row-kv{display:flex;gap:6px;margin:2px 0;flex-wrap:wrap;}
   .db-row-k{color:#67e8f9;font-weight:700;}
   .db-row-v{color:#f1f5f9;}
+
+  /* === Live Visual Editor (Phase 3) === */
+  .ve-toggle.active{
+    background:rgba(6,182,212,.22)!important;
+    border-color:var(--accent)!important;
+    color:#67e8f9!important;
+    box-shadow:0 0 0 2px rgba(6,182,212,.18);
+  }
+  .ve-panel{
+    margin-top:8px;background:#091020;border:1px solid rgba(6,182,212,.45);
+    border-radius:12px;padding:10px;
+  }
+  .ve-head{
+    display:flex;justify-content:space-between;align-items:center;
+    gap:6px;flex-wrap:wrap;margin-bottom:8px;
+  }
+  .ve-head-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#e2e8f0;}
+  .ve-sel-badge{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;
+    padding:2px 7px;border-radius:99px;direction:ltr;
+    background:rgba(6,182,212,.14);border:1px solid rgba(6,182,212,.4);color:#67e8f9;
+    max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .ve-empty{
+    font-size:11.5px;color:var(--muted);padding:10px;text-align:center;
+    border:1px dashed var(--line);border-radius:9px;background:#050914;
+  }
+  .ve-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  @media (max-width:420px){.ve-grid{grid-template-columns:1fr;}}
+  .ve-field label{margin:0 0 4px;font-size:10.5px;color:#94a3b8;display:flex;justify-content:space-between;}
+  .ve-field input[type="text"],.ve-field textarea{padding:7px 9px;font-size:16px;}
+  .ve-color-row{display:flex;gap:6px;align-items:center;}
+  .ve-color-row input[type="color"]{
+    width:38px;height:32px;padding:2px;border-radius:8px;border:1px solid var(--line);
+    background:#050914;cursor:pointer;flex:0 0 auto;
+  }
+  .ve-color-row input[type="text"]{flex:1 1 auto;min-width:0;direction:ltr;font-family:ui-monospace,monospace;font-size:12px;padding:6px 8px;}
+  .ve-nudge-bar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+  .ve-nudge-bar .btn{width:auto;flex:1 1 auto;padding:6px 8px;font-size:11px;}
+  .ve-range{width:100%;accent-color:var(--accent);padding:0;margin:2px 0;}
 </style>
 </head>
 <body style="background:#070b14;color:#f8fafc;margin:0;">
@@ -565,9 +605,74 @@
   <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="setPrevHeight('520px')" title="ارتفاع متوسط">520px</button>
   <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="setPrevHeight('640px')" title="ارتفاع طويل">640px</button>
   <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="togglePrevRotate()" title="تدوير الشاشة">🔄 تدوير</button>
+  <button type="button" id="btnToggleVisualEdit" class="btn btn-ghost btn-sm ve-toggle" style="width:auto;margin-inline-start:auto;" onclick="toggleVisualEditMode()" title="اضغط على أي عنصر في المعاينة لتعديل نصه أو لونه أو مكانه">🎨 تعديل حي</button>
 </div>
           <div class="preview-wrap">
             <iframe id="previewFrame" allow="autoplay; microphone" sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads"></iframe>
+          </div>
+          <div id="visualEditorPanel" class="ve-panel" style="display:none;">
+            <div class="ve-head">
+              <div class="ve-head-title">
+                <span>🎨 المحرر المرئي الحي</span>
+                <span id="veSelBadge" class="ve-sel-badge">لم يُحدد عنصر</span>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost btn-sm" style="width:auto;" onclick="veDuplicateSelected()" title="تكرار العنصر">📋 نسخ</button>
+                <button type="button" class="btn btn-danger btn-sm" style="width:auto;" onclick="veDeleteSelected()" title="حذف العنصر">🗑️</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="width:auto;" onclick="toggleVisualEditMode(false)" title="إغلاق الوضع المرئي">✖</button>
+              </div>
+            </div>
+            <div id="veEmptyState" class="ve-empty">اضغط على أي زر أو عنوان أو نص داخل المعاينة بالأعلى لتعديله مباشرةً.</div>
+            <div id="veControls" style="display:none;">
+              <div class="ve-field" style="margin-bottom:8px;">
+                <label><span>النص / المحتوى</span><span id="veTextHint" style="color:var(--accent);font-size:10px;"></span></label>
+                <textarea id="veTextInput" rows="2" placeholder="اكتب النص الجديد هنا..." oninput="veApplyText(this.value)"></textarea>
+              </div>
+              <div class="ve-grid" style="margin-bottom:8px;">
+                <div class="ve-field">
+                  <label><span>لون النص</span></label>
+                  <div class="ve-color-row">
+                    <input type="color" id="veColorPicker" oninput="veApplyColor(this.value)">
+                    <input type="text" id="veColorHex" placeholder="#ffffff" onchange="veApplyColor(this.value)">
+                  </div>
+                </div>
+                <div class="ve-field">
+                  <label><span>لون الخلفية</span><button type="button" class="btn btn-ghost btn-sm" style="width:auto;padding:1px 6px;font-size:9.5px;" onclick="veApplyBg('transparent')">شفاف</button></label>
+                  <div class="ve-color-row">
+                    <input type="color" id="veBgPicker" oninput="veApplyBg(this.value)">
+                    <input type="text" id="veBgHex" placeholder="transparent" onchange="veApplyBg(this.value)">
+                  </div>
+                </div>
+              </div>
+              <div class="ve-grid" style="margin-bottom:8px;">
+                <div class="ve-field">
+                  <label><span>حجم الخط</span><span id="veFontSizeVal">14px</span></label>
+                  <input type="range" id="veFontSize" class="ve-range" min="10" max="56" value="14" oninput="veApplyStyleNum('fontSize', this.value, 'px', 'veFontSizeVal')">
+                </div>
+                <div class="ve-field">
+                  <label><span>انحناء الزوايا</span><span id="veRadiusVal">0px</span></label>
+                  <input type="range" id="veRadius" class="ve-range" min="0" max="40" value="0" oninput="veApplyStyleNum('borderRadius', this.value, 'px', 'veRadiusVal')">
+                </div>
+              </div>
+              <div class="ve-field" style="margin-bottom:8px;">
+                <label><span>تحريك الموقع (إزاحة) وترتيب العنصر</span><span id="veOffsetVal" dir="ltr">0, 0</span></label>
+                <div class="ve-nudge-bar">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veNudge(0,-8)">↑ أعلى</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veNudge(0,8)">↓ أسفل</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veNudge(-8,0)">← يسار</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veNudge(8,0)">→ يمين</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veResetOffset()">↺</button>
+                </div>
+                <div class="ve-nudge-bar" style="margin-top:5px;">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veReorder('prev')">⬆️ تقديم للقبل</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veReorder('next')">⬇️ تأخير للبعد</button>
+                </div>
+              </div>
+              <div class="row wrap-row" style="margin-top:6px;">
+                <button type="button" id="veSaveBtn" class="btn btn-ok btn-sm" onclick="saveVisualEditsToProject()">💾 حفظ التعديلات في الكود</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="undoCode()">↩️ تراجع</button>
+              </div>
+            </div>
           </div>
           <div id="consoleBox" class="console-box">Console ready (no errors).</div>
           <div class="row wrap-row">
@@ -575,7 +680,7 @@
             <button class="btn btn-primary" onclick="publishOTA()">📡 نشر تحديث OTA</button>
             <button class="btn btn-warn" onclick="pushToGitHub()">🚀 APK</button>
           </div>
-          <div class="hint" style="margin-top:6px;">• المعاينة تحقن جسر فحص أخطاء فقط لعرضها في تبويب <strong>🐞 الأخطاء</strong>، بينما تُفصل الملفات تلقائياً عند تصدير ZIP.</div>
+          <div class="hint" style="margin-top:6px;">• المعاينة تحقن جسور فحص الأخطاء والمحرر المرئي فقط أثناء العرض، بينما تُفصل الملفات نظيفة تلقائياً عند تصدير ZIP.</div>
         </div>
 
         <div id="subFiles" style="display:none;">
@@ -874,6 +979,208 @@ function injectPreviewDebug(html) {
   return bridge + clean;
 }
 
+// === جسر المحرر المرئي الحي (يُحقن فقط في المعاينة داخل الاستوديو ولا يُصدّر) ===
+function buildVisualEditorBridge() {
+  const scriptBody = `(function(){
+if(window.__AF_VE_BRIDGE__)return;window.__AF_VE_BRIDGE__=true;
+var mode=false,selEl=null,hoverEl=null;
+function ensureStyle(){
+  if(document.getElementById("afVeStyle"))return;
+  var st=document.createElement("style");
+  st.id="afVeStyle";st.setAttribute("data-af-ve-ui","1");
+  st.textContent='[data-af-ve-hover="1"]{outline:2px dashed #06b6d4!important;outline-offset:2px!important;cursor:crosshair!important;}[data-af-ve-sel="1"]{outline:2.5px solid #22d3ee!important;outline-offset:2px!important;box-shadow:0 0 0 4px rgba(34,211,238,.22)!important;}';
+  (document.head||document.documentElement).appendChild(st);
+}
+function isEditableTarget(el){
+  if(!el||el.nodeType!==1)return false;
+  var tag=(el.tagName||"").toLowerCase();
+  if(tag==="html"||tag==="body"||tag==="script"||tag==="style"||tag==="head")return false;
+  if(el.getAttribute("data-af-ve-ui")==="1")return false;
+  if(el.id==="afOtaFab"||el.id==="afOtaModal")return false;
+  return true;
+}
+function cssLabel(el){
+  if(!el)return"";
+  var t=el.tagName.toLowerCase();
+  if(el.id)return t+"#"+el.id;
+  var cls=(typeof el.className==="string"?el.className.trim().split(/\\s+/).filter(Boolean).slice(0,2).join("."):"");
+  return cls?t+"."+cls:t;
+}
+function rgbToHex(val){
+  if(!val)return"#ffffff";
+  val=String(val).trim();
+  if(/^#[0-9a-f]{3,8}$/i.test(val)){
+    if(val.length===4)return"#"+val[1]+val[1]+val[2]+val[2]+val[3]+val[3];
+    return val.slice(0,7).toLowerCase();
+  }
+  var m=val.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/i);
+  if(!m)return"";
+  if(m[4]!==undefined&&parseFloat(m[4])===0)return"transparent";
+  function h(n){var s=Math.max(0,Math.min(255,parseInt(n,10)||0)).toString(16);return s.length<2?"0"+s:s;}
+  return"#"+h(m[1])+h(m[2])+h(m[3]);
+}
+function readTextInfo(el){
+  var tag=(el.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="textarea"){
+    if(el.value)return{editable:true,kind:"value",text:el.value,hint:"قيمة الحقل (value)"};
+    return{editable:true,kind:"placeholder",text:el.getAttribute("placeholder")||"",hint:"نص تلميحي (placeholder)"};
+  }
+  if(el.children.length===0){
+    return{editable:true,kind:"text",text:el.textContent||"",hint:"نص مباشر"};
+  }
+  for(var i=0;i<el.childNodes.length;i++){
+    var n=el.childNodes[i];
+    if(n.nodeType===3&&n.nodeValue.trim()){
+      return{editable:true,kind:"node",text:n.nodeValue,hint:"النص المباشر داخل العنصر"};
+    }
+  }
+  return{editable:false,kind:"none",text:"",hint:"عنصر حاوٍ — اضغط على النص بداخله"};
+}
+function sendSelected(el){
+  if(!el)return;
+  var cs=window.getComputedStyle(el);
+  var info=readTextInfo(el);
+  var bgHex=rgbToHex(cs.backgroundColor);
+  var colHex=rgbToHex(cs.color);
+  var ox=parseInt(el.getAttribute("data-af-ve-x")||el.style.left||"0",10)||0;
+  var oy=parseInt(el.getAttribute("data-af-ve-y")||el.style.top||"0",10)||0;
+  parent.postMessage({
+    type:"AF_VE_SELECTED",
+    label:cssLabel(el),
+    tag:el.tagName.toLowerCase(),
+    textEditable:info.editable,
+    textKind:info.kind,
+    text:info.text,
+    textHint:info.hint,
+    color:colHex===""?"#ffffff":(colHex==="transparent"?"#ffffff":colHex),
+    bg:bgHex===""?"transparent":bgHex,
+    fontSize:parseInt(cs.fontSize,10)||14,
+    borderRadius:parseInt(cs.borderRadius,10)||0,
+    ox:ox,oy:oy
+  },"*");
+}
+function clearHover(){if(hoverEl){hoverEl.removeAttribute("data-af-ve-hover");hoverEl=null;}}
+function clearSel(){if(selEl){selEl.removeAttribute("data-af-ve-sel");selEl=null;}}
+document.addEventListener("mouseover",function(e){
+  if(!mode)return;
+  var t=e.target;
+  if(!isEditableTarget(t)||t===selEl){clearHover();return;}
+  if(hoverEl!==t){clearHover();hoverEl=t;hoverEl.setAttribute("data-af-ve-hover","1");}
+},true);
+document.addEventListener("mouseout",function(){if(mode)clearHover();},true);
+document.addEventListener("click",function(e){
+  if(!mode)return;
+  var t=e.target;
+  if(!isEditableTarget(t))return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  ensureStyle();clearHover();clearSel();
+  selEl=t;selEl.setAttribute("data-af-ve-sel","1");
+  sendSelected(selEl);
+},true);
+window.addEventListener("message",function(ev){
+  var d=ev.data||{};
+  if(d.type==="AF_VE_SET_MODE"){
+    mode=!!d.enabled;ensureStyle();
+    if(!mode){clearHover();clearSel();}
+    return;
+  }
+  if(d.type==="AF_VE_CLEAR_SEL"){clearSel();return;}
+  if(d.type==="AF_VE_APPLY"){
+    if(!selEl)return;
+    if(d.prop==="text"){
+      var info=readTextInfo(selEl);
+      if(info.kind==="value")selEl.value=d.value;
+      else if(info.kind==="placeholder")selEl.setAttribute("placeholder",d.value);
+      else if(info.kind==="text")selEl.textContent=d.value;
+      else if(info.kind==="node"){
+        for(var i=0;i<selEl.childNodes.length;i++){
+          if(selEl.childNodes[i].nodeType===3&&selEl.childNodes[i].nodeValue.trim()){
+            selEl.childNodes[i].nodeValue=d.value;break;
+          }
+        }
+      }
+    }else if(d.prop==="color"){
+      selEl.style.color=d.value;
+    }else if(d.prop==="backgroundColor"){
+      selEl.style.backgroundColor=d.value;
+    }else if(d.prop==="fontSize"){
+      selEl.style.fontSize=d.value;
+    }else if(d.prop==="borderRadius"){
+      selEl.style.borderRadius=d.value;
+    }else if(d.prop==="offset"){
+      var nx=parseInt(d.ox,10)||0,ny=parseInt(d.oy,10)||0;
+      selEl.setAttribute("data-af-ve-x",String(nx));
+      selEl.setAttribute("data-af-ve-y",String(ny));
+      if(nx===0&&ny===0){
+        selEl.style.left="";selEl.style.top="";
+        selEl.removeAttribute("data-af-ve-x");selEl.removeAttribute("data-af-ve-y");
+      }else{
+        if(window.getComputedStyle(selEl).position==="static")selEl.style.position="relative";
+        selEl.style.left=nx+"px";selEl.style.top=ny+"px";
+      }
+    }
+    return;
+  }
+  if(d.type==="AF_VE_REORDER"){
+    if(!selEl||!selEl.parentNode)return;
+    var p=selEl.parentNode;
+    if(d.dir==="prev"){
+      var prev=selEl.previousElementSibling;
+      while(prev&&!isEditableTarget(prev))prev=prev.previousElementSibling;
+      if(prev)p.insertBefore(selEl,prev);
+    }else if(d.dir==="next"){
+      var next=selEl.nextElementSibling;
+      while(next&&!isEditableTarget(next))next=next.nextElementSibling;
+      if(next)p.insertBefore(next,selEl);
+    }
+    sendSelected(selEl);
+    return;
+  }
+  if(d.type==="AF_VE_DUPLICATE"){
+    if(!selEl||!selEl.parentNode)return;
+    var clone=selEl.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.removeAttribute("data-af-ve-sel");
+    clone.removeAttribute("data-af-ve-hover");
+    selEl.parentNode.insertBefore(clone,selEl.nextSibling);
+    clearSel();selEl=clone;selEl.setAttribute("data-af-ve-sel","1");
+    sendSelected(selEl);
+    return;
+  }
+  if(d.type==="AF_VE_DELETE"){
+    if(!selEl||!selEl.parentNode)return;
+    var rm=selEl;clearSel();rm.remove();
+    parent.postMessage({type:"AF_VE_DELETED"},"*");
+    return;
+  }
+  if(d.type==="AF_VE_EXPORT_BODY"){
+    try{
+      var c=document.body.cloneNode(true);
+      c.querySelectorAll('[data-af-ve-ui="1"],script[data-af-debug-bridge],script[data-af-ve-bridge],script[data-file],style[data-file]').forEach(function(n){n.remove();});
+      c.querySelectorAll('[data-af-ve-sel],[data-af-ve-hover],[data-af-ve-x],[data-af-ve-y]').forEach(function(n){
+        n.removeAttribute("data-af-ve-sel");
+        n.removeAttribute("data-af-ve-hover");
+        n.removeAttribute("data-af-ve-x");
+        n.removeAttribute("data-af-ve-y");
+      });
+      c.querySelectorAll('[style=""]').forEach(function(n){n.removeAttribute("style");});
+      parent.postMessage({type:"AF_VE_BODY_HTML",reqId:d.reqId,html:c.innerHTML},"*");
+    }catch(err){
+      parent.postMessage({type:"AF_VE_BODY_HTML",reqId:d.reqId,error:String(err&&err.message||err)},"*");
+    }
+  }
+});
+})();`;
+  return '\n<script data-af-ve-bridge="1">' + scriptBody.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+}
+
+function injectVisualEditor(html) {
+  const clean = String(html || '').replace(/<script\s+data-af-ve-bridge="1"[\s\S]*?<\/script>/gi, '');
+  const bridge = buildVisualEditorBridge();
+  if (/<\/body>/i.test(clean)) return clean.replace(/<\/body>/i, () => bridge + '\n</body>');
+  return clean + bridge;
+}
+
 function updateDebugCounters() {
   const errCount = debugEntries.filter(e => e.level === 'error').length;
   const warnCount = debugEntries.filter(e => e.level === 'warn').length;
@@ -1064,6 +1371,7 @@ function switchSub(tab) {
   document.getElementById('subCode').style.display = tab === 'code' ? 'block' : 'none';
   document.getElementById('subAssets').style.display = tab === 'assets' ? 'block' : 'none';
   document.getElementById('subSql').style.display = tab === 'sql' ? 'block' : 'none';
+  if (tab !== 'preview' && visualEditMode) toggleVisualEditMode(false, true);
   if (tab === 'files') renderFilesExplorer();
   if (tab === 'debug') renderDebugConsole();
   if (tab === 'sql') renderDatabaseTab();
@@ -1071,7 +1379,248 @@ function switchSub(tab) {
 
 function setPreviewWidth(w) { document.getElementById('previewFrame').style.width = w; }
 
-function getPreviewSrcdoc(project) {
+// === حالة ودوال المحرر المرئي الحي (Phase 3) ===
+let visualEditMode = false;
+let visualHasSelection = false;
+let visualOffsetX = 0;
+let visualOffsetY = 0;
+let visualDirtyCount = 0;
+let visualExportPending = null;
+
+function updateVeSaveBadge() {
+  const btn = document.getElementById('veSaveBtn');
+  if (!btn) return;
+  btn.textContent = visualDirtyCount > 0
+    ? ('💾 حفظ التعديلات في الكود (' + visualDirtyCount + ')')
+    : '💾 حفظ التعديلات في الكود';
+}
+
+function markVeDirty() {
+  visualDirtyCount++;
+  updateVeSaveBadge();
+}
+
+function postToPreview(msg) {
+  const f = document.getElementById('previewFrame');
+  if (f && f.contentWindow) f.contentWindow.postMessage(msg, '*');
+}
+
+function resetVisualSelectionUI() {
+  visualHasSelection = false;
+  visualOffsetX = 0;
+  visualOffsetY = 0;
+  const badge = document.getElementById('veSelBadge');
+  const empty = document.getElementById('veEmptyState');
+  const ctrls = document.getElementById('veControls');
+  const offVal = document.getElementById('veOffsetVal');
+  if (badge) badge.textContent = 'لم يُحدد عنصر';
+  if (empty) empty.style.display = '';
+  if (ctrls) ctrls.style.display = 'none';
+  if (offVal) offVal.textContent = '0, 0';
+}
+
+function toggleVisualEditMode(forceState, silent) {
+  if (!activeProject && forceState !== false) return toast('افتح مشروعاً أولاً');
+  visualEditMode = typeof forceState === 'boolean' ? forceState : !visualEditMode;
+  const btn = document.getElementById('btnToggleVisualEdit');
+  const panel = document.getElementById('visualEditorPanel');
+  if (btn) btn.classList.toggle('active', visualEditMode);
+  if (panel) panel.style.display = visualEditMode ? 'block' : 'none';
+  if (!visualEditMode) {
+    resetVisualSelectionUI();
+    visualDirtyCount = 0;
+    updateVeSaveBadge();
+  }
+  postToPreview({ type: 'AF_VE_SET_MODE', enabled: visualEditMode });
+  if (!silent) {
+    toast(visualEditMode ? '🎨 تم تفعيل التعديل الحي — اضغط على أي عنصر في المعاينة' : 'تم إيقاف وضع التعديل الحي');
+  }
+}
+
+function handleVeSelectedMessage(d) {
+  visualHasSelection = true;
+  visualOffsetX = parseInt(d.ox, 10) || 0;
+  visualOffsetY = parseInt(d.oy, 10) || 0;
+  const badge = document.getElementById('veSelBadge');
+  const empty = document.getElementById('veEmptyState');
+  const ctrls = document.getElementById('veControls');
+  const txtInp = document.getElementById('veTextInput');
+  const txtHint = document.getElementById('veTextHint');
+  const colPick = document.getElementById('veColorPicker');
+  const colHex = document.getElementById('veColorHex');
+  const bgPick = document.getElementById('veBgPicker');
+  const bgHex = document.getElementById('veBgHex');
+  const fsInp = document.getElementById('veFontSize');
+  const fsVal = document.getElementById('veFontSizeVal');
+  const radInp = document.getElementById('veRadius');
+  const radVal = document.getElementById('veRadiusVal');
+  const offVal = document.getElementById('veOffsetVal');
+
+  if (badge) badge.textContent = d.label || d.tag || 'element';
+  if (empty) empty.style.display = 'none';
+  if (ctrls) ctrls.style.display = 'block';
+  if (txtInp) {
+    txtInp.disabled = !d.textEditable;
+    txtInp.value = d.textEditable ? (d.text || '') : '';
+    txtInp.placeholder = d.textEditable ? 'اكتب النص الجديد هنا...' : 'اضغط مباشرةً على النص الداخلي';
+  }
+  if (txtHint) txtHint.textContent = d.textHint || '';
+  if (colPick && /^#[0-9a-f]{6}$/i.test(d.color || '')) colPick.value = d.color;
+  if (colHex) colHex.value = d.color || '#ffffff';
+  if (bgPick && /^#[0-9a-f]{6}$/i.test(d.bg || '')) bgPick.value = d.bg;
+  if (bgHex) bgHex.value = d.bg || 'transparent';
+  const fs = Math.max(10, Math.min(56, parseInt(d.fontSize, 10) || 14));
+  if (fsInp) fsInp.value = String(fs);
+  if (fsVal) fsVal.textContent = fs + 'px';
+  const rad = Math.max(0, Math.min(40, parseInt(d.borderRadius, 10) || 0));
+  if (radInp) radInp.value = String(rad);
+  if (radVal) radVal.textContent = rad + 'px';
+  if (offVal) offVal.textContent = visualOffsetX + ', ' + visualOffsetY;
+}
+
+function veApplyText(val) {
+  if (!visualHasSelection) return;
+  postToPreview({ type: 'AF_VE_APPLY', prop: 'text', value: val });
+  markVeDirty();
+}
+
+function veApplyColor(val) {
+  if (!visualHasSelection) return;
+  const v = String(val || '').trim();
+  if (!v) return;
+  const pick = document.getElementById('veColorPicker');
+  const hex = document.getElementById('veColorHex');
+  if (pick && /^#[0-9a-f]{6}$/i.test(v)) pick.value = v;
+  if (hex && hex.value !== v) hex.value = v;
+  postToPreview({ type: 'AF_VE_APPLY', prop: 'color', value: v });
+  markVeDirty();
+}
+
+function veApplyBg(val) {
+  if (!visualHasSelection) return;
+  const v = String(val || '').trim();
+  if (!v) return;
+  const pick = document.getElementById('veBgPicker');
+  const hex = document.getElementById('veBgHex');
+  if (pick && /^#[0-9a-f]{6}$/i.test(v)) pick.value = v;
+  if (hex && hex.value !== v) hex.value = v;
+  postToPreview({ type: 'AF_VE_APPLY', prop: 'backgroundColor', value: v });
+  markVeDirty();
+}
+
+function veApplyStyleNum(prop, val, unit, labelId) {
+  if (!visualHasSelection) return;
+  const lbl = document.getElementById(labelId);
+  if (lbl) lbl.textContent = val + unit;
+  postToPreview({ type: 'AF_VE_APPLY', prop, value: val + unit });
+  markVeDirty();
+}
+
+function veNudge(dx, dy) {
+  if (!visualHasSelection) return;
+  visualOffsetX += dx;
+  visualOffsetY += dy;
+  const offVal = document.getElementById('veOffsetVal');
+  if (offVal) offVal.textContent = visualOffsetX + ', ' + visualOffsetY;
+  postToPreview({ type: 'AF_VE_APPLY', prop: 'offset', ox: visualOffsetX, oy: visualOffsetY });
+  markVeDirty();
+}
+
+function veResetOffset() {
+  if (!visualHasSelection) return;
+  visualOffsetX = 0;
+  visualOffsetY = 0;
+  const offVal = document.getElementById('veOffsetVal');
+  if (offVal) offVal.textContent = '0, 0';
+  postToPreview({ type: 'AF_VE_APPLY', prop: 'offset', ox: 0, oy: 0 });
+  markVeDirty();
+}
+
+function veReorder(dir) {
+  if (!visualHasSelection) return;
+  postToPreview({ type: 'AF_VE_REORDER', dir });
+  markVeDirty();
+}
+
+function veDuplicateSelected() {
+  if (!visualHasSelection) return toast('حدد عنصراً أولاً من المعاينة');
+  postToPreview({ type: 'AF_VE_DUPLICATE' });
+  markVeDirty();
+  toast('تم نسخ العنصر داخل المعاينة ✓');
+}
+
+function veDeleteSelected() {
+  if (!visualHasSelection) return toast('حدد عنصراً أولاً من المعاينة');
+  postToPreview({ type: 'AF_VE_DELETE' });
+  markVeDirty();
+}
+
+function mergeBodyIntoHtml(indexHtml, newBodyInner) {
+  const src = String(indexHtml || '');
+  const bodyMatch = src.match(/(<body[^>]*>)([\s\S]*?)(<\/body>)/i);
+  if (!bodyMatch) return src;
+  const origBody = bodyMatch[2] || '';
+  const origScripts = origBody.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) || [];
+  const cleanBody = String(newBodyInner || '')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\s+data-file="[^"]*"[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<!--\s*APPFORGE_RUNTIME_START\s*-->[\s\S]*?<!--\s*APPFORGE_RUNTIME_END\s*-->/g, '')
+    .trim();
+  const tail = origScripts.length ? ('\n' + origScripts.join('\n') + '\n') : '\n';
+  return src.replace(/(<body[^>]*>)[\s\S]*?(<\/body>)/i, (_, openTag, closeTag) => openTag + '\n' + cleanBody + tail + closeTag);
+}
+
+function saveVisualEditsToProject() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  if (visualExportPending) return;
+  const reqId = 've_' + Date.now();
+  const timer = setTimeout(() => {
+    if (visualExportPending && visualExportPending.reqId === reqId) {
+      visualExportPending = null;
+      toast('انتهى وقت استجابة المعاينة — أعد المحاولة');
+    }
+  }, 4000);
+  visualExportPending = { reqId, timer };
+  postToPreview({ type: 'AF_VE_EXPORT_BODY', reqId });
+}
+
+async function commitVisualBodyExport(d) {
+  if (!visualExportPending || d.reqId !== visualExportPending.reqId) return;
+  clearTimeout(visualExportPending.timer);
+  visualExportPending = null;
+  if (d.error) return toast('تعذّر قراءة HTML: ' + d.error);
+  if (!activeProject) return;
+  ensureProjectFiles(activeProject);
+  const currentIdx = activeProject.files['index.html'] || activeProject.code || '';
+  if (!/<body[^>]*>[\s\S]*?<\/body>/i.test(currentIdx)) {
+    return toast('ملف index.html لا يحتوي على وسم <body> قياسي للحفظ التلقائي');
+  }
+  pushHistory(compileProjectBundle(activeProject), 'قبل التعديل المرئي');
+  activeProject.files['index.html'] = mergeBodyIntoHtml(currentIdx, d.html || '');
+  activeProject.code = compileProjectBundle(activeProject);
+  activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+  await idbPut('projects', activeProject);
+  if (activeCodeTab === 'index.html') {
+    const ed = document.getElementById('codeEditor');
+    if (ed) ed.value = activeProject.files['index.html'];
+  }
+  visualDirtyCount = 0;
+  updateVeSaveBadge();
+  updateCodeStats();
+  renderFilesExplorer();
+  toast('✓ تم حفظ التعديلات المرئية في index.html');
+}
+
+(function bindPreviewVeReloadSync() {
+  const pf = document.getElementById('previewFrame');
+  if (!pf || pf.dataset.veSyncBound) return;
+  pf.dataset.veSyncBound = '1';
+  pf.addEventListener('load', () => {
+    if (visualEditMode) postToPreview({ type: 'AF_VE_SET_MODE', enabled: true });
+  });
+})();
+
+function getPreviewSrcdoc(project, withVisualEditor = true) {
   if (!project) return '';
   let compiled = compileProjectBundle(project);
   if (project.useSupabase) {
@@ -1083,13 +1632,14 @@ function getPreviewSrcdoc(project) {
       else compiled = sbBridge + compiled;
     }
   }
-  return injectPreviewDebug(compiled);
+  const withDbg = injectPreviewDebug(compiled);
+  return withVisualEditor ? injectVisualEditor(withDbg) : withDbg;
 }
 
 function openFullscreen() {
   if (!activeProject) return toast('افتح مشروعاً أولاً');
   const frame = document.getElementById('fsFrame');
-  frame.srcdoc = getPreviewSrcdoc(activeProject);
+  frame.srcdoc = getPreviewSrcdoc(activeProject, false);
   document.getElementById('fsOverlay').classList.add('show');
 }
 function closeFullscreen() {
@@ -1099,6 +1649,7 @@ function closeFullscreen() {
 function reloadPreview() {
   if (!activeProject) return toast('افتح مشروعاً أولاً');
   resetConsole();
+  resetVisualSelectionUI();
   const f = document.getElementById('previewFrame');
   f.srcdoc = '';
   setTimeout(() => { f.srcdoc = getPreviewSrcdoc(activeProject); }, 40);
@@ -1968,6 +2519,9 @@ async function fixErrorsWithAI(specificIdx = null) {
 window.addEventListener('message', async (ev) => {
   const d = ev.data || {};
   if (!activeProject) return;
+  if (d.type === 'AF_VE_SELECTED') { handleVeSelectedMessage(d); return; }
+  if (d.type === 'AF_VE_DELETED') { resetVisualSelectionUI(); toast('تم حذف العنصر من المعاينة (اضغط حفظ لتثبيت التغيير)'); return; }
+  if (d.type === 'AF_VE_BODY_HTML') { await commitVisualBodyExport(d); return; }
   if (d.type === 'AF_DEBUG') {
     addDebugEntry({
       level: d.level || 'log',
@@ -2822,6 +3376,7 @@ function openInStudio(p) {
   if (cnt) cnt.textContent = '0';
   if (!activeProject.assets) activeProject.assets = [];
   resetConsole();
+  toggleVisualEditMode(false, true);
   setDbgStatus('', false);
   setStudioStreamStatus('', false);
   document.getElementById('studioTitle').textContent = p.name;
@@ -2874,6 +3429,9 @@ async function undoCode() {
   document.getElementById('codeEditor').value = activeProject.files['index.html'] || '';
   updateCodeBreadcrumb();
   await saveCodeChanges(true);
+  resetVisualSelectionUI();
+  visualDirtyCount = 0;
+  updateVeSaveBadge();
   toast('تم التراجع للنسخة السابقة ↩️');
 }
 async function copyCode() {
@@ -3131,6 +3689,7 @@ async function delProj(id) {
     document.getElementById('sqlEditor').value = '';
     document.getElementById('previewFrame').srcdoc = '';
     resetConsole();
+    toggleVisualEditMode(false, true);
     setDbgStatus('', false);
     setStudioStreamStatus('', false);
     updateCodeBreadcrumb();
