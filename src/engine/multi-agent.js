@@ -135,14 +135,23 @@ async function runMultiAgentBuild() {
         : '-- Local-first app')
       + '\n<<<END:SQL>>>';
 
-    const rArch = await callAiWithAutoContinue(gemKey, archPrompt, {
+    const queueFeedback = (agentLabel) => ({
+      queueGapMs: 2000,
+      onQueueWait: (waitMs) => {
+        const sec = (waitMs / 1000).toFixed(1);
+        setGenProgress(true, undefined, '⏳ طابور الوكلاء: انتظار ' + sec + 's قبل «' + agentLabel + '» لمنع HTTP 429...');
+        appendAgentMessage(agentLabel === 'المصمم البصري' ? 'designer' : (agentLabel === 'فاحص الجودة' ? 'qa' : 'architect'), 'انتظار ' + sec + ' ثانية ضمن الطابور التسلسلي لمنع أخطاء 429 المتزامنة...', 'طابور 2000ms');
+      }
+    });
+
+    const rArch = await callAiWithAutoContinue(gemKey, archPrompt, Object.assign({
       signal,
       temperature: 0.2,
       maxOutputTokens: 8192,
       maxContinuations: 1,
       onUsedModel: trackModel,
       isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
-    });
+    }, queueFeedback('المهندس المعماري')));
 
     const planText = parseTaggedBlock(rArch.text, 'PLAN') || stripFence(rArch.text).slice(0, 2600);
     let finalSql = defaultSql;
@@ -189,10 +198,10 @@ async function runMultiAgentBuild() {
       + '- ممنوع alert/prompt/confirm — استخدم Modals وتنبيهات Toast داخلية، واستخدم escapeHtml لمنع XSS.\n'
       + 'أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح أو ```.';
 
-    let bundleHtml = await callGemini(gemKey, designPrompt, {
+    let bundleHtml = await callGemini(gemKey, designPrompt, Object.assign({
       signal,
       onUsedModel: trackModel
-    });
+    }, queueFeedback('المصمم البصري')));
     bundleHtml = ensureModernUiLibs(bundleHtml, useModernUi);
     let files = splitHtmlIntoFiles(bundleHtml);
     setAgentStepState('designer', 'done', 'تم البناء ✓');
@@ -217,10 +226,10 @@ async function runMultiAgentBuild() {
         + '\nالدوال المطلوبة: ' + (domContract.handlers.join(', ') || '—')
         + '\n\nالكود الحالي:\n' + bundleHtml
         + '\n\nأصلح كل هذه الملاحظات بدقة بدون حذف أو تبسيط أي ميزة أو تبويب، وأعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>).';
-      const qaFixed = await callGemini(gemKey, qaFixPrompt, {
+      const qaFixed = await callGemini(gemKey, qaFixPrompt, Object.assign({
         signal,
         onUsedModel: trackModel
-      });
+      }, queueFeedback('فاحص الجودة')));
       if (qaFixed && /<html/i.test(qaFixed)) {
         bundleHtml = ensureModernUiLibs(qaFixed, useModernUi);
         files = splitHtmlIntoFiles(bundleHtml);

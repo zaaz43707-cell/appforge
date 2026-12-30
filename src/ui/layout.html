@@ -90,7 +90,7 @@
 <div id="afSelfEditOverlay" onclick="if(event.target===this) closeSelfEditModal()">
   <div class="af-modal se-modal" role="dialog" aria-modal="true">
     <h3>🛠️ وضع التطوير الذاتي الاحترافي (Multi-File Self-Edit)</h3>
-    <p>اطلب تطوير ميزة أو إصلاح خطأ في <strong>AppForge نفسه</strong>. يكتشف النظام الملفات المعنية تلقائياً، يعدّلها كسياق واحد مترابط، يعرض الفروقات ويحذّر من أي حذف مفرط، ثم يرفعها ذرّياً في <strong>Branch + PR واحد</strong> (ممنوع الدفع لـ <code>main</code>).</p>
+    <p>اطلب تطوير ميزة أو إصلاح خطأ في <strong>AppForge نفسه</strong>. يكتشف النظام الملفات المعنية تلقائياً، يولّد <strong>Unified Diff / Patch</strong> للأسطر المتغيرة فقط لتقليل زمن الاستجابة ومنع انقطاع الاتصال، يعرض الفروقات ويحذّر من أي حذف مفرط، ثم يرفعها ذرّياً في <strong>Branch + PR واحد</strong> (ممنوع الدفع لـ <code>main</code>).</p>
 
     <label style="margin-top:0;">وضع اختيار الملفات</label>
     <select id="selfEditMode" onchange="onSelfEditModeChange()">
