@@ -39,7 +39,17 @@ async function fixErrorsWithAI(specificIdx = null) {
         }
       }
     });
-    syncProjectFromBundle(activeProject, fixed);
+
+    // ---------- بدء طبقة التنظيف الصارمة ----------
+    const sanitized = sanitizeHtmlOutput(fixed);
+    if (!sanitized) {
+      setDbgStatus('❌ فشل التنظيف: مخرجات HTML غير صالحة');
+      toast('فشل التنظيف: مخرجات HTML غير صالحة');
+      return;
+    }
+    // ---------- انتهاء طبقة التنظيف ----------
+
+    syncProjectFromBundle(activeProject, sanitized);
     activeProject.source = 'gemini';
     activeProject.version = (activeProject.version || 1) + 1;
     activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
@@ -65,6 +75,50 @@ async function fixErrorsWithAI(specificIdx = null) {
     if (rafId) cancelAnimationFrame(rafId);
     autoHealBusy = false;
   }
+}
+
+/**
+ * تنقية مخرجات HTML الصادرة عن نموذج الذكاء الاصطناعي.
+ * - يقتصر الإخراج على الجزء بين <!DOCTYPE html> و </html>.
+ * - يزيل أي نص غير HTML داخل <body> مثل رسائل التفكير أو مسارات الملفات.
+ * @param {string} html مخرجات النموذج
+ * @returns {string} HTML نظيف أو سلسلة فارغة إذا كان غير صالح
+ */
+function sanitizeHtmlOutput(html) {
+  if (!html) return '';
+  const lower = html.toLowerCase();
+  const doctypeIdx = lower.indexOf('<!doctype html');
+  const endHtmlIdx = lower.lastIndexOf('</html>');
+  if (doctypeIdx === -1 || endHtmlIdx === -1) return '';
+  let extracted = html.slice(doctypeIdx, endHtmlIdx + 7); // 7 = length of </html>
+
+  // إزالة رسائل التفكير والمسارات الشائعة
+  const removalPatterns = [
+    /I['’]ll start by[^<\n]*/gi,
+    /src\/[^\s<]*/gi,
+    /\\src\\[^\s<]*/gi,
+    /\/src\/[^\s<]*/gi,
+    /\\src\\[^\s<]*/gi,
+    /<\s*!--[\s\S]*?-->/g, // تعليقات HTML
+  ];
+  removalPatterns.forEach(p => {
+    extracted = extracted.replace(p, '');
+  });
+
+  // إزالة أي نص غير محاط بعلامات داخل <body>
+  extracted = extracted.replace(/<body[^>]*>([\s\S]*?)<\/body>/i, (match, inner) => {
+    const cleanedInner = inner.replace(/>([^<]+)</g, (m, txt) => {
+      const trimmed = txt.trim();
+      // إذا كان النص يحتوي على كلمات مفتاحية غير HTML، احذفه
+      if (/^(thinking|processing|generating|i\'ll|src\/|\\src\\)/i.test(trimmed)) return '><';
+      return '>' + trimmed + '<';
+    });
+    return match.replace(inner, cleanedInner);
+  });
+
+  // تقليل المسافات المتعددة
+  extracted = extracted.replace(/\s{2,}/g, ' ');
+  return extracted.trim();
 }
 
 // === استقبال رسائل الكونسول والأخطاء من المعاينة (Debug Bridge + Auto-Heal) ===
@@ -323,7 +377,16 @@ async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
         break;
       }
 
-      syncProjectFromBundle(tempProject, fixed);
+      // تنظيف مخرجات HTML قبل المزامنة
+      const sanitized = sanitizeHtmlOutput(fixed);
+      if (!sanitized) {
+        logDiag('[Self-Heal] فشل التنظيف في المحاولة ' + attempt + '/' + maxAttempts + ' — الإبقاء على النسخة السابقة.');
+        tempProject.files = snapshotFiles;
+        tempProject.code = snapshotCode;
+        break;
+      }
+
+      syncProjectFromBundle(tempProject, sanitized);
       probe = await probeBundleInHiddenIframe(compileProjectBundle(tempProject), signal);
       currentErrors = probe.errors.slice(0, 8);
       report.remainingErrors = currentErrors;
@@ -345,4 +408,3 @@ async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
   }
   return report;
 }
-
