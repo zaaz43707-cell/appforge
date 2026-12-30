@@ -115,6 +115,7 @@
         <div class="row wrap-row">
           <button class="btn btn-ghost btn-sm" onclick="backupAllProjects()">💾 نسخ الكل</button>
           <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()">📂 استيراد JSON</button>
+          <button class="btn btn-ghost btn-sm" onclick="jumpToLocalTemplates()">⭐ قوالبي (<span id="myTplBadge">0</span>)</button>
           <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreAllProjects(event)">
         </div>
       </div>
@@ -144,6 +145,15 @@
             <small>سجل مرضى وحجوزات</small>
           </div>
         </div>
+      </div>
+
+      <div class="card" id="localTemplatesCard">
+        <div class="proj-head">
+          <h2>⭐ مكتبة القوالب الشخصية</h2>
+          <span class="tag"><span id="localTplCount">0</span> قالب</span>
+        </div>
+        <div class="hint">احفظ أي مشروع مولّد من داخل الاستوديو كقالب شخصي في <code>IndexedDB</code> لبناء مشاريع جديدة منه بضغطة زر.</div>
+        <div id="localTemplatesList" class="local-tpl-list"></div>
       </div>
 
       <div class="card">
@@ -280,6 +290,7 @@
         <div class="proj-head" style="margin-bottom:8px;">
           <strong id="studioTitle" class="proj-title">لا يوجد مشروع مفتوح</strong>
           <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="tag" type="button" onclick="saveActiveProjectAsTemplate()" style="cursor:pointer;" title="حفظ المشروع الحالي داخل مكتبة القوالب الشخصية">⭐ حفظ كقالب</button>
             <button class="tag" type="button" onclick="openSnapshotsModal()" style="cursor:pointer;">🕰️ النسخ (<span id="snapCount">0</span>)</button>
             <button class="tag" type="button" onclick="undoStudioChange()" style="cursor:pointer;">↩️ تراجع</button>
             <span class="tag" id="studioVer">v1</span>
@@ -304,6 +315,7 @@
           <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 الكود</button>
           <button class="subtab" data-sub="assets" onclick="switchSub('assets')">🖼️ صور</button>
           <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ Database</button>
+          <button class="subtab" data-sub="python" onclick="switchSub('python')">🐍 Python</button>
         </div>
 
         <div id="subPreview">
@@ -556,6 +568,30 @@
             </div>
             <div id="dbRowsStatus" class="hint" style="margin-top:6px;">أدخل اسم الجدول واضغط «جلب» لعرض السجلات الحقيقية من Supabase.</div>
             <div id="dbRowsContainer" class="db-rows"></div>
+          </div>
+        </div>
+
+        <div id="subPython" style="display:none;">
+          <div class="py-card">
+            <div class="db-card-head">
+              <strong>🐍 تشغيل Python داخل المتصفح (Pyodide / WebAssembly)</strong>
+              <span class="tag" id="pyStatusBadge">غير محمّل (Lazy Load)</span>
+            </div>
+            <div class="hint">يُحمَّل محرك <code>Pyodide</code> عند الطلب فقط (لا يثقل فتح التطبيق) حتى تختبر أكواد Python وتظهر المخرجات والأخطاء مباشرةً بدون انتظار GitHub Actions.</div>
+            <div class="row wrap-row" style="margin-top:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="loadProjectPythonIntoRunner()">📄 تحميل سكربت المشروع</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="loadPythonSample()">✨ مثال تجريبي</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearPythonOutput()">🧹 مسح المخرجات</button>
+            </div>
+            <textarea id="pyCodeInput" class="code-box py-code-box" dir="ltr" spellcheck="false" placeholder="# اكتب أو الصق كود Python هنا..."></textarea>
+            <div class="row wrap-row" style="margin-top:6px;">
+              <button type="button" class="btn btn-ok" id="btnRunPy" onclick="runPythonInBrowser()">▶️ تشغيل Python</button>
+              <button type="button" class="btn btn-primary" onclick="preloadPyodide()">⚡ تحميل Pyodide</button>
+              <button type="button" class="btn btn-ghost" onclick="copyPythonCode()">📋 نسخ</button>
+            </div>
+            <div id="pyOutputBox" class="py-output" data-empty="1">
+              <div class="py-line py-line-muted">لا توجد مخرجات بعد — اضغط «▶️ تشغيل Python».</div>
+            </div>
           </div>
         </div>
       </div>

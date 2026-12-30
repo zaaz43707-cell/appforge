@@ -2,7 +2,7 @@
 
 تطبيق لبناء وتطوير وتصدير التطبيقات والألعاب بالذكاء الاصطناعي، متوافق مباشرةً مع **GitHub Pages** و **Capacitor APK** و **Safe OTA**.
 
-## الهيكلة المعيارية (Modular Structure — Phase 6A & 6B)
+## الهيكلة المعيارية (Modular Structure — Phase 6 & 7)
 
 ```text
 appforge/
@@ -17,19 +17,21 @@ appforge/
 │   │   └── layout.html           # واجهات AppForge والنوافذ المنبثقة
 │   ├── api/
 │   │   ├── ai-router.js          # Gemini rotation + OpenRouter / Groq fallback + Auto-Continue
-│   │   ├── settings-supabase.js  # قفل/حفظ الإعدادات + ربط Supabase و REST Explorer
+│   │   ├── settings-supabase.js  # قفل الإعدادات + Supabase + جسر الصلاحيات الأصلية (window.afNative)
 │   │   └── github-deploy.js      # GitHub API / OTA / ZIP / النشر على GitHub Pages
 │   ├── engine/
 │   │   ├── modals-bridge.js      # المتغيرات الأساسية + النوافذ الداخلية + جسور المعاينة والكونسول
-│   │   ├── storage.js            # IndexedDB + آلة الزمن (10 نسخ) + التنقل والإشعارات
+│   │   ├── storage.js            # IndexedDB v3 + آلة الزمن (10 نسخ) + التنقل والإشعارات
 │   │   ├── visual-editor.js      # المحرر المرئي الحي + القوالب السريعة + حفظ المسودة
 │   │   ├── multifile.js          # المشاريع متعددة الملفات + مستكشف الملفات + التراجع والبحث
 │   │   ├── validator.js          # STRICT_SYSTEM_PROMPT + Tailwind/Lucide + الذاكرة البرمجية + الفاحص
 │   │   ├── debug-heal.js         # Console Debugger + حلقة الإصلاح الذاتي الصامتة (Self-Healing Loop)
 │   │   ├── pipeline.js           # مسار البناء ذو 3 مراحل + وضع المستشار + فتح الاستوديو
+│   │   ├── pyodide-runner.js     # تشغيل Python داخل المتصفح عبر Pyodide / WebAssembly (Lazy Loading)
 │   │   └── init.js               # التهيئة الأولية والصوت والمشاريع
 │   └── templates/
 │       ├── offline-templates.js  # القوالب الذكية الأوفلاين
+│       ├── local-templates.js    # مكتبة القوالب الشخصية داخل IndexedDB
 │       └── multilang-export.js   # قوالب Python / Flutter / Kotlin + GitHub Actions
 └── .github/workflows/
     ├── check-build.yml           # فحص تلقائي لتطابق src/ مع index.html وسلامة الكود

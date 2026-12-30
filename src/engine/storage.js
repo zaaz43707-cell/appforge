@@ -10,6 +10,9 @@ function openDB() {
         const snapStore = d.createObjectStore('snapshots', { keyPath: 'id' });
         snapStore.createIndex('projectId', 'projectId', { unique: false });
       }
+      if (!d.objectStoreNames.contains('templates')) {
+        d.createObjectStore('templates', { keyPath: 'id' });
+      }
     };
     req.onsuccess = e => { db = e.target.result; resolve(db); };
     req.onerror = e => reject(e.target.error);
@@ -224,7 +227,13 @@ function go(viewId, btn) {
     const match = document.querySelector('.nav-btn[data-view="' + viewId + '"]');
     if (match) match.classList.add('active');
   }
-  if (viewId === 'vProjects') renderProjects();
+  if (viewId === 'vProjects') {
+    renderProjects();
+    if (typeof renderLocalTemplates === 'function') renderLocalTemplates();
+  }
+  if (viewId === 'vBuilder' && typeof renderLocalTemplates === 'function') {
+    renderLocalTemplates();
+  }
 }
 
 function switchSub(tab) {
@@ -235,10 +244,13 @@ function switchSub(tab) {
   document.getElementById('subCode').style.display = tab === 'code' ? 'block' : 'none';
   document.getElementById('subAssets').style.display = tab === 'assets' ? 'block' : 'none';
   document.getElementById('subSql').style.display = tab === 'sql' ? 'block' : 'none';
+  const pyEl = document.getElementById('subPython');
+  if (pyEl) pyEl.style.display = tab === 'python' ? 'block' : 'none';
   if (tab !== 'preview' && visualEditMode) toggleVisualEditMode(false, true);
   if (tab === 'files') renderFilesExplorer();
   if (tab === 'debug') renderDebugConsole();
   if (tab === 'sql') renderDatabaseTab();
+  if (tab === 'python' && typeof initPythonPanel === 'function') initPythonPanel();
 }
 
 function setPreviewWidth(w) { document.getElementById('previewFrame').style.width = w; }

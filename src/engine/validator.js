@@ -32,7 +32,8 @@ const STRICT_SYSTEM_PROMPT = [
   '6. عند تفعيل التصميم الحديث استخدم Tailwind CSS (`<script src="https://cdn.tailwindcss.com"><\/script>`) مع أيقونات Lucide (`<script src="https://unpkg.com/lucide@latest"><\/script>` و`lucide.createIcons()`) لبناء واجهة عصرية فاخرة بتدرجات وظلال وتناسق احترافي.',
   '7. عند الحاجة للصوت استخدم Web Audio API (AudioContext واحد singleton مع resume) وwindow.speechSynthesis بأمان بدون روابط خارجية هشة.',
   '8. عند عرض أي بيانات نصية من المستخدم داخل HTML استخدم دالة escapeHtml لمنع XSS.',
-  '9. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.'
+  '9. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.',
+  '10. تتوفر داخل التطبيق المولّد واجهة window.afNative الجاهزة لصلاحيات الهاتف مع بديل تلقائي للمتصفح: takePhoto()، notify(title, body)، share({title, text, url})، saveFile(filename, content, mimeType)، haptic(style)، isNative(). استخدمها بأمان عند طلب ميزات الكاميرا أو الإشعارات أو المشاركة أو حفظ الملفات أو الاهتزاز.'
 ].join('\n');
 
 // === تضمين Tailwind CSS و Lucide Icons تلقائياً (Phase 5A) ===

@@ -224,6 +224,7 @@ function testStudioAudio() {
     await loadSettings();
     loadDraft();
     await renderProjects();
+    if (typeof renderLocalTemplates === 'function') await renderLocalTemplates();
     document.getElementById('dbStatus').textContent = 'IndexedDB ●';
     logDiag('AppForge V30.3 PRO initialized (All Guardrails Active).');
   } catch (e) {
