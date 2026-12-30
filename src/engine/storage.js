@@ -13,6 +13,9 @@ function openDB() {
       if (!d.objectStoreNames.contains('templates')) {
         d.createObjectStore('templates', { keyPath: 'id' });
       }
+      if (!d.objectStoreNames.contains('ecosystem')) {
+        d.createObjectStore('ecosystem', { keyPath: 'id' });
+      }
     };
     req.onsuccess = e => { db = e.target.result; resolve(db); };
     req.onerror = e => reject(e.target.error);
@@ -231,8 +234,9 @@ function go(viewId, btn) {
     renderProjects();
     if (typeof renderLocalTemplates === 'function') renderLocalTemplates();
   }
-  if (viewId === 'vBuilder' && typeof renderLocalTemplates === 'function') {
-    renderLocalTemplates();
+  if (viewId === 'vBuilder') {
+    if (typeof renderLocalTemplates === 'function') renderLocalTemplates();
+    if (typeof renderEcosystemRegistry === 'function') renderEcosystemRegistry();
   }
 }
 
@@ -249,7 +253,10 @@ function switchSub(tab) {
   if (tab !== 'preview' && visualEditMode) toggleVisualEditMode(false, true);
   if (tab === 'files') renderFilesExplorer();
   if (tab === 'debug') renderDebugConsole();
-  if (tab === 'sql') renderDatabaseTab();
+  if (tab === 'sql') {
+    renderDatabaseTab();
+    if (typeof renderEcosystemRegistry === 'function') renderEcosystemRegistry();
+  }
   if (tab === 'python' && typeof initPythonPanel === 'function') initPythonPanel();
 }
 

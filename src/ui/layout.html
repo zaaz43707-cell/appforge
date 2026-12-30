@@ -223,6 +223,15 @@
           <input type="checkbox" id="optTailwind" checked onchange="saveDraft()">
           <span>✨ تصميم احترافي تلقائي (Tailwind CSS + أيقونات Lucide)</span>
         </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="optEcosystem" onchange="saveDraft()">
+          <span>🌐 ربط بمنظومة التطبيقات (Shared Ecosystem)</span>
+        </label>
+        <div class="eco-prefix-row">
+          <label for="ecoPrefix" style="margin:0;font-size:11.5px;color:var(--muted);">بادئة الجداول المشتركة:</label>
+          <input id="ecoPrefix" type="text" dir="ltr" value="eco_" placeholder="eco_" oninput="saveDraft()" style="max-width:130px;padding:6px 10px;font-size:13px;">
+          <span class="tag" id="ecoBuilderBadge">لا توجد تطبيقات مرتبطة بعد</span>
+        </div>
 <label>4.5 طراز التصميم (اختياري)</label>
 <select id="pStyle" style="margin-bottom:8px;" onchange="saveDraft()">
   <option value="">تلقائي حسب الفكرة</option>
@@ -236,7 +245,21 @@
 
         <div class="row wrap-row" style="margin-top:8px;">
           <button type="button" class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع مباشرةً</button>
-          <button type="button" class="btn btn-ghost" onclick="startArchitectSession()">🧠 المبرمج المستشار (الخطة أولاً)</button>
+          <button type="button" class="btn btn-ok" onclick="runMultiAgentBuild()">👥 بناء بفريق الوكلاء</button>
+          <button type="button" class="btn btn-ghost" onclick="startArchitectSession()">🧠 المبرمج المستشار</button>
+        </div>
+
+        <div id="multiAgentPanel" class="ma-panel">
+          <div class="proj-head">
+            <strong style="font-size:13px;color:#67e8f9;">👥 استوديو الفريق متعدد الوكلاء (Multi-Agent Studio)</strong>
+            <button type="button" class="btn btn-ghost btn-sm" style="width:auto;" onclick="closeMultiAgentPanel()">✖ إغلاق</button>
+          </div>
+          <div class="ma-steps">
+            <div class="ma-step idle" id="maStep_architect"><strong>🏗️ Architect</strong><span class="ma-step-st">انتظار</span></div>
+            <div class="ma-step idle" id="maStep_designer"><strong>🎨 UI/UX</strong><span class="ma-step-st">انتظار</span></div>
+            <div class="ma-step idle" id="maStep_qa"><strong>🧪 QA</strong><span class="ma-step-st">انتظار</span></div>
+          </div>
+          <div id="maChatLog" class="ma-chat"></div>
         </div>
 
         <div id="architectPanel" class="arch-panel">
@@ -568,6 +591,19 @@
             </div>
             <div id="dbRowsStatus" class="hint" style="margin-top:6px;">أدخل اسم الجدول واضغط «جلب» لعرض السجلات الحقيقية من Supabase.</div>
             <div id="dbRowsContainer" class="db-rows"></div>
+          </div>
+
+          <div class="db-card">
+            <div class="db-card-head">
+              <strong>🌐 سجل المنظومة المشتركة (Shared Schema Registry)</strong>
+              <span class="tag" id="ecoCountBadge">0 جدول</span>
+            </div>
+            <div class="hint">يعرض الجداول المشتركة المحفوظة في <code>IndexedDB</code> لكل تطبيق مفعّل فيه «ربط بمنظومة التطبيقات» حتى تكتشفها التطبيقات الجديدة تلقائياً (مثل: المبيعات تقرأ من المخزون).</div>
+            <div class="row wrap-row" style="margin-top:6px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="copyEcosystemRegistrySql()">📋 نسخ SQL السجل المركزي (Supabase)</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="renderEcosystemRegistry()">↻ تحديث</button>
+            </div>
+            <div id="ecoRegistryList" class="eco-list"></div>
           </div>
         </div>
 

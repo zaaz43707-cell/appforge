@@ -248,6 +248,13 @@ function getPreviewSrcdoc(project, withVisualEditor = true) {
     if (/<\/head>/i.test(compiled)) compiled = compiled.replace(/<\/head>/i, () => natBridge + '\n</head>');
     else compiled = natBridge + compiled;
   }
+  if (project.useEcosystem && typeof buildEcosystemBridgeScript === 'function') {
+    const ecoBridge = buildEcosystemBridgeScript(project, window.__afEcoCache || []);
+    if (ecoBridge) {
+      if (/<\/head>/i.test(compiled)) compiled = compiled.replace(/<\/head>/i, () => ecoBridge + '\n</head>');
+      else compiled = ecoBridge + compiled;
+    }
+  }
   if (project.useSupabase) {
     const sbUrl = document.getElementById('sbUrl')?.value.trim() || '';
     const sbKey = document.getElementById('sbKey')?.value.trim() || '';
@@ -355,6 +362,8 @@ function saveDraft() {
       useSupabase: !!document.getElementById('optSupabase')?.checked,
       useAuth: !!document.getElementById('optAuth')?.checked,
       useModernUi: document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true,
+      useEcosystem: !!document.getElementById('optEcosystem')?.checked,
+      ecoPrefix: document.getElementById('ecoPrefix')?.value || 'eco_',
       engine: selectedEngine,
       preset: selectedPreset
     };
@@ -375,6 +384,8 @@ function loadDraft() {
     if (typeof d.useSupabase === 'boolean' && document.getElementById('optSupabase')) document.getElementById('optSupabase').checked = d.useSupabase;
     if (typeof d.useAuth === 'boolean' && document.getElementById('optAuth')) document.getElementById('optAuth').checked = d.useAuth;
     if (typeof d.useModernUi === 'boolean' && document.getElementById('optTailwind')) document.getElementById('optTailwind').checked = d.useModernUi;
+    if (typeof d.useEcosystem === 'boolean' && document.getElementById('optEcosystem')) document.getElementById('optEcosystem').checked = d.useEcosystem;
+    if (typeof d.ecoPrefix === 'string' && document.getElementById('ecoPrefix')) document.getElementById('ecoPrefix').value = d.ecoPrefix;
     if (d.engine) {
       selectedEngine = d.engine;
       document.querySelectorAll('#engineGrid .eng').forEach(x => x.classList.toggle('active', x.dataset.engine === d.engine));

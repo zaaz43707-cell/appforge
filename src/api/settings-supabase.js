@@ -227,6 +227,9 @@ function buildRuntimeInject(project) {
   const manifestUrl = 'https://raw.githubusercontent.com/' + repo + '/main/ota/' + appId + '/version.json';
 
   let extras = buildNativeBridgeScript();
+  if (project.useEcosystem && typeof buildEcosystemBridgeScript === 'function') {
+    extras += buildEcosystemBridgeScript(project, window.__afEcoCache || []);
+  }
   if (project.useSupabase && sbUrl && sbKey) {
     extras += buildSupabaseBridgeScript(project, sbUrl, sbKey);
   }
@@ -286,9 +289,10 @@ function buildSQL(domain, name, opts = {}) {
   const userCol = useAuth ? '  user_id UUID DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,\n' : '';
   const suffixMap = { security: 'reports', social: 'posts', medical: 'patients', store: 'orders', offline: 'notes' };
   const suffix = suffixMap[domain] || 'notes';
-  const tbl = slug + '_' + suffix;
+  const ecoPfx = (opts.useEcosystem && typeof normalizeEcoPrefix === 'function') ? normalizeEcoPrefix(opts.ecoPrefix || 'eco_') : '';
+  const tbl = ecoPfx ? (ecoPfx + slug + '_' + suffix) : (slug + '_' + suffix);
 
-  if (domain === 'offline' && !useSupabase) {
+  if (domain === 'offline' && !useSupabase && !opts.useEcosystem) {
     return '-- هذا المشروع يعمل أوفلاين بالكامل (Local-First).\n-- فعّل خيار "ربط Supabase" بالأعلى لتوليد جدول ' + tbl + ' وسياسات RLS.';
   }
 

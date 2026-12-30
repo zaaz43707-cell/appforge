@@ -257,6 +257,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         + 'المحرك: ' + ctx.engine + '\n'
         + 'ربط Supabase: ' + (ctx.useSupabase ? 'مفعّل' : 'غير مفعّل') + (ctx.useAuth ? ' مع تسجيل دخول' : '') + '\n'
         + (ctx.style ? 'طراز التصميم: ' + ctx.style + '\n' : '')
+        + (ctx.ecoContext || '')
         + 'وصف المستخدم: ' + ctx.desc + '\n\n'
         + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
         + '<<<PLAN>>>\n'
@@ -266,7 +267,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         + '- نموذج البيانات ومفاتيح localStorage ببادئة app_' + ctx.pid + '_\n'
         + '<<<END:PLAN>>>\n'
         + '<<<SQL>>>\n'
-        + (ctx.useSupabase ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
+        + ((ctx.useSupabase || ctx.useEcosystem) ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS' + (ctx.useEcosystem ? (' ببادئة ' + ctx.ecoPrefix) : '') + ' وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
         + '\n<<<END:SQL>>>';
       const r1 = await callAiWithAutoContinue(gemKey, p1, Object.assign({}, baseOpts, {
         temperature: 0.2,
@@ -279,6 +280,9 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
       const sqlCandidate = parseTaggedBlock(r1.text, 'SQL');
       if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
         finalSql = sqlCandidate;
+      }
+      if (ctx.useEcosystem && typeof ensureEcosystemPrefixInSql === 'function') {
+        finalSql = ensureEcosystemPrefixInSql(finalSql, ctx.ecoPrefix || 'eco_');
       }
       logDiag('Stage 1/3 complete (' + r1.model + ', plan=' + planText.length + ' chars)');
     } catch (e1) {
@@ -515,10 +519,13 @@ async function generateProject(approvedPlanOverride = null) {
   const useSupabase = document.getElementById('optSupabase').checked;
   const useAuth = document.getElementById('optAuth').checked;
   const useModernUi = document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true;
+  const useEcosystem = !!document.getElementById('optEcosystem')?.checked;
+  const ecoPrefix = (typeof getSelectedEcoPrefix === 'function') ? getSelectedEcoPrefix() : 'eco_';
+  const ecoContext = (useEcosystem && typeof buildEcosystemPromptContext === 'function') ? await buildEcosystemPromptContext(ecoPrefix) : '';
   const domain = detectDomain(rawDomain, desc, name);
   const gemKey = document.getElementById('geminiKey').value.trim();
   const pid = 'p_' + Date.now();
-  const defaultSql = buildSQL(domain, name, { useSupabase, useAuth });
+  const defaultSql = buildSQL(domain, name, { useSupabase, useAuth, useEcosystem, ecoPrefix });
   const primaryTable = extractPrimaryTableName(defaultSql);
 
   const metaModel = document.getElementById('genMetaModel');
@@ -577,6 +584,7 @@ async function generateProject(approvedPlanOverride = null) {
       const result = await runMultiStepGeneration(gemKey, {
         pid, name, desc, domain, engine: selectedEngine, preset: selectedPreset,
         style: pStyleVal, useSupabase, useAuth, useModernUi,
+        useEcosystem, ecoPrefix, ecoContext,
         approvedPlan: approvedPlanOverride || '',
         defaultSql, primaryTable,
         signal: activeGenController.signal
@@ -685,7 +693,7 @@ async function generateProject(approvedPlanOverride = null) {
 
   const project = {
     id: pid, name, domain, desc, source, version: 1,
-    useSupabase, useAuth, useModernUi, engine: selectedEngine, preset: selectedPreset,
+    useSupabase, useAuth, useModernUi, useEcosystem, ecoPrefix, engine: selectedEngine, preset: selectedPreset,
     code: code || '',
     files: files || splitHtmlIntoFiles(code),
     sql: sqlText,
@@ -700,6 +708,9 @@ async function generateProject(approvedPlanOverride = null) {
   try {
     await idbPut('projects', project);
     await saveProjectSnapshot(project, 'نسخة البناء الأولي v1');
+    if (useEcosystem && typeof registerProjectInEcosystem === 'function') {
+      await registerProjectInEcosystem(project);
+    }
   } catch (dbErr) {
     clearInterval(elapsedTimer);
     setGenProgress(false, 0, '');
@@ -768,6 +779,7 @@ function openInStudio(p) {
   if (!activeProject.assets) activeProject.assets = [];
   resetConsole();
   toggleVisualEditMode(false, true);
+  if (typeof refreshEcosystemPreviewForActive === 'function') refreshEcosystemPreviewForActive();
   setDbgStatus('', false);
   if (p && p.selfHeal && p.selfHeal.checked) {
     if (p.selfHeal.attempts > 0 && p.selfHeal.fixed) {
