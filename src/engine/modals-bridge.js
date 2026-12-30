@@ -3,7 +3,7 @@ const DEFAULT_SB = {
   key: 'sb_publishable_WKg4bbnS40g0earUUyvuug_EeQFOBNr'
 };
 const DB_NAME = 'AppForgeV22DB';
-const DB_VER = 2;
+const DB_VER = 3;
 const DRAFT_KEY = 'af_builder_draft_v303';
 
 let db = null;

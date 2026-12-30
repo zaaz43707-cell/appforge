@@ -16,6 +16,8 @@ function escapeRegex(s) {
 function stripInjectedScripts(html) {
   return String(html || '')
     .replace(/<script\s+data-af-debug-bridge="1"[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\s+data-af-selfheal-probe="1"[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\s+data-af-native-bridge="1"[\s\S]*?<\/script>/gi, '')
     .replace(/<!-- APPFORGE_RUNTIME_START -->[\s\S]*?<!-- APPFORGE_RUNTIME_END -->/g, '');
 }
 function splitHtmlIntoFiles(rawHtml) {

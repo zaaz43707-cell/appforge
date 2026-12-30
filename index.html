@@ -459,6 +459,37 @@
   .snap-meta strong{display:block;font-size:12px;color:#f8fafc;overflow-wrap:anywhere;}
   .snap-meta small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;}
   .snap-actions{display:flex;gap:5px;flex-shrink:0;}
+  /* Phase 7: Local Template Library & Pyodide Python Runner */
+  .local-tpl-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+  .local-tpl-item{
+    background:#091020;border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .local-tpl-meta{min-width:0;flex:1 1 170px;}
+  .local-tpl-meta strong{display:block;font-size:13px;color:#f8fafc;overflow-wrap:anywhere;}
+  .local-tpl-meta small{display:block;font-size:11px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere;}
+  .local-tpl-actions{display:flex;gap:6px;flex-shrink:0;}
+  .py-card{
+    background:#091020;border:1px solid var(--line);border-radius:12px;padding:10px;
+  }
+  .py-code-box{
+    min-height:190px;max-height:360px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12.5px;line-height:1.5;tab-size:4;margin-top:8px;
+  }
+  .py-output{
+    margin-top:8px;background:#040812;border:1px solid var(--line);border-radius:10px;
+    padding:10px;min-height:92px;max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.5;direction:ltr;text-align:left;
+  }
+  .py-line{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:2px;}
+  .py-line-out{color:#e2e8f0;}
+  .py-line-ok{color:#34d399;font-weight:700;}
+  .py-line-info{color:#38bdf8;}
+  .py-line-err{color:#f87171;}
+  .py-line-muted{color:#94a3b8;direction:rtl;text-align:right;}
+  .tag.py-ready{border-color:rgba(16,185,129,.45);color:#34d399;background:rgba(16,185,129,.12);}
+  .tag.py-busy{border-color:rgba(245,158,11,.45);color:#fbbf24;background:rgba(245,158,11,.12);}
+  .tag.py-err{border-color:rgba(239,68,68,.45);color:#f87171;background:rgba(239,68,68,.12);}
 </style>
 </head>
 <body style="background:#070b14;color:#f8fafc;margin:0;">
@@ -578,6 +609,7 @@
         <div class="row wrap-row">
           <button class="btn btn-ghost btn-sm" onclick="backupAllProjects()">💾 نسخ الكل</button>
           <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()">📂 استيراد JSON</button>
+          <button class="btn btn-ghost btn-sm" onclick="jumpToLocalTemplates()">⭐ قوالبي (<span id="myTplBadge">0</span>)</button>
           <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreAllProjects(event)">
         </div>
       </div>
@@ -607,6 +639,15 @@
             <small>سجل مرضى وحجوزات</small>
           </div>
         </div>
+      </div>
+
+      <div class="card" id="localTemplatesCard">
+        <div class="proj-head">
+          <h2>⭐ مكتبة القوالب الشخصية</h2>
+          <span class="tag"><span id="localTplCount">0</span> قالب</span>
+        </div>
+        <div class="hint">احفظ أي مشروع مولّد من داخل الاستوديو كقالب شخصي في <code>IndexedDB</code> لبناء مشاريع جديدة منه بضغطة زر.</div>
+        <div id="localTemplatesList" class="local-tpl-list"></div>
       </div>
 
       <div class="card">
@@ -743,6 +784,7 @@
         <div class="proj-head" style="margin-bottom:8px;">
           <strong id="studioTitle" class="proj-title">لا يوجد مشروع مفتوح</strong>
           <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="tag" type="button" onclick="saveActiveProjectAsTemplate()" style="cursor:pointer;" title="حفظ المشروع الحالي داخل مكتبة القوالب الشخصية">⭐ حفظ كقالب</button>
             <button class="tag" type="button" onclick="openSnapshotsModal()" style="cursor:pointer;">🕰️ النسخ (<span id="snapCount">0</span>)</button>
             <button class="tag" type="button" onclick="undoStudioChange()" style="cursor:pointer;">↩️ تراجع</button>
             <span class="tag" id="studioVer">v1</span>
@@ -767,6 +809,7 @@
           <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 الكود</button>
           <button class="subtab" data-sub="assets" onclick="switchSub('assets')">🖼️ صور</button>
           <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ Database</button>
+          <button class="subtab" data-sub="python" onclick="switchSub('python')">🐍 Python</button>
         </div>
 
         <div id="subPreview">
@@ -1021,6 +1064,30 @@
             <div id="dbRowsContainer" class="db-rows"></div>
           </div>
         </div>
+
+        <div id="subPython" style="display:none;">
+          <div class="py-card">
+            <div class="db-card-head">
+              <strong>🐍 تشغيل Python داخل المتصفح (Pyodide / WebAssembly)</strong>
+              <span class="tag" id="pyStatusBadge">غير محمّل (Lazy Load)</span>
+            </div>
+            <div class="hint">يُحمَّل محرك <code>Pyodide</code> عند الطلب فقط (لا يثقل فتح التطبيق) حتى تختبر أكواد Python وتظهر المخرجات والأخطاء مباشرةً بدون انتظار GitHub Actions.</div>
+            <div class="row wrap-row" style="margin-top:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="loadProjectPythonIntoRunner()">📄 تحميل سكربت المشروع</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="loadPythonSample()">✨ مثال تجريبي</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearPythonOutput()">🧹 مسح المخرجات</button>
+            </div>
+            <textarea id="pyCodeInput" class="code-box py-code-box" dir="ltr" spellcheck="false" placeholder="# اكتب أو الصق كود Python هنا..."></textarea>
+            <div class="row wrap-row" style="margin-top:6px;">
+              <button type="button" class="btn btn-ok" id="btnRunPy" onclick="runPythonInBrowser()">▶️ تشغيل Python</button>
+              <button type="button" class="btn btn-primary" onclick="preloadPyodide()">⚡ تحميل Pyodide</button>
+              <button type="button" class="btn btn-ghost" onclick="copyPythonCode()">📋 نسخ</button>
+            </div>
+            <div id="pyOutputBox" class="py-output" data-empty="1">
+              <div class="py-line py-line-muted">لا توجد مخرجات بعد — اضغط «▶️ تشغيل Python».</div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1172,7 +1239,7 @@ const DEFAULT_SB = {
   key: 'sb_publishable_WKg4bbnS40g0earUUyvuug_EeQFOBNr'
 };
 const DB_NAME = 'AppForgeV22DB';
-const DB_VER = 2;
+const DB_VER = 3;
 const DRAFT_KEY = 'af_builder_draft_v303';
 
 let db = null;
@@ -1575,6 +1642,9 @@ function openDB() {
         const snapStore = d.createObjectStore('snapshots', { keyPath: 'id' });
         snapStore.createIndex('projectId', 'projectId', { unique: false });
       }
+      if (!d.objectStoreNames.contains('templates')) {
+        d.createObjectStore('templates', { keyPath: 'id' });
+      }
     };
     req.onsuccess = e => { db = e.target.result; resolve(db); };
     req.onerror = e => reject(e.target.error);
@@ -1789,7 +1859,13 @@ function go(viewId, btn) {
     const match = document.querySelector('.nav-btn[data-view="' + viewId + '"]');
     if (match) match.classList.add('active');
   }
-  if (viewId === 'vProjects') renderProjects();
+  if (viewId === 'vProjects') {
+    renderProjects();
+    if (typeof renderLocalTemplates === 'function') renderLocalTemplates();
+  }
+  if (viewId === 'vBuilder' && typeof renderLocalTemplates === 'function') {
+    renderLocalTemplates();
+  }
 }
 
 function switchSub(tab) {
@@ -1800,10 +1876,13 @@ function switchSub(tab) {
   document.getElementById('subCode').style.display = tab === 'code' ? 'block' : 'none';
   document.getElementById('subAssets').style.display = tab === 'assets' ? 'block' : 'none';
   document.getElementById('subSql').style.display = tab === 'sql' ? 'block' : 'none';
+  const pyEl = document.getElementById('subPython');
+  if (pyEl) pyEl.style.display = tab === 'python' ? 'block' : 'none';
   if (tab !== 'preview' && visualEditMode) toggleVisualEditMode(false, true);
   if (tab === 'files') renderFilesExplorer();
   if (tab === 'debug') renderDebugConsole();
   if (tab === 'sql') renderDatabaseTab();
+  if (tab === 'python' && typeof initPythonPanel === 'function') initPythonPanel();
 }
 
 function setPreviewWidth(w) { document.getElementById('previewFrame').style.width = w; }
@@ -2053,6 +2132,11 @@ async function commitVisualBodyExport(d) {
 function getPreviewSrcdoc(project, withVisualEditor = true) {
   if (!project) return '';
   let compiled = compileProjectBundle(project);
+  if (typeof buildNativeBridgeScript === 'function') {
+    const natBridge = buildNativeBridgeScript();
+    if (/<\/head>/i.test(compiled)) compiled = compiled.replace(/<\/head>/i, () => natBridge + '\n</head>');
+    else compiled = natBridge + compiled;
+  }
   if (project.useSupabase) {
     const sbUrl = document.getElementById('sbUrl')?.value.trim() || '';
     const sbKey = document.getElementById('sbKey')?.value.trim() || '';
@@ -2210,6 +2294,8 @@ function escapeRegex(s) {
 function stripInjectedScripts(html) {
   return String(html || '')
     .replace(/<script\s+data-af-debug-bridge="1"[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\s+data-af-selfheal-probe="1"[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\s+data-af-native-bridge="1"[\s\S]*?<\/script>/gi, '')
     .replace(/<!-- APPFORGE_RUNTIME_START -->[\s\S]*?<!-- APPFORGE_RUNTIME_END -->/g, '');
 }
 function splitHtmlIntoFiles(rawHtml) {
@@ -2633,7 +2719,8 @@ const STRICT_SYSTEM_PROMPT = [
   '6. عند تفعيل التصميم الحديث استخدم Tailwind CSS (`<script src="https://cdn.tailwindcss.com"><\/script>`) مع أيقونات Lucide (`<script src="https://unpkg.com/lucide@latest"><\/script>` و`lucide.createIcons()`) لبناء واجهة عصرية فاخرة بتدرجات وظلال وتناسق احترافي.',
   '7. عند الحاجة للصوت استخدم Web Audio API (AudioContext واحد singleton مع resume) وwindow.speechSynthesis بأمان بدون روابط خارجية هشة.',
   '8. عند عرض أي بيانات نصية من المستخدم داخل HTML استخدم دالة escapeHtml لمنع XSS.',
-  '9. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.'
+  '9. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.',
+  '10. تتوفر داخل التطبيق المولّد واجهة window.afNative الجاهزة لصلاحيات الهاتف مع بديل تلقائي للمتصفح: takePhoto()، notify(title, body)، share({title, text, url})، saveFile(filename, content, mimeType)، haptic(style)، isNative(). استخدمها بأمان عند طلب ميزات الكاميرا أو الإشعارات أو المشاركة أو حفظ الملفات أو الاهتزاز.'
 ].join('\n');
 
 // === تضمين Tailwind CSS و Lucide Icons تلقائياً (Phase 5A) ===
@@ -4065,7 +4152,84 @@ function buildSupabaseBridgeScript(project, sbUrl, sbKey) {
     + '})();<\/script>';
 }
 
-// === حاقن Safe OTA (بدون document.write) + Auto-Heal + Supabase + Auth ===
+// === جسر الصلاحيات الأصلية للتطبيقات المولّدة (window.afNative — Capacitor + Browser Fallback — Phase 7) ===
+function buildNativeBridgeScript() {
+  const code = [
+    '(function(){',
+    'if(window.afNative&&window.afNative.__ready)return;',
+    'function cap(){return window.Capacitor||null;}',
+    'function plugins(){var c=cap();return(c&&c.Plugins)?c.Plugins:{};}',
+    'function isNative(){var c=cap();if(!c)return false;try{if(typeof c.isNativePlatform==="function")return!!c.isNativePlatform();}catch(_){}return!!(c.Plugins&&Object.keys(c.Plugins).length);}',
+    'function showMiniToast(msg){try{var old=document.getElementById("afNativeToast");if(old)old.remove();var el=document.createElement("div");el.id="afNativeToast";el.setAttribute("dir","rtl");el.style.cssText="position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;border:1px solid #06b6d4;border-radius:99px;padding:9px 16px;font:700 12px system-ui;z-index:100002;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:90vw;text-align:center;";el.textContent=String(msg||"");document.body.appendChild(el);setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},3200);}catch(_){}}',
+    'function b64FromStr(str){try{var bytes=new TextEncoder().encode(String(str||""));var bin="";for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);return btoa(bin);}catch(_){return"";}}',
+    'window.afNative={',
+    '__ready:true,',
+    'isNative:isNative,',
+    'capabilities:function(){var p=plugins();return{isNative:isNative(),camera:!!p.Camera,notifications:!!p.LocalNotifications,share:!!(p.Share||(typeof navigator!=="undefined"&&navigator.share)),filesystem:!!p.Filesystem,haptics:!!(p.Haptics||(typeof navigator!=="undefined"&&navigator.vibrate))};},',
+    'takePhoto:async function(opts){',
+    'opts=opts||{};var p=plugins();',
+    'if(isNative()&&p.Camera&&typeof p.Camera.getPhoto==="function"){',
+    'try{var photo=await p.Camera.getPhoto({quality:opts.quality||85,allowEditing:!!opts.allowEditing,resultType:"dataUrl",source:opts.source||"CAMERA"});return{dataUrl:photo.dataUrl||"",format:photo.format||"jpeg",source:"capacitor"};}catch(e){return{dataUrl:"",format:"",source:"capacitor",cancelled:true,error:e&&e.message?e.message:String(e)};}',
+    '}',
+    'if(typeof document==="undefined")return{dataUrl:"",format:"",source:"none",cancelled:true};',
+    'return await new Promise(function(resolve){',
+    'var inp=document.createElement("input");inp.type="file";inp.accept="image/*";if(opts.capture!==false)inp.setAttribute("capture",opts.capture||"environment");inp.style.display="none";',
+    'var done=false;function finish(res){if(done)return;done=true;if(inp.parentNode)inp.parentNode.removeChild(inp);resolve(res);}',
+    'inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return finish({dataUrl:"",format:"",source:"browser",cancelled:true});var r=new FileReader();r.onload=function(){finish({dataUrl:String(r.result||""),format:(f.type||"image/jpeg").split("/")[1]||"jpeg",name:f.name||"",source:"browser"});};r.onerror=function(){finish({dataUrl:"",format:"",source:"browser",error:"read_failed"});};r.readAsDataURL(f);};',
+    'inp.oncancel=function(){finish({dataUrl:"",format:"",source:"browser",cancelled:true});};',
+    'document.body.appendChild(inp);inp.click();',
+    '});',
+    '},',
+    'notify:async function(title,body,opts){',
+    'opts=opts||{};var t=String(title||"تنبيه"),b=String(body||"");var p=plugins();',
+    'if(isNative()&&p.LocalNotifications&&typeof p.LocalNotifications.schedule==="function"){',
+    'try{if(typeof p.LocalNotifications.requestPermissions==="function"){var perm=await p.LocalNotifications.requestPermissions();if(perm&&perm.display==="denied")throw new Error("permission_denied");}var nid=opts.id||Math.floor(Date.now()%2147483000);await p.LocalNotifications.schedule({notifications:[{title:t,body:b,id:nid,schedule:{at:new Date(Date.now()+(opts.delayMs||500))}}]});return{ok:true,id:nid,source:"capacitor"};}catch(e){showMiniToast(t+(b?": "+b:""));return{ok:true,source:"toast",fallbackReason:e&&e.message?e.message:String(e)};}',
+    '}',
+    'if(typeof Notification!=="undefined"){',
+    'try{var st=Notification.permission;if(st==="default"&&typeof Notification.requestPermission==="function")st=await Notification.requestPermission();if(st==="granted"){new Notification(t,{body:b});return{ok:true,source:"web-notification"};}}catch(_){}',
+    '}',
+    'showMiniToast(t+(b?": "+b:""));',
+    'return{ok:true,source:"toast"};',
+    '},',
+    'share:async function(opts){',
+    'opts=opts||{};var payload={title:opts.title||document.title||"",text:opts.text||"",url:opts.url||""};var p=plugins();',
+    'if(isNative()&&p.Share&&typeof p.Share.share==="function"){',
+    'try{await p.Share.share(payload);return{ok:true,source:"capacitor"};}catch(e){return{ok:false,source:"capacitor",error:e&&e.message?e.message:String(e)};}',
+    '}',
+    'if(typeof navigator!=="undefined"&&typeof navigator.share==="function"){',
+    'try{await navigator.share(payload);return{ok:true,source:"web-share"};}catch(e){if(e&&e.name==="AbortError")return{ok:false,cancelled:true,source:"web-share"};}',
+    '}',
+    'var txt=[payload.title,payload.text,payload.url].filter(Boolean).join("\\n");',
+    'if(txt&&typeof navigator!=="undefined"&&navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){',
+    'try{await navigator.clipboard.writeText(txt);showMiniToast("تم نسخ المحتوى للمشاركة ✓");return{ok:true,source:"clipboard"};}catch(_){}',
+    '}',
+    'if(txt)showMiniToast(txt);',
+    'return{ok:!!txt,source:txt?"toast":"none"};',
+    '},',
+    'saveFile:async function(filename,content,mimeType){',
+    'var name=String(filename||"file.txt"),mime=String(mimeType||"text/plain;charset=utf-8"),text=String(content===undefined||content===null?"":content);var p=plugins();',
+    'if(isNative()&&p.Filesystem&&typeof p.Filesystem.writeFile==="function"){',
+    'try{var out=await p.Filesystem.writeFile({path:name,data:text,directory:"DOCUMENTS",encoding:"utf8"});return{ok:true,uri:out&&out.uri?out.uri:"",source:"capacitor"};}catch(e){try{var out2=await p.Filesystem.writeFile({path:name,data:b64FromStr(text),directory:"DOCUMENTS"});return{ok:true,uri:out2&&out2.uri?out2.uri:"",source:"capacitor"};}catch(_){}}',
+    '}',
+    'try{var blob=new Blob([text],{type:mime});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();if(a.parentNode)a.parentNode.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url);},1500);return{ok:true,source:"browser-download"};}catch(e){return{ok:false,source:"browser-download",error:e&&e.message?e.message:String(e)};}',
+    '},',
+    'haptic:async function(style){',
+    'var lvl=String(style||"medium").toUpperCase();var p=plugins();',
+    'if(isNative()&&p.Haptics){',
+    'try{if(lvl==="LIGHT"||lvl==="MEDIUM"||lvl==="HEAVY"){await p.Haptics.impact({style:lvl});}else if(typeof p.Haptics.vibrate==="function"){await p.Haptics.vibrate({duration:40});}return{ok:true,source:"capacitor"};}catch(_){}',
+    '}',
+    'if(typeof navigator!=="undefined"&&typeof navigator.vibrate==="function"){',
+    'try{var ms=lvl==="LIGHT"?15:(lvl==="HEAVY"?60:30);navigator.vibrate(ms);return{ok:true,source:"web-vibrate"};}catch(_){}',
+    '}',
+    'return{ok:false,source:"none"};',
+    '}',
+    '};',
+    '})();'
+  ].join('\n');
+  return '\n<script data-af-native-bridge="1">' + code + '<\/script>';
+}
+
+// === حاقن Safe OTA (بدون document.write) + Auto-Heal + Supabase + Auth + Native Bridge ===
 function buildRuntimeInject(project) {
   const repo = (document.getElementById('ghRepo').value.trim() || 'zaaz43707-cell/appforge');
   const sbUrl = document.getElementById('sbUrl').value.trim();
@@ -4074,7 +4238,7 @@ function buildRuntimeInject(project) {
   const ver = project.version || 1;
   const manifestUrl = 'https://raw.githubusercontent.com/' + repo + '/main/ota/' + appId + '/version.json';
 
-  let extras = '';
+  let extras = buildNativeBridgeScript();
   if (project.useSupabase && sbUrl && sbKey) {
     extras += buildSupabaseBridgeScript(project, sbUrl, sbKey);
   }
@@ -4507,6 +4671,185 @@ async function useTemplate(domain) {
   openInStudio(project);
   toast('تم إنشاء القالب متعدد الملفات بنجاح ✓');
 }
+// === مكتبة القوالب الشخصية المحلية داخل IndexedDB (Local Template Library — Phase 7) ===
+function hasTemplatesStore() {
+  return !!(db && db.objectStoreNames && db.objectStoreNames.contains('templates'));
+}
+
+async function listLocalTemplates() {
+  if (!hasTemplatesStore()) return [];
+  try {
+    const rows = await idbGetAll('templates');
+    return rows.sort((a, b) => (b.savedAtMs || 0) - (a.savedAtMs || 0));
+  } catch (_) {
+    return [];
+  }
+}
+
+function updateLocalTemplateCounts(count) {
+  const badge1 = document.getElementById('localTplCount');
+  if (badge1) badge1.textContent = String(count);
+  const badge2 = document.getElementById('myTplBadge');
+  if (badge2) badge2.textContent = String(count);
+}
+
+function jumpToLocalTemplates() {
+  const btn = document.querySelector('.nav-btn[data-view="vBuilder"]');
+  go('vBuilder', btn);
+  setTimeout(() => {
+    const card = document.getElementById('localTemplatesCard');
+    if (card && typeof card.scrollIntoView === 'function') {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 80);
+}
+
+function saveActiveProjectAsTemplate() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً لحفظه كقالب');
+  if (!hasTemplatesStore()) {
+    return toast('قاعدة البيانات المحلية قيد التحديث — أعد تحميل الصفحة');
+  }
+  applyEditorToProject();
+  const defaultName = (activeProject.name || 'قالب جديد') + ' (قالب)';
+  openAppModal({
+    title: '⭐ حفظ كقالب شخصي',
+    desc: 'سيتم حفظ نسخة كاملة من ملفات هذا المشروع (' + Object.keys(ensureProjectFiles(activeProject)).length + ' ملفات) وملف SQL في مكتبتك المحلية داخل IndexedDB لإنشاء مشاريع جديدة منه لاحقاً بضغطة زر.',
+    inputValue: defaultName,
+    inputPlaceholder: 'اسم القالب (مثال: متجر إلكتروني فاخر)',
+    confirmText: '⭐ حفظ القالب',
+    confirmClass: 'btn-ok',
+    onConfirm: async (val) => {
+      const tplName = String(val || '').trim();
+      if (!tplName) return toast('أدخل اسماً واضحاً للقالب');
+      closeAppModal();
+      const filesClone = {};
+      const srcFiles = ensureProjectFiles(activeProject);
+      Object.keys(srcFiles).forEach(k => { filesClone[k] = String(srcFiles[k] || ''); });
+
+      const tpl = {
+        id: 'tpl_' + Date.now(),
+        name: tplName,
+        sourceProjectName: activeProject.name || '',
+        domain: activeProject.domain || 'offline',
+        desc: activeProject.desc || 'قالب شخصي محفوظ من مشاريعك',
+        engine: activeProject.engine || 'web',
+        preset: activeProject.preset || 'web',
+        useSupabase: !!activeProject.useSupabase,
+        useAuth: !!activeProject.useAuth,
+        useModernUi: activeProject.useModernUi !== false,
+        files: filesClone,
+        code: compileProjectBundle(Object.assign({}, activeProject, { files: filesClone })),
+        sql: String(activeProject.sql || ''),
+        plan: String(activeProject.plan || ''),
+        fileCount: Object.keys(filesClone).length,
+        savedAt: new Date().toLocaleString('ar-IQ'),
+        savedAtMs: Date.now()
+      };
+      try {
+        await idbPut('templates', tpl);
+        await renderLocalTemplates();
+        logDiag('[Templates] Saved personal template: ' + tpl.name + ' (' + tpl.fileCount + ' files)');
+        toast('⭐ تم حفظ «' + tpl.name + '» في مكتبة القوالب الشخصية ✓');
+      } catch (e) {
+        logDiag('[Templates] Save error: ' + e.message);
+        toast('فشل حفظ القالب: ' + e.message);
+      }
+    }
+  });
+}
+
+async function renderLocalTemplates() {
+  const list = await listLocalTemplates();
+  updateLocalTemplateCounts(list.length);
+  const box = document.getElementById('localTemplatesList');
+  if (!box) return;
+  if (!list.length) {
+    box.innerHTML = '<div class="hint" style="text-align:center;padding:10px 4px;">لا توجد قوالب شخصية بعد — افتح أي مشروع داخل الاستوديو واضغط <strong>«⭐ حفظ كقالب»</strong>.</div>';
+    return;
+  }
+  box.innerHTML = list.map(t => {
+    const safeId = escapeHtml(t.id);
+    const metaParts = [
+      escapeHtml((t.engine || 'web').toUpperCase()),
+      (t.fileCount || Object.keys(t.files || {}).length || 1) + ' ملفات',
+      t.useSupabase ? 'Supabase' : 'محلي'
+    ];
+    return '<div class="local-tpl-item">'
+      + '<div class="local-tpl-meta">'
+      + '<strong>⭐ ' + escapeHtml(t.name) + '</strong>'
+      + '<small>' + metaParts.join(' · ') + ' · ' + escapeHtml(t.savedAt || '') + '</small>'
+      + (t.desc ? '<small style="color:#cbd5e1;">' + escapeHtml(String(t.desc).slice(0, 90)) + '</small>' : '')
+      + '</div>'
+      + '<div class="local-tpl-actions">'
+      + '<button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="createProjectFromLocalTemplate(\'' + safeId + '\')">🚀 استخدام</button>'
+      + '<button type="button" class="btn btn-danger btn-sm" style="width:auto;" onclick="deleteLocalTemplate(\'' + safeId + '\')">🗑️</button>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+async function createProjectFromLocalTemplate(tplId) {
+  if (!hasTemplatesStore()) return;
+  try {
+    const tpl = await idbGet('templates', tplId);
+    if (!tpl) return toast('لم يتم العثور على هذا القالب');
+    const filesClone = {};
+    if (tpl.files && typeof tpl.files === 'object') {
+      Object.keys(tpl.files).forEach(k => { filesClone[k] = String(tpl.files[k] || ''); });
+    }
+    const baseName = String(tpl.name || 'مشروع جديد').replace(/\s*\(قالب\)\s*$/, '').trim() || 'مشروع جديد';
+    const newProj = {
+      id: 'p_' + Date.now(),
+      name: baseName,
+      domain: tpl.domain || 'offline',
+      desc: tpl.desc || ('تم إنشاؤه من القالب الشخصي: ' + tpl.name),
+      source: 'template',
+      version: 1,
+      useSupabase: !!tpl.useSupabase,
+      useAuth: !!tpl.useAuth,
+      useModernUi: tpl.useModernUi !== false,
+      engine: tpl.engine || 'web',
+      preset: tpl.preset || 'web',
+      files: Object.keys(filesClone).length ? filesClone : splitHtmlIntoFiles(tpl.code || ''),
+      code: '',
+      sql: tpl.sql || '',
+      plan: tpl.plan || '',
+      assets: [],
+      updatedAt: new Date().toLocaleString('ar-IQ')
+    };
+    newProj.code = compileProjectBundle(newProj);
+    await idbPut('projects', newProj);
+    await saveProjectSnapshot(newProj, 'نسخة البناء من القالب: ' + tpl.name);
+    await renderProjects();
+    openInStudio(newProj);
+    logDiag('[Templates] Created project ' + newProj.name + ' from template ' + tpl.name);
+    toast('🚀 تم إنشاء مشروع جديد من قالب «' + tpl.name + '» ✓');
+  } catch (e) {
+    logDiag('[Templates] Use template error: ' + e.message);
+    toast('تعذّر إنشاء المشروع من القالب: ' + e.message);
+  }
+}
+
+function deleteLocalTemplate(tplId) {
+  openAppModal({
+    title: '🗑️ حذف القالب الشخصي',
+    desc: 'هل تريد حذف هذا القالب من مكتبتك المحلية؟ لن تتأثر المشاريع التي أُنشئت منه سابقاً.',
+    confirmText: 'حذف القالب',
+    confirmClass: 'btn-danger',
+    onConfirm: async () => {
+      closeAppModal();
+      try {
+        await idbDelete('templates', tplId);
+        await renderLocalTemplates();
+        logDiag('[Templates] Deleted template: ' + tplId);
+        toast('تم حذف القالب من المكتبة المحلية');
+      } catch (e) {
+        toast('فشل حذف القالب: ' + e.message);
+      }
+    }
+  });
+}
+
 const studioHistory = [];
 function saveStudioHistory() {
   if (!activeProject || !activeProject.code) return;
@@ -6315,6 +6658,240 @@ function pushMultiLangToGitHub(lang) {
   });
 }
 
+// === بيئة تشغيل Python داخل المتصفح عبر Pyodide / WebAssembly (Lazy Loading — Phase 7) ===
+const PYODIDE_CDN_VERSION = '0.27.3';
+const PYODIDE_INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v' + PYODIDE_CDN_VERSION + '/full/';
+const PYODIDE_SCRIPT_URL = PYODIDE_INDEX_URL + 'pyodide.js';
+
+let pyodideInstance = null;
+let pyodideLoadPromise = null;
+let pyodideRunning = false;
+
+const PY_DEFAULT_SAMPLE = [
+  '# تجربة سريعة لـ Python داخل المتصفح (Pyodide WebAssembly)',
+  'import sys, math, datetime',
+  '',
+  'print("مرحباً من Python داخل AppForge! 🐍")',
+  'print("الإصدار:", sys.version.split()[0])',
+  'print("الوقت الحالي:", datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))',
+  '',
+  'nums = [12, 25, 38, 49, 64]',
+  'total = sum(nums)',
+  'avg = total / len(nums)',
+  'print(f"الأرقام: {nums} | المجموع: {total} | المتوسط: {avg:.2f}")',
+  '',
+  '{"status": "ok", "sqrt_total": round(math.sqrt(total), 3)}'
+].join('\n');
+
+function setPyStatus(text, tone = '') {
+  const badge = document.getElementById('pyStatusBadge');
+  if (!badge) return;
+  badge.textContent = text;
+  badge.classList.remove('py-ready', 'py-busy', 'py-err');
+  if (tone) badge.classList.add('py-' + tone);
+}
+
+function appendPyOutput(text, kind = 'log') {
+  const box = document.getElementById('pyOutputBox');
+  if (!box) return;
+  if (box.dataset.empty === '1') {
+    box.innerHTML = '';
+    box.dataset.empty = '0';
+  }
+  const line = document.createElement('div');
+  line.className = 'py-line py-line-' + kind;
+  line.textContent = String(text);
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearPythonOutput() {
+  const box = document.getElementById('pyOutputBox');
+  if (!box) return;
+  box.innerHTML = '<div class="py-line py-line-muted">لا توجد مخرجات بعد — اضغط «▶️ تشغيل Python».</div>';
+  box.dataset.empty = '1';
+}
+
+function initPythonPanel() {
+  const ed = document.getElementById('pyCodeInput');
+  if (ed && !ed.value.trim()) {
+    ed.value = PY_DEFAULT_SAMPLE;
+  }
+  if (pyodideInstance) {
+    setPyStatus('جاهز ● (Pyodide ' + PYODIDE_CDN_VERSION + ')', 'ready');
+  } else if (pyodideLoadPromise) {
+    setPyStatus('جارٍ التحميل...', 'busy');
+  } else {
+    setPyStatus('غير محمّل (Lazy Load)');
+  }
+}
+
+function loadPythonSample() {
+  const ed = document.getElementById('pyCodeInput');
+  if (!ed) return;
+  ed.value = PY_DEFAULT_SAMPLE;
+  toast('تم تحميل مثال Python تجريبي ✓');
+}
+
+function loadProjectPythonIntoRunner() {
+  const ed = document.getElementById('pyCodeInput');
+  if (!ed) return;
+  if (activeProject && activeProject.files && activeProject.files['main.py']) {
+    ed.value = activeProject.files['main.py'];
+    toast('تم تحميل main.py من ملفات المشروع ✓');
+    return;
+  }
+  const appName = (activeProject && activeProject.name) ? activeProject.name : 'AppForge App';
+  const fileList = activeProject ? Object.keys(ensureProjectFiles(activeProject)) : ['index.html'];
+  ed.value = [
+    '# سكربت اختبار مرتبط بمشروعك الحالي',
+    'project_name = ' + JSON.stringify(appName),
+    'files = ' + JSON.stringify(fileList),
+    '',
+    'print(f"فحص مشروع: {project_name}")',
+    'print(f"عدد الملفات: {len(files)}")',
+    'for idx, name in enumerate(files, 1):',
+    '    print(f"  {idx}. {name}")',
+    '',
+    '# يمكنك لصق أي كود Python هنا أو تجربة منطق الحسابات/البيانات',
+    '{"project": project_name, "files_count": len(files)}'
+  ].join('\n');
+  toast('تم تجهيز سكربت اختبار للمشروع الحالي ✓');
+}
+
+async function copyPythonCode() {
+  const ed = document.getElementById('pyCodeInput');
+  if (!ed) return;
+  try {
+    await navigator.clipboard.writeText(ed.value);
+    toast('تم نسخ كود Python ✓');
+  } catch (_) {
+    ed.select();
+    document.execCommand('copy');
+    toast('تم النسخ ✓');
+  }
+}
+
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-af-pyodide-loader="1"]');
+    if (existing) {
+      if (typeof window.loadPyodide === 'function') return resolve();
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('تعذّر تحميل سكربت Pyodide من الشبكة')), { once: true });
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.setAttribute('data-af-pyodide-loader', '1');
+    s.onload = () => resolve();
+    s.onerror = () => {
+      if (s.parentNode) s.parentNode.removeChild(s);
+      reject(new Error('تعذّر تحميل Pyodide (تحقق من الاتصال بالإنترنت أو حجب jsdelivr)'));
+    };
+    document.head.appendChild(s);
+  });
+}
+
+async function ensurePyodideLoaded() {
+  if (pyodideInstance) return pyodideInstance;
+  if (pyodideLoadPromise) return pyodideLoadPromise;
+
+  pyodideLoadPromise = (async () => {
+    setPyStatus('⏳ جارٍ تحميل Pyodide...', 'busy');
+    appendPyOutput('⏳ تحميل بيئة Python WebAssembly عند الطلب (المرة الأولى فقط)...', 'info');
+    if (typeof window.loadPyodide !== 'function') {
+      await loadScriptOnce(PYODIDE_SCRIPT_URL);
+    }
+    if (typeof window.loadPyodide !== 'function') {
+      throw new Error('لم تتوفر الدالة loadPyodide بعد تحميل السكربت');
+    }
+    const py = await window.loadPyodide({ indexURL: PYODIDE_INDEX_URL });
+    pyodideInstance = py;
+    setPyStatus('جاهز ● (Pyodide ' + PYODIDE_CDN_VERSION + ')', 'ready');
+    appendPyOutput('✓ تم تحميل Pyodide بنجاح — جاهز للتشغيل الفوري بدون إنترنت إضافي.', 'ok');
+    logDiag('[Pyodide] Loaded WebAssembly Python runtime v' + PYODIDE_CDN_VERSION);
+    return py;
+  })().catch((err) => {
+    pyodideLoadPromise = null;
+    setPyStatus('فشل التحميل', 'err');
+    throw err;
+  });
+
+  return pyodideLoadPromise;
+}
+
+async function preloadPyodide() {
+  try {
+    await ensurePyodideLoaded();
+    toast('✓ بيئة Pyodide جاهزة لتشغيل Python');
+  } catch (e) {
+    appendPyOutput('❌ ' + (e.message || e), 'err');
+    toast('فشل تحميل Pyodide: ' + (e.message || e));
+  }
+}
+
+async function runPythonInBrowser() {
+  if (pyodideRunning) return toast('يوجد سكربت Python قيد التشغيل حالياً...');
+  const ed = document.getElementById('pyCodeInput');
+  const code = ed ? ed.value : '';
+  if (!code.trim()) return toast('اكتب كود Python أولاً');
+
+  const btn = document.getElementById('btnRunPy');
+  pyodideRunning = true;
+  if (btn) btn.disabled = true;
+  clearPythonOutput();
+
+  const startedAt = performance.now();
+  try {
+    const py = await ensurePyodideLoaded();
+    setPyStatus('⚙️ جارٍ التشغيل...', 'busy');
+
+    let hasOutput = false;
+    if (typeof py.setStdout === 'function') {
+      py.setStdout({ batched: (msg) => { hasOutput = true; appendPyOutput(msg, 'out'); } });
+    }
+    if (typeof py.setStderr === 'function') {
+      py.setStderr({ batched: (msg) => { hasOutput = true; appendPyOutput(msg, 'err'); } });
+    }
+
+    let result;
+    if (typeof py.setStdout === 'function') {
+      result = await py.runPythonAsync(code);
+    } else {
+      // Fallback stdout/stderr capture for minimal Pyodide builds
+      const wrapped = 'import sys, io\n_af_out = io.StringIO()\n_af_err = io.StringIO()\n_af_old_o, _af_old_e = sys.stdout, sys.stderr\nsys.stdout, sys.stderr = _af_out, _af_err\ntry:\n    exec(' + JSON.stringify(code) + ', {})\nfinally:\n    sys.stdout, sys.stderr = _af_old_o, _af_old_e\n(_af_out.getvalue(), _af_err.getvalue())';
+      const pair = await py.runPythonAsync(wrapped);
+      const outTxt = pair && pair[0] ? String(pair[0]) : '';
+      const errTxt = pair && pair[1] ? String(pair[1]) : '';
+      if (outTxt.trim()) { hasOutput = true; appendPyOutput(outTxt.replace(/\n$/, ''), 'out'); }
+      if (errTxt.trim()) { hasOutput = true; appendPyOutput(errTxt.replace(/\n$/, ''), 'err'); }
+    }
+
+    const elapsed = Math.round(performance.now() - startedAt);
+    if (result !== undefined && result !== null) {
+      hasOutput = true;
+      appendPyOutput('↩ الناتج: ' + String(result), 'ok');
+    }
+    if (!hasOutput) {
+      appendPyOutput('(انتهى التنفيذ بدون طباعة مخرجات)', 'muted');
+    }
+    appendPyOutput('⏱ اكتمل في ' + elapsed + 'ms', 'info');
+    setPyStatus('جاهز ● (' + elapsed + 'ms)', 'ready');
+    logDiag('[Pyodide] Script executed in ' + elapsed + 'ms');
+  } catch (e) {
+    const elapsed = Math.round(performance.now() - startedAt);
+    appendPyOutput('❌ خطأ Python:\n' + (e && e.message ? e.message : String(e)), 'err');
+    appendPyOutput('⏱ توقف بعد ' + elapsed + 'ms', 'muted');
+    setPyStatus('خطأ في التشغيل', 'err');
+    logDiag('[Pyodide] Error: ' + (e && e.message ? e.message.split('\n').slice(-1)[0] : String(e)));
+  } finally {
+    pyodideRunning = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
 function filterProjects() {
   const q = (document.getElementById('projSearch')?.value || '').trim().toLowerCase();
   document.querySelectorAll('#projectsList .proj-item').forEach(item => {
@@ -6541,6 +7118,7 @@ function testStudioAudio() {
     await loadSettings();
     loadDraft();
     await renderProjects();
+    if (typeof renderLocalTemplates === 'function') await renderLocalTemplates();
     document.getElementById('dbStatus').textContent = 'IndexedDB ●';
     logDiag('AppForge V30.3 PRO initialized (All Guardrails Active).');
   } catch (e) {

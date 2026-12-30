@@ -140,7 +140,84 @@ function buildSupabaseBridgeScript(project, sbUrl, sbKey) {
     + '})();<\/script>';
 }
 
-// === حاقن Safe OTA (بدون document.write) + Auto-Heal + Supabase + Auth ===
+// === جسر الصلاحيات الأصلية للتطبيقات المولّدة (window.afNative — Capacitor + Browser Fallback — Phase 7) ===
+function buildNativeBridgeScript() {
+  const code = [
+    '(function(){',
+    'if(window.afNative&&window.afNative.__ready)return;',
+    'function cap(){return window.Capacitor||null;}',
+    'function plugins(){var c=cap();return(c&&c.Plugins)?c.Plugins:{};}',
+    'function isNative(){var c=cap();if(!c)return false;try{if(typeof c.isNativePlatform==="function")return!!c.isNativePlatform();}catch(_){}return!!(c.Plugins&&Object.keys(c.Plugins).length);}',
+    'function showMiniToast(msg){try{var old=document.getElementById("afNativeToast");if(old)old.remove();var el=document.createElement("div");el.id="afNativeToast";el.setAttribute("dir","rtl");el.style.cssText="position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;border:1px solid #06b6d4;border-radius:99px;padding:9px 16px;font:700 12px system-ui;z-index:100002;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:90vw;text-align:center;";el.textContent=String(msg||"");document.body.appendChild(el);setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},3200);}catch(_){}}',
+    'function b64FromStr(str){try{var bytes=new TextEncoder().encode(String(str||""));var bin="";for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);return btoa(bin);}catch(_){return"";}}',
+    'window.afNative={',
+    '__ready:true,',
+    'isNative:isNative,',
+    'capabilities:function(){var p=plugins();return{isNative:isNative(),camera:!!p.Camera,notifications:!!p.LocalNotifications,share:!!(p.Share||(typeof navigator!=="undefined"&&navigator.share)),filesystem:!!p.Filesystem,haptics:!!(p.Haptics||(typeof navigator!=="undefined"&&navigator.vibrate))};},',
+    'takePhoto:async function(opts){',
+    'opts=opts||{};var p=plugins();',
+    'if(isNative()&&p.Camera&&typeof p.Camera.getPhoto==="function"){',
+    'try{var photo=await p.Camera.getPhoto({quality:opts.quality||85,allowEditing:!!opts.allowEditing,resultType:"dataUrl",source:opts.source||"CAMERA"});return{dataUrl:photo.dataUrl||"",format:photo.format||"jpeg",source:"capacitor"};}catch(e){return{dataUrl:"",format:"",source:"capacitor",cancelled:true,error:e&&e.message?e.message:String(e)};}',
+    '}',
+    'if(typeof document==="undefined")return{dataUrl:"",format:"",source:"none",cancelled:true};',
+    'return await new Promise(function(resolve){',
+    'var inp=document.createElement("input");inp.type="file";inp.accept="image/*";if(opts.capture!==false)inp.setAttribute("capture",opts.capture||"environment");inp.style.display="none";',
+    'var done=false;function finish(res){if(done)return;done=true;if(inp.parentNode)inp.parentNode.removeChild(inp);resolve(res);}',
+    'inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return finish({dataUrl:"",format:"",source:"browser",cancelled:true});var r=new FileReader();r.onload=function(){finish({dataUrl:String(r.result||""),format:(f.type||"image/jpeg").split("/")[1]||"jpeg",name:f.name||"",source:"browser"});};r.onerror=function(){finish({dataUrl:"",format:"",source:"browser",error:"read_failed"});};r.readAsDataURL(f);};',
+    'inp.oncancel=function(){finish({dataUrl:"",format:"",source:"browser",cancelled:true});};',
+    'document.body.appendChild(inp);inp.click();',
+    '});',
+    '},',
+    'notify:async function(title,body,opts){',
+    'opts=opts||{};var t=String(title||"تنبيه"),b=String(body||"");var p=plugins();',
+    'if(isNative()&&p.LocalNotifications&&typeof p.LocalNotifications.schedule==="function"){',
+    'try{if(typeof p.LocalNotifications.requestPermissions==="function"){var perm=await p.LocalNotifications.requestPermissions();if(perm&&perm.display==="denied")throw new Error("permission_denied");}var nid=opts.id||Math.floor(Date.now()%2147483000);await p.LocalNotifications.schedule({notifications:[{title:t,body:b,id:nid,schedule:{at:new Date(Date.now()+(opts.delayMs||500))}}]});return{ok:true,id:nid,source:"capacitor"};}catch(e){showMiniToast(t+(b?": "+b:""));return{ok:true,source:"toast",fallbackReason:e&&e.message?e.message:String(e)};}',
+    '}',
+    'if(typeof Notification!=="undefined"){',
+    'try{var st=Notification.permission;if(st==="default"&&typeof Notification.requestPermission==="function")st=await Notification.requestPermission();if(st==="granted"){new Notification(t,{body:b});return{ok:true,source:"web-notification"};}}catch(_){}',
+    '}',
+    'showMiniToast(t+(b?": "+b:""));',
+    'return{ok:true,source:"toast"};',
+    '},',
+    'share:async function(opts){',
+    'opts=opts||{};var payload={title:opts.title||document.title||"",text:opts.text||"",url:opts.url||""};var p=plugins();',
+    'if(isNative()&&p.Share&&typeof p.Share.share==="function"){',
+    'try{await p.Share.share(payload);return{ok:true,source:"capacitor"};}catch(e){return{ok:false,source:"capacitor",error:e&&e.message?e.message:String(e)};}',
+    '}',
+    'if(typeof navigator!=="undefined"&&typeof navigator.share==="function"){',
+    'try{await navigator.share(payload);return{ok:true,source:"web-share"};}catch(e){if(e&&e.name==="AbortError")return{ok:false,cancelled:true,source:"web-share"};}',
+    '}',
+    'var txt=[payload.title,payload.text,payload.url].filter(Boolean).join("\\n");',
+    'if(txt&&typeof navigator!=="undefined"&&navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){',
+    'try{await navigator.clipboard.writeText(txt);showMiniToast("تم نسخ المحتوى للمشاركة ✓");return{ok:true,source:"clipboard"};}catch(_){}',
+    '}',
+    'if(txt)showMiniToast(txt);',
+    'return{ok:!!txt,source:txt?"toast":"none"};',
+    '},',
+    'saveFile:async function(filename,content,mimeType){',
+    'var name=String(filename||"file.txt"),mime=String(mimeType||"text/plain;charset=utf-8"),text=String(content===undefined||content===null?"":content);var p=plugins();',
+    'if(isNative()&&p.Filesystem&&typeof p.Filesystem.writeFile==="function"){',
+    'try{var out=await p.Filesystem.writeFile({path:name,data:text,directory:"DOCUMENTS",encoding:"utf8"});return{ok:true,uri:out&&out.uri?out.uri:"",source:"capacitor"};}catch(e){try{var out2=await p.Filesystem.writeFile({path:name,data:b64FromStr(text),directory:"DOCUMENTS"});return{ok:true,uri:out2&&out2.uri?out2.uri:"",source:"capacitor"};}catch(_){}}',
+    '}',
+    'try{var blob=new Blob([text],{type:mime});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();if(a.parentNode)a.parentNode.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url);},1500);return{ok:true,source:"browser-download"};}catch(e){return{ok:false,source:"browser-download",error:e&&e.message?e.message:String(e)};}',
+    '},',
+    'haptic:async function(style){',
+    'var lvl=String(style||"medium").toUpperCase();var p=plugins();',
+    'if(isNative()&&p.Haptics){',
+    'try{if(lvl==="LIGHT"||lvl==="MEDIUM"||lvl==="HEAVY"){await p.Haptics.impact({style:lvl});}else if(typeof p.Haptics.vibrate==="function"){await p.Haptics.vibrate({duration:40});}return{ok:true,source:"capacitor"};}catch(_){}',
+    '}',
+    'if(typeof navigator!=="undefined"&&typeof navigator.vibrate==="function"){',
+    'try{var ms=lvl==="LIGHT"?15:(lvl==="HEAVY"?60:30);navigator.vibrate(ms);return{ok:true,source:"web-vibrate"};}catch(_){}',
+    '}',
+    'return{ok:false,source:"none"};',
+    '}',
+    '};',
+    '})();'
+  ].join('\n');
+  return '\n<script data-af-native-bridge="1">' + code + '<\/script>';
+}
+
+// === حاقن Safe OTA (بدون document.write) + Auto-Heal + Supabase + Auth + Native Bridge ===
 function buildRuntimeInject(project) {
   const repo = (document.getElementById('ghRepo').value.trim() || 'zaaz43707-cell/appforge');
   const sbUrl = document.getElementById('sbUrl').value.trim();
@@ -149,7 +226,7 @@ function buildRuntimeInject(project) {
   const ver = project.version || 1;
   const manifestUrl = 'https://raw.githubusercontent.com/' + repo + '/main/ota/' + appId + '/version.json';
 
-  let extras = '';
+  let extras = buildNativeBridgeScript();
   if (project.useSupabase && sbUrl && sbKey) {
     extras += buildSupabaseBridgeScript(project, sbUrl, sbKey);
   }

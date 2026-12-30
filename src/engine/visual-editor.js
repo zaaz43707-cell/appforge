@@ -243,6 +243,11 @@ async function commitVisualBodyExport(d) {
 function getPreviewSrcdoc(project, withVisualEditor = true) {
   if (!project) return '';
   let compiled = compileProjectBundle(project);
+  if (typeof buildNativeBridgeScript === 'function') {
+    const natBridge = buildNativeBridgeScript();
+    if (/<\/head>/i.test(compiled)) compiled = compiled.replace(/<\/head>/i, () => natBridge + '\n</head>');
+    else compiled = natBridge + compiled;
+  }
   if (project.useSupabase) {
     const sbUrl = document.getElementById('sbUrl')?.value.trim() || '';
     const sbKey = document.getElementById('sbKey')?.value.trim() || '';

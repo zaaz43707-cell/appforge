@@ -16,9 +16,11 @@ const SCRIPT_MODULES = [
   'src/engine/debug-heal.js',
   'src/api/settings-supabase.js',
   'src/templates/offline-templates.js',
+  'src/templates/local-templates.js',
   'src/engine/pipeline.js',
   'src/api/github-deploy.js',
   'src/templates/multilang-export.js',
+  'src/engine/pyodide-runner.js',
   'src/engine/init.js',
 ];
 
