@@ -2,6 +2,16 @@ name: Build APK
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which app to build (auto, appforge, or www)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - appforge
+          - www
   push:
     paths:
       - 'index.html'
@@ -17,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -32,13 +44,28 @@ jobs:
       - name: Prepare Web App and Capacitor
         run: |
           mkdir -p www
-          if [ -f "app.html" ]; then
+          TARGET="${{ github.event.inputs.target || 'auto' }}"
+          USE_WWW="false"
+          if [ "$TARGET" = "www" ] && [ -f "www/index.html" ]; then
+            USE_WWW="true"
+          elif [ "$TARGET" = "auto" ] && [ -f "www/index.html" ] && [ "${{ github.event_name }}" = "push" ]; then
+            CHANGED="$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || true)"
+            if echo "$CHANGED" | grep -q '^www/' && ! echo "$CHANGED" | grep -qE '^(index\.html|app\.html)$'; then
+              USE_WWW="true"
+            fi
+          fi
+
+          if [ "$USE_WWW" = "true" ]; then
+            echo "Building generated app from www/index.html"
+          elif [ -f "app.html" ]; then
             cp -f app.html www/index.html
           elif [ -f "index.html" ]; then
             cp -f index.html www/index.html
           fi
-          if [ -f "style.css" ]; then cp -f style.css www/style.css; fi
-          if [ -f "app.js" ]; then cp -f app.js www/app.js; fi
+          if [ "$USE_WWW" != "true" ]; then
+            if [ -f "style.css" ]; then cp -f style.css www/style.css; fi
+            if [ -f "app.js" ]; then cp -f app.js www/app.js; fi
+          fi
 
           rm -f package.json package-lock.json capacitor.config.json
           rm -rf android node_modules
