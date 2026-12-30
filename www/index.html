@@ -1,1013 +1,385 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>صحتي - التشخيص الذكي والمتابعة الطبية</title>
-    <style>
-        :root {
-            --primary: #0ea5e9;
-            --primary-dark: #0284c7;
-            --bg-main: #0f172a;
-            --bg-card: #1e293b;
-            --bg-input: #334155;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent-red: #ef4444;
-            --accent-green: #22c55e;
-            --accent-amber: #f59e0b;
-            --border: #334155;
-            --radius: 18px;
-            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <link rel="manifest" href="manifest.json">
+  <title>وصلة - استوديو الأتمتة العربية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style data-file="style.css">
+:root{--af-bg:#070b14;--af-card:#0f172a;--af-card2:#131d33;--af-line:#1e293b;--af-text:#f1f5f9;--af-muted:#94a3b8;--af-accent:#06b6d4;--af-ok:#10b981;--af-warn:#f59e0b;--af-err:#ef4444;}
+body.af-light{--af-bg:#f8fafc;--af-card:#ffffff;--af-card2:#f1f5f9;--af-line:#cbd5e1;--af-text:#0f172a;--af-muted:#475569;}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;min-height:100dvh;background:var(--af-bg);color:var(--af-text);font-family:"Cairo",system-ui,sans-serif;overflow-x:hidden;}
+.af-shell{min-height:100dvh;display:flex;flex-direction:column;}
+.af-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:color-mix(in srgb,var(--af-card) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--af-line);}
+.af-brand{display:flex;align-items:center;gap:10px;min-width:0;}
+.af-logo{width:36px;height:36px;border-radius:12px;background:var(--af-accent);color:#041019;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.af-brand-txt{min-width:0;}.af-brand-txt h1{margin:0;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.af-brand-txt span{display:block;font-size:11px;color:var(--af-muted);}
+.af-icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--af-line);background:var(--af-card2);color:var(--af-text);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.af-main{flex:1 1 auto;width:100%;max-width:960px;margin:0 auto;padding:12px 12px calc(88px + env(safe-area-inset-bottom));min-width:0;}
+.af-screen{display:none;}.af-screen.active{display:block;}
+.af-card{background:var(--af-card);border:1px solid var(--af-line);border-radius:16px;padding:14px;margin-bottom:12px;}
+.af-card h2{margin:0 0 8px;font-size:15px;font-weight:800;}.af-muted{color:var(--af-muted);font-size:12px;}
+.af-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}@media(min-width:640px){.af-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+.af-stat{background:var(--af-card2);border:1px solid var(--af-line);border-radius:12px;padding:10px;min-width:0;}.af-stat small{display:block;color:var(--af-muted);font-size:11px;}.af-stat strong{font-size:18px;font-weight:800;unicode-bidi:isolate;direction:ltr;display:inline-block;}
+input,select,textarea{width:100%;max-width:100%;box-sizing:border-box;background:var(--af-card2);color:var(--af-text);border:1px solid var(--af-line);border-radius:12px;padding:10px 12px;font-size:16px;font-family:inherit;outline:none;}
+input:focus,select:focus,textarea:focus{border-color:var(--af-accent);}
+.af-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--af-line);border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
+.af-btn-primary{background:var(--af-accent);color:#041019;border-color:transparent;}.af-btn-ghost{background:var(--af-card2);color:var(--af-text);}.af-btn-danger{background:rgba(239,68,68,.15);color:var(--af-err);border-color:rgba(239,68,68,.4);}
+.af-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.af-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--af-card2);border:1px solid var(--af-line);margin-top:8px;flex-wrap:wrap;}
+.af-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--af-line);color:var(--af-accent);}
+.af-bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:25;display:flex;align-items:stretch;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--af-card) 96%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--af-line);overflow-x:auto;}
+.af-nav-btn{flex:1 0 64px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:transparent;color:var(--af-muted);font-family:inherit;font-size:11px;font-weight:700;padding:6px 4px;border-radius:10px;cursor:pointer;white-space:nowrap;}
+.af-nav-btn.active{color:var(--af-accent);background:color-mix(in srgb,var(--af-accent) 14%,transparent);}
+.af-toast{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:60;display:none;max-width:90vw;padding:9px 14px;border-radius:12px;background:var(--af-card);border:1px solid var(--af-accent);color:var(--af-text);font-size:12px;font-weight:700;box-shadow:0 8px 28px rgba(0,0,0,.35);}
+.af-toast.show{display:block;}
+.af-modal-overlay{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.55);}
+.af-modal-overlay.show{display:flex;}
+.af-modal-box{width:100%;max-width:440px;max-height:86dvh;overflow-y:auto;background:var(--af-card);border:1px solid var(--af-line);border-radius:16px;padding:16px;}
+.af-modal-box h3{margin:0 0 8px;font-size:15px;}.af-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;}
+/* Theme enhancement */
+:root{--af-bg:#f5f5f5;--af-card:#ffffff;--af-card2:#fafafa;--af-line:#e0e0e0;--af-text:#222222;--af-accent:#0066ff}
+@media (prefers-color-scheme:dark){:root{--af-bg:#121212;--af-card:#1e1e1e;--af-card2:#2a2a2a;--af-line:#333333;--af-text:#e0e0e0;--af-accent:#3399ff}}
+html{font-size:16px;direction:rtl}
+body{margin:0;background:var(--af-bg);color:var(--af-text);line-height:1.5;font-family:system-ui,sans-serif}
+.container{padding:1rem}
+.card{background:var(--af-card);border:1px solid var(--af-line);border-radius:.5rem;padding:1rem;margin-bottom:1rem}
+.card.alt{background:var(--af-card2)}
+a,.accent{color:var(--af-accent);text-decoration:none}
+hr{border:none;border-top:1px solid var(--af-line);margin:1rem 0}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;background:var(--af-card);border-top:1px solid var(--af-line);padding:0.5rem 0;padding-bottom:calc(.5rem+88px);display:flex;justify-content:space-around}
+.bottom-nav a{color:var(--af-text);font-size:.9rem}
+@media (min-width:600px){.container{max-width:540px;margin:auto}}
+</style>
 
-        body.light-mode {
-            --bg-main: #f1f5f9;
-            --bg-card: #ffffff;
-            --bg-input: #e2e8f0;
-            --text-main: #0f172a;
-            --text-muted: #475569;
-            --border: #cbd5e1;
-            --shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.12);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background-color: var(--bg-main);
-            color: var(--text-main);
-            min-height: 100vh;
-            min-height: 100dvh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow: hidden;
-            font-size: 16px;
-        }
-
-        #app-container {
-            width: 100%;
-            max-width: 460px;
-            height: 100vh;
-            height: 100dvh;
-            background-color: var(--bg-main);
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .screen {
-            flex: 1;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-            padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-            display: none;
-            animation: fadeUp 0.25s ease forwards;
-        }
-
-        .screen.active { display: block; }
-
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .app-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .app-title {
-            font-size: 22px;
-            font-weight: 800;
-            color: var(--primary);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .streak-badge {
-            background: rgba(245, 158, 11, 0.15);
-            color: var(--accent-amber);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            padding: 6px 12px;
-            border-radius: 30px;
-            font-size: 13px;
-            font-weight: 700;
-        }
-
-        .api-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            display: inline-block;
-            margin-left: 6px;
-            background: var(--accent-red);
-        }
-        .api-dot.online { background: var(--accent-green); }
-
-        .day-strip {
-            display: flex;
-            justify-content: space-between;
-            gap: 6px;
-            margin-bottom: 16px;
-        }
-
-        .day-pill {
-            flex: 1;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 8px 4px;
-            text-align: center;
-            font-size: 12px;
-            color: var(--text-muted);
-            cursor: pointer;
-        }
-        .day-pill strong { display: block; font-size: 15px; color: var(--text-main); margin-top: 2px; }
-        .day-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-        .day-pill.active strong { color: #fff; }
-
-        .card {
-            background-color: var(--bg-card);
-            border-radius: var(--radius);
-            padding: 16px;
-            margin-bottom: 14px;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-        }
-
-        .hero-card {
-            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-            border: none;
-            color: #fff;
-        }
-
-        .btn {
-            background-color: var(--primary);
-            color: #fff;
-            border: none;
-            border-bottom: 4px solid var(--primary-dark);
-            padding: 13px 20px;
-            border-radius: 16px;
-            font-weight: 700;
-            font-size: 16px;
-            cursor: pointer;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: transform 0.1s ease, border-bottom-width 0.1s ease;
-        }
-        .btn:active { transform: translateY(3px); border-bottom-width: 1px; }
-        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
-        .btn-secondary { background-color: var(--bg-input); color: var(--text-main); border-bottom-color: #475569; }
-        .btn-success { background-color: var(--accent-green); border-bottom-color: #16a34a; }
-        .btn-danger { background-color: var(--accent-red); border-bottom-color: #b91c1c; }
-
-        .form-group { margin-bottom: 14px; }
-        label { display: block; margin-bottom: 6px; font-weight: 600; color: var(--text-muted); font-size: 14px; }
-
-        input, textarea, select {
-            width: 100%;
-            padding: 12px 14px;
-            background-color: var(--bg-input);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            color: var(--text-main);
-            font-size: 16px;
-            outline: none;
-        }
-        input:focus, textarea:focus, select:focus { border-color: var(--primary); }
-
-        .file-upload-box {
-            border: 2px dashed var(--primary);
-            padding: 18px;
-            border-radius: 16px;
-            text-align: center;
-            background: rgba(14, 165, 233, 0.08);
-            position: relative;
-            cursor: pointer;
-        }
-        .file-upload-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-
-        .preview-container {
-            margin-top: 12px;
-            border-radius: 12px;
-            overflow: hidden;
-            display: none;
-            background: #000;
-        }
-        .preview-container img, .preview-container video { width: 100%; max-height: 210px; object-fit: cover; display: block; }
-        .preview-container audio { width: 100%; display: block; background: var(--bg-card); }
-
-        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
-        .stat-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 8px; text-align: center; }
-        .stat-box .num { font-size: 22px; font-weight: 800; color: var(--primary); }
-        .stat-box .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-
-        .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
-        .chip {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            color: var(--text-muted);
-            padding: 7px 14px;
-            border-radius: 20px;
-            font-size: 13px;
-            white-space: nowrap;
-            cursor: pointer;
-            font-weight: 600;
-        }
-        .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-
-        .case-card { border-right: 5px solid var(--primary); position: relative; }
-        .case-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
-        .severity-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; display: inline-block; margin-bottom: 6px; }
-        .sev-low { background: rgba(34, 197, 94, 0.15); color: var(--accent-green); }
-        .sev-mid { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
-        .sev-high { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
-        .fav-btn { background: none; border: none; font-size: 20px; color: var(--text-muted); cursor: pointer; }
-        .fav-btn.active { color: #facc15; }
-        .result-box { background: var(--bg-input); padding: 10px 12px; border-radius: 12px; font-size: 14px; margin-top: 8px; line-height: 1.55; }
-
-        /* شريط التنقل السفلي */
-        .nav-bar {
-            position: absolute;
-            bottom: calc(12px + env(safe-area-inset-bottom));
-            left: calc(12px + env(safe-area-inset-left));
-            right: calc(12px + env(safe-area-inset-right));
-            height: 66px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 24px;
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-            z-index: 100;
-        }
-        .nav-item {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 3px;
-            cursor: pointer;
-            font-size: 11px;
-            font-weight: 600;
-            flex: 1;
-        }
-        .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
-        .nav-item.active { color: var(--primary); }
-
-        /* زر الدردشة العائم ونافذتها */
-        .ai-fab {
-            position: absolute;
-            bottom: calc(88px + env(safe-area-inset-bottom));
-            left: calc(16px + env(safe-area-inset-left));
-            width: 54px;
-            height: 54px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #0ea5e9, #0284c7);
-            color: #fff;
-            border: 2px solid #fff;
-            font-weight: 800;
-            font-size: 14px;
-            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.45);
-            cursor: pointer;
-            z-index: 150;
-        }
-
-        .chat-modal {
-            position: absolute;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.72);
-            z-index: 1500;
-            display: none;
-            align-items: flex-end;
-            justify-content: center;
-        }
-        .chat-modal.show { display: flex; }
-
-        .chat-box {
-            width: 100%;
-            height: 76%;
-            background: var(--bg-card);
-            border-top-left-radius: 24px;
-            border-top-right-radius: 24px;
-            border: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .chat-header {
-            background: var(--primary-dark);
-            color: #fff;
-            padding: 14px 16px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-weight: 700;
-        }
-
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .msg {
-            max-width: 85%;
-            padding: 10px 13px;
-            border-radius: 14px;
-            font-size: 14px;
-            line-height: 1.55;
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-        }
-        .msg-user { align-self: flex-start; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
-        .msg-ai { align-self: flex-end; background: var(--bg-input); color: var(--text-main); border-bottom-left-radius: 4px; }
-
-        .chat-input-bar {
-            display: flex;
-            gap: 8px;
-            padding: 10px 10px calc(10px + env(safe-area-inset-bottom)) 10px;
-            border-top: 1px solid var(--border);
-            background: var(--bg-main);
-        }
-
-        #auth-screen {
-            position: absolute;
-            inset: 0;
-            background: var(--bg-main);
-            z-index: 1000;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
-        }
-
-        .feedback-sheet {
-            position: absolute;
-            bottom: -180px;
-            left: calc(14px + env(safe-area-inset-left));
-            right: calc(14px + env(safe-area-inset-right));
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            padding: 16px;
-            border-radius: 20px;
-            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.55);
-            transition: bottom 0.28s cubic-bezier(0.2, 0.9, 0.2, 1);
-            z-index: 2000;
-        }
-        .feedback-sheet.show { bottom: calc(88px + env(safe-area-inset-bottom)); }
-        .feedback-sheet.success { border-right: 6px solid var(--accent-green); }
-        .feedback-sheet.error { border-right: 6px solid var(--accent-red); }
-    </style>
+<script data-af-gold-guard="1">(function(){if(window.__AF_GOLD_GUARD__)return;window.__AF_GOLD_GUARD__=true;function showErr(m){try{var el=document.querySelector("[data-af-gold-bar]");if(!el){el=document.createElement("div");el.setAttribute("data-af-gold-bar","1");el.setAttribute("dir","rtl");el.style.cssText="position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;z-index:100003;background:#450a0a;color:#fecaca;border:1px solid #ef4444;border-radius:12px;padding:9px 12px;font:600 12px Cairo,system-ui;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);";var sp=document.createElement("span");sp.className="af-gold-err-txt";sp.style.overflowWrap="anywhere";var bt=document.createElement("button");bt.type="button";bt.textContent="إغلاق";bt.style.cssText="background:#7f1d1d;color:#fff;border:0;border-radius:8px;padding:3px 9px;cursor:pointer;font-weight:700;";bt.onclick=function(){if(el.parentNode)el.parentNode.removeChild(el);};el.appendChild(sp);el.appendChild(bt);document.body&&document.body.appendChild(el);}var t=el.querySelector(".af-gold-err-txt");if(t)t.textContent="⚠️ "+String(m||"حدث خطأ غير متوقع").slice(0,180);}catch(_){}}window.addEventListener("error",function(e){if(e&&e.target&&e.target!==window)return;showErr(e&&e.message||"Runtime Error");});window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;showErr(r&&r.message?r.message:String(r||"Promise Rejection"));});window.afShowError=showErr;})();</script>
 </head>
-<body>
-
-<div id="app-container">
-
-    <!-- شاشة تسجيل الدخول -->
-    <div id="auth-screen">
-        <div style="text-align: center; margin-bottom: 24px;">
-            <div style="width: 68px; height: 68px; background: rgba(14,165,233,0.15); border-radius: 22px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; color: var(--primary);">
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z"/></svg>
-            </div>
-            <h1 style="font-size: 32px; color: var(--primary); font-weight: 800;">صحتي</h1>
-            <p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">تشخيص ذكي بالصور والنصوص + متابعة طبية</p>
-        </div>
-
-        <div class="card">
-            <div class="form-group">
-                <label>البريد الإلكتروني أو رقم الهاتف</label>
-                <input type="text" id="auth-email" placeholder="example@domain.com">
-            </div>
-            <div class="form-group">
-                <label>كلمة المرور</label>
-                <input type="password" id="auth-password" placeholder="••••••••">
-            </div>
-            <button type="button" class="btn" onclick="handleAuth('login')">تسجيل الدخول</button>
-            <div style="text-align: center; color: var(--text-muted); margin: 12px 0; font-size: 13px;">أو</div>
-            <button type="button" class="btn btn-secondary" onclick="handleAuth('guest')">الدخول كزائر / تجربة سريعة</button>
-        </div>
-    </div>
-
-    <!-- 1. الرئيسية -->
-    <div id="screen-home" class="screen active">
-        <div class="app-header">
-            <div class="app-title">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z"/></svg>
-                صحتي
-            </div>
-            <div class="streak-badge"><span class="api-dot" id="api-status-dot"></span><span id="api-status-text">وضع محلي</span></div>
-        </div>
-
-        <div class="day-strip">
-            <div class="day-pill" onclick="selectDay(this)">سبت<strong>20</strong></div>
-            <div class="day-pill" onclick="selectDay(this)">أحد<strong>21</strong></div>
-            <div class="day-pill" onclick="selectDay(this)">إثن<strong>22</strong></div>
-            <div class="day-pill" onclick="selectDay(this)">ثلا<strong>23</strong></div>
-            <div class="day-pill" onclick="selectDay(this)">أرب<strong>24</strong></div>
-            <div class="day-pill" onclick="selectDay(this)">خمي<strong>25</strong></div>
-            <div class="day-pill active" onclick="selectDay(this)">اليوم<strong>26</strong></div>
-        </div>
-
-        <div class="card hero-card">
-            <h2 style="font-size: 20px; margin-bottom: 6px;">فحص ذكي بالصور والأعراض</h2>
-            <p style="font-size: 14px; opacity: 0.92; margin-bottom: 14px; line-height: 1.5;">ارفع صورة الحالة واكتب الأعراض ليحللها الذكاء الاصطناعي ويعطيك تقييماً مبدئياً وخطة وقاية.</p>
-            <button type="button" class="btn" style="background: #fff; color: #0284c7; border-bottom-color: #cbd5e1;" onclick="switchScreen('screen-new')">+ بدء فحص جديد الآن</button>
-        </div>
-
-        <div class="stats-grid">
-            <div class="stat-box"><div class="num" id="stat-total">0</div><div class="lbl">إجمالي الحالات</div></div>
-            <div class="stat-box"><div class="num" style="color: var(--accent-green);" id="stat-fav">0</div><div class="lbl">في المفضلة</div></div>
-            <div class="stat-box"><div class="num" style="color: var(--accent-amber);">AI</div><div class="lbl">تحليل ذكي</div></div>
-        </div>
-
-        <h3 style="font-size: 16px; margin-bottom: 10px;">أحدث الحالات المسجلة</h3>
-        <div id="home-recent"></div>
-    </div>
-
-    <!-- 2. فحص جديد -->
-    <div id="screen-new" class="screen">
-        <div class="app-header">
-            <div class="app-title">فحص جديد وتحليل الحالة</div>
-        </div>
-
-        <div class="card">
-            <form id="case-form" onsubmit="saveNewCase(event)">
-                <div class="form-group">
-                    <label>عنوان الحالة أو العرض الرئيسي</label>
-                    <input type="text" id="case-title" required placeholder="مثال: حرقة عين، طفح جلدي، إسهال، صداع...">
-                </div>
-
-                <div class="form-group">
-                    <label>درجة الشدة</label>
-                    <select id="case-severity">
-                        <option value="low">خفيفة (يمكن متابعتها منزلياً)</option>
-                        <option value="mid" selected>متوسطة (تحتاج مراقبة)</option>
-                        <option value="high">مرتفعة (يُنصح بمراجعة طبيب)</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>إرفاق صورة / فيديو / صوت من الجهاز</label>
-                    <div class="file-upload-box">
-                        <span id="upload-label" style="color: var(--primary); font-weight: 700; font-size: 14px;">اضغط لرفع صورة أو فيديو أو تسجيل صوتي</span>
-                        <input type="file" id="case-file" accept="image/*,video/*,audio/*" onchange="handleFilePreview(this)">
-                    </div>
-                    <div class="preview-container" id="preview-box">
-                        <img id="img-preview" style="display:none;" alt="معاينة">
-                        <video id="vid-preview" controls playsinline style="display:none;"></video>
-                        <audio id="aud-preview" controls style="display:none;"></audio>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>وصف الأعراض ومتى بدأت</label>
-                    <textarea id="case-desc" rows="4" required placeholder="مثال: حكة في العين ودموع بدأت قبل أسبوع..."></textarea>
-                </div>
-
-                <button type="submit" id="analyze-btn" class="btn btn-success">تحليل الحالة بالذكاء الاصطناعي وحفظها</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- 3. السجل -->
-    <div id="screen-cases" class="screen">
-        <div class="app-header">
-            <div class="app-title">سجل الحالات والتشخيص</div>
-        </div>
-        <div class="form-group">
-            <input type="text" id="search-input" placeholder="ابحث عن عرض أو تشخيص..." oninput="renderCases()">
-        </div>
-        <div class="chips">
-            <div class="chip active" onclick="setFilter('all', this)">الكل</div>
-            <div class="chip" onclick="setFilter('fav', this)">المفضلة ⭐</div>
-            <div class="chip" onclick="setFilter('high', this)">شديدة</div>
-            <div class="chip" onclick="setFilter('mid', this)">متوسطة</div>
-            <div class="chip" onclick="setFilter('low', this)">خفيفة</div>
-        </div>
-        <div id="cases-list"></div>
-    </div>
-
-    <!-- 4. الوقاية -->
-    <div id="screen-prevention" class="screen">
-        <div class="app-header">
-            <div class="app-title">الوقاية والسيطرة الصحية</div>
-        </div>
-        <div class="card">
-            <h3 style="color: var(--primary); margin-bottom: 6px;">🛡️ تنبيه طبي مهم</h3>
-            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">التشخيص داخل التطبيق هو تقييم مبدئي وإرشادي فقط، ولا يُغني عن فحص الطبيب المختص خاصةً في حالات العين، ألم الصدر، ضيق التنفس، أو الحرارة المرتفعة.</p>
-        </div>
-        <div class="card">
-            <h4 style="margin-bottom: 6px;">1. الترطيب والتغذية المتوازنة</h4>
-            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">شرب 8 أكواب ماء يومياً مع تعويض السوائل والأملاح في حالات الإسهال أو الحرارة.</p>
-        </div>
-        <div class="card">
-            <h4 style="margin-bottom: 6px;">2. العناية بالعينين</h4>
-            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">تجنب فرك العين عند الاحمرار أو الحكة، اغسل يديك قبل لمسها، واستخدم كمادات نظيفة مع مراجعة طبيب عيون إذا استمرت الأعراض.</p>
-        </div>
-    </div>
-
-    <!-- 5. حسابي وإعدادات الذكاء -->
-    <div id="screen-profile" class="screen">
-        <div class="app-header">
-            <div class="app-title">حسابي وإعدادات الذكاء</div>
-        </div>
-
-        <div class="card" style="text-align: center;">
-            <div id="profile-initial" style="width: 72px; height: 72px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;">ز</div>
-            <h2 id="profile-name" style="font-size: 20px;">زائر النظام</h2>
-            <p id="profile-email" style="font-size: 14px; color: var(--text-muted); margin-top: 4px;">guest@sehaty.app</p>
-        </div>
-
-        <div class="card">
-            <h3 style="font-size: 16px; margin-bottom: 8px; color: var(--primary);">⚙️ ربط Gemini API الحقيقي</h3>
-            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5;">أدخل مفتاح Gemini API لتفعيل تحليل الصور الحقيقي والدردشة الطبية الذكية. يُحفظ المفتاح محلياً على جهازك فقط.</p>
-            <div class="form-group">
-                <input type="password" id="api-key-input" placeholder="AIzaSy...">
-            </div>
-            <button type="button" class="btn btn-success" onclick="saveApiKey()">حفظ المفتاح وتفعيل الذكاء</button>
-        </div>
-
-        <div class="card">
-            <button type="button" class="btn btn-secondary" style="margin-bottom: 10px;" onclick="toggleTheme()">تبديل الوضع الفاتح / الداكن</button>
-            <button type="button" class="btn btn-danger" onclick="logout()">تسجيل الخروج</button>
-        </div>
-    </div>
-
-    <!-- زر الدردشة العائم -->
-    <button type="button" class="ai-fab" onclick="openChat()">AI</button>
-
-    <!-- نافذة الدردشة الطبية الحقيقية -->
-    <div id="chat-modal" class="chat-modal" onclick="if(event.target===this) closeChat()">
-        <div class="chat-box">
-            <div class="chat-header">
-                <span>🩺 مساعد صحتي الذكي</span>
-                <button type="button" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;" onclick="closeChat()">✕</button>
-            </div>
-            <div class="chat-messages" id="chat-messages">
-                <div class="msg msg-ai">أهلاً بك! اسألني عن أي عرض صحي أو استشارة مبدئية وسأجيبك مباشرةً.</div>
-            </div>
-            <div class="chat-input-bar">
-                <input type="text" id="chat-input" placeholder="اكتب سؤالك الطبي هنا..." onkeydown="if(event.key==='Enter') sendChat()">
-                <button type="button" id="chat-send-btn" class="btn" style="width:auto;padding:0 18px;" onclick="sendChat()">إرسال</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- شريط التنقل السفلي -->
-    <nav class="nav-bar">
-        <button type="button" class="nav-item active" onclick="switchScreen('screen-home')">
-            <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>الرئيسية
-        </button>
-        <button type="button" class="nav-item" onclick="switchScreen('screen-new')">
-            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>فحص
-        </button>
-        <button type="button" class="nav-item" onclick="switchScreen('screen-cases')">
-            <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2z"/></svg>السجل
-        </button>
-        <button type="button" class="nav-item" onclick="switchScreen('screen-prevention')">
-            <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>الوقاية
-        </button>
-        <button type="button" class="nav-item" onclick="switchScreen('screen-profile')">
-            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>حسابي
-        </button>
+<body class="af-dark">
+  <div class="af-shell">
+    <header class="af-header">
+      <div class="af-brand">
+        <div class="af-logo">و</div>
+        <div class="af-brand-txt"><h1>وصلة - استوديو الأتمتة العربية</h1><span id="afActiveScreenLabel">المسارات</span></div>
+      </div>
+      <div class="af-head-actions">
+        <button type="button" class="af-icon-btn" id="afThemeBtn" onclick="toggleAfTheme()" title="تبديل المظهر"><i data-lucide="moon" class="w-4 h-4"></i></button>
+      </div>
+    </header>
+    <main class="af-main">
+    <section id="screen-builder" class="af-screen active" data-screen-title="المسارات"></section>
+    <section id="screen-flows" class="af-screen" data-screen-title="مساراتي"></section>
+    <section id="screen-connectors" class="af-screen" data-screen-title="الموصلات"></section>
+    <section id="screen-logs" class="af-screen" data-screen-title="السجل"></section>
+    <section id="screen-export" class="af-screen" data-screen-title="التصدير"></section>
+    </main>
+    <nav class="af-bottom-nav" aria-label="التنقل الرئيسي">
+      <button type="button" class="af-nav-btn active" data-af-screen="builder" onclick="switchAfScreen('builder')"><i data-lucide="git-branch" class="w-4 h-4"></i><span>المسارات</span></button>
+      <button type="button" class="af-nav-btn" data-af-screen="flows" onclick="switchAfScreen('flows')"><i data-lucide="layers" class="w-4 h-4"></i><span>مساراتي</span></button>
+      <button type="button" class="af-nav-btn" data-af-screen="connectors" onclick="switchAfScreen('connectors')"><i data-lucide="plug" class="w-4 h-4"></i><span>الموصلات</span></button>
+      <button type="button" class="af-nav-btn" data-af-screen="logs" onclick="switchAfScreen('logs')"><i data-lucide="list" class="w-4 h-4"></i><span>السجل</span></button>
+      <button type="button" class="af-nav-btn" data-af-screen="export" onclick="switchAfScreen('export')"><i data-lucide="download" class="w-4 h-4"></i><span>التصدير</span></button>
     </nav>
-
-    <!-- شريط التنبيهات السفلي -->
-    <div id="feedback-sheet" class="feedback-sheet">
-        <div id="feedback-msg" style="font-weight: 700; margin-bottom: 10px;">تمت العملية بنجاح</div>
-        <button type="button" class="btn" style="padding: 10px;" onclick="hideFeedback()">المتابعة</button>
+  </div>
+  <div id="afToast" class="af-toast" role="status" aria-live="polite"></div>
+  <div id="afModalOverlay" class="af-modal-overlay" onclick="if(event.target===this)afCloseModal()">
+    <div class="af-modal-box" role="dialog" aria-modal="true">
+      <h3 id="afModalTitle"></h3>
+      <div id="afModalBody"></div>
+      <div class="af-modal-actions">
+        <button type="button" class="af-btn af-btn-ghost" onclick="afCloseModal()">إلغاء</button>
+        <button type="button" class="af-btn af-btn-primary" id="afModalConfirmBtn">تأكيد</button>
+      </div>
     </div>
+  </div>
+  <script data-file="core.js">
+// Core runtime generated deterministically by AppForge Component Engine (Domain Contract Edition)
+var AF_STORAGE_KEY = "app_p_1798650215018_state";
+var AF_PRIMARY_TABLE = "flows";
+var AF_PRIMARY_LIST = "flows";
+var AF_APP_TITLE = "وصلة - استوديو الأتمتة العربية";
+var AF_SEED_STATE = {"flows":[{"id":"fl_1","title":"طلب متجر ← خصم ← تلغرام","status":"نشط","steps":[{"type":"trigger","label":"استقبال طلب جديد"},{"type":"if","label":"السعر أكبر من 50"},{"type":"action","label":"إرسال إشعار تلغرام"}],"createdAt":"2026-12-30T17:03:35.019Z"},{"id":"fl_2","title":"تقييم عميل ← تحليل AI ← Discord","status":"مسودة","steps":[{"type":"trigger","label":"استقبال تقييم"},{"type":"ai","label":"تلخيص ذكي"}],"createdAt":"2026-12-30T17:03:35.019Z"}],"connectors":[{"id":"cn_1","name":"Webhook / HTTP","type":"action","desc":"ربط أي تطبيق خارجي"},{"id":"cn_2","name":"Telegram Bot","type":"action","desc":"إرسال رسائل فورية"},{"id":"cn_3","name":"شرط ذكي IF","type":"logic","desc":"تصفية وتوجيه المسار"},{"id":"cn_4","name":"ذكاء اصطناعي AI","type":"ai","desc":"تلخيص وتحليل تلقائي"}],"logs":[{"id":"lg_1","flowTitle":"طلب متجر ← خصم ← تلغرام","status":"ok","ms":48,"note":"تم التنفيذ بنجاح (محاكاة)","createdAt":"2026-12-30T17:03:35.019Z"}],"activeFlowId":"fl_1","settings":{"theme":"dark"},"meta":{"updatedAt":""}};
+window.afState = JSON.parse(JSON.stringify(AF_SEED_STATE));
+function escapeHtml(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function afUid(p){return (p||"id")+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,6);}
+function afGetList(key){var k=key||AF_PRIMARY_LIST;if(!window.afState||typeof window.afState!=="object")window.afState=JSON.parse(JSON.stringify(AF_SEED_STATE));if(!Array.isArray(window.afState[k]))window.afState[k]=[];return window.afState[k];}
+function afToast(msg){var el=document.getElementById("afToast");if(!el)return;el.textContent=String(msg||"");el.classList.add("show");clearTimeout(afToast._t);afToast._t=setTimeout(function(){el.classList.remove("show");},2600);}
+var _afModalCb=null;
+function afModal(opts){opts=opts||{};var ov=document.getElementById("afModalOverlay");if(!ov)return;var t=document.getElementById("afModalTitle");var b=document.getElementById("afModalBody");var btn=document.getElementById("afModalConfirmBtn");if(t)t.textContent=opts.title||"تنبيه";if(b)b.innerHTML=opts.html||("<p class=\"af-muted\">"+escapeHtml(opts.desc||"")+"</p>");if(btn){btn.textContent=opts.confirmText||"تأكيد";btn.onclick=function(){if(typeof _afModalCb==="function")_afModalCb();};}_afModalCb=opts.onConfirm||afCloseModal;ov.classList.add("show");}
+function afCloseModal(){var ov=document.getElementById("afModalOverlay");ov?.classList.remove("show");_afModalCb=null;}
+function afApplyTheme(theme){var isLight=theme==="light";document.body?.classList.toggle("af-light",isLight);document.body?.classList.toggle("af-dark",!isLight);if(window.afState&&window.afState.settings)window.afState.settings.theme=isLight?"light":"dark";}
+function toggleAfTheme(){var next=(window.afState&&window.afState.settings&&window.afState.settings.theme==="light")?"dark":"light";afApplyTheme(next);afSave();afToast(next==="light"?"تم تفعيل الوضع النهاري":"تم تفعيل الوضع الليلي");}
+function afSave(){try{window.afState.meta=window.afState.meta||{};window.afState.meta.updatedAt=new Date().toISOString();localStorage.setItem(AF_STORAGE_KEY,JSON.stringify(window.afState));}catch(_){}}
+function afFormatDate(v){try{if(!v)return "";var d=new Date(v);if(isNaN(d.getTime()))return String(v);return d.toLocaleDateString("ar-IQ",{year:"numeric",month:"short",day:"numeric"});}catch(_){return String(v||"");}}
+function afLoad(){try{var raw=localStorage.getItem(AF_STORAGE_KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object")window.afState=Object.assign(JSON.parse(JSON.stringify(AF_SEED_STATE)),p);}}catch(_){}if(!window.afState.settings)window.afState.settings={theme:"dark"};afApplyTheme(window.afState.settings.theme);}
+function afRefreshIcons(){try{if(window.lucide&&typeof window.lucide.createIcons==="function")window.lucide.createIcons();}catch(_){}}
+function switchAfScreen(id){var secs=document.querySelectorAll(".af-screen");secs.forEach(function(s){s.classList.toggle("active",s.id==="screen-"+id);});document.querySelectorAll(".af-nav-btn").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-af-screen")===id);});var activeSec=document.getElementById("screen-"+id);var lbl=document.getElementById("afActiveScreenLabel");if(lbl&&activeSec)lbl.textContent=activeSec.getAttribute("data-screen-title")||id;var fn=window["afRender_"+id];if(typeof fn==="function"){try{fn();}catch(e){afToast("خطأ بالشاشة: "+e.message);}}afRefreshIcons();}
+function afExportJson(){try{var blob=new Blob([JSON.stringify(window.afState,null,2)],{type:"application/json"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=AF_STORAGE_KEY+".json";a.click();URL.revokeObjectURL(a.href);afToast("تم تصدير البيانات كـ JSON ✓");}catch(_){afToast("تعذّر التصدير");}}
+</script>
+  <script data-file="screen-builder.js">
+window.afRender_builder = function(){
+  var root = document.getElementById("screen-builder");
+  if (!root) return;
+  var list = afGetList("flows");
+  root.innerHTML = "<div class=\"af-card\"><h2>المسارات</h2><p class=\"af-muted\">تصميم خطوات المسار النشط (إضافة/ترتيب/نسخ/حذف/تشغيل محاكاة أو حي).</p>"
+    + "<div class=\"af-grid\" style=\"margin-top:10px;\"><div class=\"af-stat\"><small>flows</small><strong>" + list.length + "</strong></div></div></div>"
+    + "<div class=\"af-card\"><div class=\"af-row\"><input id=\"inp_builder\" placeholder=\"أضف سجلاً جديداً...\" style=\"flex:1 1 160px;\"><button type=\"button\" class=\"af-btn af-btn-primary\" onclick=\"afQuickAdd_builder()\">إضافة</button></div>"
+    + list.slice(0,12).map(function(x){ var lbl = x.title || x.name || x.flowTitle || x.id || "سجل"; var meta = x.note || x.desc || (x.createdAt ? afFormatDate(x.createdAt) : ""); return "<div class=\"af-item\"><div><strong>" + escapeHtml(lbl) + "</strong><div class=\"af-muted\">" + escapeHtml(meta) + "</div></div><span class=\"af-badge\">" + escapeHtml(x.status || x.type || "نشط") + "</span></div>"; }).join("")
+    + "</div>";
+};
+window.afQuickAdd_builder = function(){
+  var inp = document.getElementById("inp_builder");
+  var val = inp ? inp.value.trim() : "";
+  if (!val) return afToast("أدخل اسماً أولاً");
+  afGetList("flows").unshift({ id: afUid("rec"), title: val, name: val, status: "نشط", note: "أُضيف من شاشة المسارات", createdAt: new Date().toISOString() });
+  afSave(); afToast("تمت الإضافة ✓"); window.afRender_builder();
+};
+</script>
+  <script data-file="screen-flows.js">
+window.afRender_flows = function(){
+  var root = document.getElementById("screen-flows");
+  if (!root) return;
+  var list = afGetList("flows");
+  root.innerHTML = "<div class=\"af-card\"><h2>مساراتي</h2><p class=\"af-muted\">قائمة المسارات المحفوظة، إنشاء مسار جديد، فتح، حذف، وقوالب جاهزة.</p>"
+    + "<div class=\"af-grid\" style=\"margin-top:10px;\"><div class=\"af-stat\"><small>flows</small><strong>" + list.length + "</strong></div></div></div>"
+    + "<div class=\"af-card\"><div class=\"af-row\"><input id=\"inp_flows\" placeholder=\"أضف سجلاً جديداً...\" style=\"flex:1 1 160px;\"><button type=\"button\" class=\"af-btn af-btn-primary\" onclick=\"afQuickAdd_flows()\">إضافة</button></div>"
+    + list.slice(0,12).map(function(x){ var lbl = x.title || x.name || x.flowTitle || x.id || "سجل"; var meta = x.note || x.desc || (x.createdAt ? afFormatDate(x.createdAt) : ""); return "<div class=\"af-item\"><div><strong>" + escapeHtml(lbl) + "</strong><div class=\"af-muted\">" + escapeHtml(meta) + "</div></div><span class=\"af-badge\">" + escapeHtml(x.status || x.type || "نشط") + "</span></div>"; }).join("")
+    + "</div>";
+};
+window.afQuickAdd_flows = function(){
+  var inp = document.getElementById("inp_flows");
+  var val = inp ? inp.value.trim() : "";
+  if (!val) return afToast("أدخل اسماً أولاً");
+  afGetList("flows").unshift({ id: afUid("rec"), title: val, name: val, status: "نشط", note: "أُضيف من شاشة مساراتي", createdAt: new Date().toISOString() });
+  afSave(); afToast("تمت الإضافة ✓"); window.afRender_flows();
+};
+</script>
+  <script data-file="screen-connectors.js">
+window.afRender_connectors = function(){
+  var root = document.getElementById("screen-connectors");
+  if (!root) return;
+  var list = afGetList("connectors");
+  root.innerHTML = "<div class=\"af-card\"><h2>الموصلات</h2><p class=\"af-muted\">مكتبة موصلات قابلة للبحث مع زر إضافة للمسار النشط.</p>"
+    + "<div class=\"af-grid\" style=\"margin-top:10px;\"><div class=\"af-stat\"><small>connectors</small><strong>" + list.length + "</strong></div></div></div>"
+    + "<div class=\"af-card\"><div class=\"af-row\"><input id=\"inp_connectors\" placeholder=\"أضف سجلاً جديداً...\" style=\"flex:1 1 160px;\"><button type=\"button\" class=\"af-btn af-btn-primary\" onclick=\"afQuickAdd_connectors()\">إضافة</button></div>"
+    + list.slice(0,12).map(function(x){ var lbl = x.title || x.name || x.flowTitle || x.id || "سجل"; var meta = x.note || x.desc || (x.createdAt ? afFormatDate(x.createdAt) : ""); return "<div class=\"af-item\"><div><strong>" + escapeHtml(lbl) + "</strong><div class=\"af-muted\">" + escapeHtml(meta) + "</div></div><span class=\"af-badge\">" + escapeHtml(x.status || x.type || "نشط") + "</span></div>"; }).join("")
+    + "</div>";
+};
+window.afQuickAdd_connectors = function(){
+  var inp = document.getElementById("inp_connectors");
+  var val = inp ? inp.value.trim() : "";
+  if (!val) return afToast("أدخل اسماً أولاً");
+  afGetList("connectors").unshift({ id: afUid("rec"), title: val, name: val, status: "نشط", note: "أُضيف من شاشة الموصلات", createdAt: new Date().toISOString() });
+  afSave(); afToast("تمت الإضافة ✓"); window.afRender_connectors();
+};
+</script>
+  <script data-file="screen-logs.js">
+window.afRender_logs = function() {
+    var root = document.getElementById("screen-logs");
+    if (!root) return;
 
-</div>
+    var currentFilter = "all"; // all | ok | error
 
-<script>
-    const memoryStore = {};
-    function escapeHtml(s) {
-        return String(s || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
-    function safeSave(key, value) {
-        memoryStore[key] = value;
-        try {
-            localStorage.setItem(key, JSON.stringify(value));
-            return true;
-        } catch (e) {
-            return false;
+    function getFilteredLogs() {
+        var logs = afGetList("logs") || [];
+        if (currentFilter === "ok") {
+            return logs.filter(l => l.status === "ok");
         }
-    }
-    function safeLoad(key, fallback) {
-        if (key in memoryStore) return memoryStore[key];
-        try {
-            const raw = localStorage.getItem(key);
-            return raw ? JSON.parse(raw) : fallback;
-        } catch (e) { return fallback; }
-    }
-
-    const defaultCases = [
-        {
-            id: 1,
-            title: 'التهاب الحلق الحاد',
-            desc: 'ألم عند البلع مع ارتفاع طفيف في درجة الحرارة منذ يومين.',
-            diagnosis: 'احتمالية التهاب لوزتين فيروسي أو بكتيري خفيف.',
-            treatment: 'الغرغرة بماء دافئ وملح، سوائل دافئة، راحة، ومراجعة الطبيب إذا زادت الحرارة.',
-            severity: 'mid',
-            date: '2026-12-25',
-            fav: true,
-            mediaType: '',
-            mediaUrl: ''
+        if (currentFilter === "error") {
+            return logs.filter(l => l.status !== "ok");
         }
-    ];
-
-    let casesData = safeLoad('sehaty_cases', defaultCases);
-    let currentUser = safeLoad('sehaty_user', null);
-    let geminiKey = safeLoad('sehaty_api_key', '');
-    let currentFilter = 'all';
-    let currentMedia = { type: '', mime: '', base64: '', url: '' };
-    let fbTimer = null;
-
-    if (currentUser) {
-        document.getElementById('auth-screen').style.display = 'none';
-        updateUserUI();
+        return logs;
     }
-    if (geminiKey) document.getElementById('api-key-input').value = geminiKey;
-    updateApiStatus();
-    renderCases();
 
-    function updateApiStatus() {
-        const dot = document.getElementById('api-status-dot');
-        const txt = document.getElementById('api-status-text');
-        if (geminiKey) {
-            dot.classList.add('online');
-            txt.textContent = 'AI متصل';
+    function render() {
+        var logs = getFilteredLogs();
+        var html = [];
+
+        // Header with filter buttons and clear button
+        html.push('<div class="af-row" style="justify-content:space-between;align-items:center;margin-bottom:1rem;">');
+        html.push('<div>');
+        html.push('<button class="af-btn' + (currentFilter === "all" ? " af-btn-primary" : "") + '" data-filter="all">الكل</button>');
+        html.push('<button class="af-btn' + (currentFilter === "ok" ? " af-btn-primary" : "") + '" data-filter="ok" style="margin-left:0.5rem;">ناجح</button>');
+        html.push('<button class="af-btn' + (currentFilter === "error" ? " af-btn-primary" : "") + '" data-filter="error" style="margin-left:0.5rem;">خطأ</button>');
+        html.push('</div>');
+        html.push('<button class="af-btn af-btn-danger" id="clear-logs">مسح السجل</button>');
+        html.push('</div>');
+
+        // Logs list
+        if (logs.length === 0) {
+            html.push('<div class="af-muted" style="text-align:center;margin-top:2rem;">لا توجد سجلات للعرض.</div>');
         } else {
-            dot.classList.remove('online');
-            txt.textContent = 'وضع محلي';
-        }
-    }
-
-    function saveApiKey() {
-        geminiKey = (document.getElementById('api-key-input').value || '').trim();
-        safeSave('sehaty_api_key', geminiKey);
-        updateApiStatus();
-        showFeedback(geminiKey ? 'تم حفظ المفتاح وتفعيل الذكاء الحقيقي' : 'تم مسح المفتاح (وضع محلي)', 'success');
-    }
-
-    function handleAuth(type) {
-        const emailInput = document.getElementById('auth-email').value.trim();
-        if (type === 'login') {
-            if (!emailInput) {
-                showFeedback('يرجى إدخال البريد الإلكتروني أو رقم الهاتف', 'error');
-                return;
-            }
-            currentUser = { name: emailInput.split('@')[0], email: emailInput };
-        } else {
-            currentUser = { name: 'زائر النظام', email: 'guest@sehaty.app' };
-        }
-        document.getElementById('auth-screen').style.display = 'none';
-        updateUserUI();
-        safeSave('sehaty_user', currentUser);
-        showFeedback('مرحباً بك في تطبيق صحتي', 'success');
-    }
-
-    function logout() {
-        currentUser = null;
-        try { localStorage.removeItem('sehaty_user'); } catch (e) {}
-        document.getElementById('auth-screen').style.display = 'flex';
-        showFeedback('تم تسجيل الخروج بنجاح', 'success');
-    }
-
-    function updateUserUI() {
-        if (!currentUser) return;
-        document.getElementById('profile-name').textContent = currentUser.name;
-        document.getElementById('profile-email').textContent = currentUser.email;
-        document.getElementById('profile-initial').textContent = (currentUser.name || 'ز').charAt(0).toUpperCase();
-    }
-
-    function switchScreen(id) {
-        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        document.getElementById(id).classList.add('active');
-        const map = ['screen-home', 'screen-new', 'screen-cases', 'screen-prevention', 'screen-profile'];
-        const idx = map.indexOf(id);
-        document.querySelectorAll('.nav-item').forEach((n, i) => n.classList.toggle('active', i === idx));
-    }
-
-    function selectDay(el) {
-        document.querySelectorAll('.day-pill').forEach(d => d.classList.remove('active'));
-        el.classList.add('active');
-    }
-
-    function toggleTheme() { document.body.classList.toggle('light-mode'); }
-
-    function handleFilePreview(input) {
-        if (!input.files || !input.files[0]) return;
-        const file = input.files[0];
-        document.getElementById('upload-label').textContent = 'تم إرفاق: ' + file.name;
-
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const url = e.target.result;
-            const base64 = url.split(',')[1] || '';
-            const box = document.getElementById('preview-box');
-            const img = document.getElementById('img-preview');
-            const vid = document.getElementById('vid-preview');
-            const aud = document.getElementById('aud-preview');
-            img.style.display = 'none'; vid.style.display = 'none'; aud.style.display = 'none';
-            box.style.display = 'block';
-
-            if (file.type.startsWith('image')) {
-                currentMedia = { type: 'image', mime: file.type, base64, url };
-                img.src = url; img.style.display = 'block';
-            } else if (file.type.startsWith('video')) {
-                currentMedia = { type: 'video', mime: file.type, base64, url };
-                vid.src = url; vid.style.display = 'block';
-            } else {
-                currentMedia = { type: 'audio', mime: file.type, base64, url };
-                aud.src = url; aud.style.display = 'block';
-            }
-        };
-        reader.readAsDataURL(file);
-    }
-
-    async function callGemini(parts) {
-        if (!geminiKey) throw new Error('NO_KEY');
-        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(geminiKey);
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 30000);
-        try {
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: controller.signal,
-                body: JSON.stringify({
-                    contents: [{ role: 'user', parts: parts }],
-                    generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
-                })
+            html.push('<div class="af-grid">');
+            logs.forEach(function(log) {
+                var statusBadge = log.status === "ok"
+                    ? '<span class="af-badge af-badge-success">نجاح</span>'
+                    : '<span class="af-badge af-badge-danger">خطأ</span>';
+                html.push('<div class="af-card af-item" style="direction:rtl;">');
+                html.push('<div class="af-row" style="justify-content:space-between;align-items:center;">');
+                html.push('<div class="af-stat"><strong>' + escapeHtml(log.flowTitle) + '</strong></div>');
+                html.push(statusBadge);
+                html.push('</div>');
+                html.push('<div class="af-muted" style="margin-top:0.5rem;">' + escapeHtml(log.note) + '</div>');
+                html.push('<div class="af-row" style="margin-top:0.5rem;font-size:0.9rem;justify-content:space-between;">');
+                html.push('<div>المدة: ' + (log.ms != null ? log.ms + ' ms' : '-') + '</div>');
+                html.push('<div>' + afFormatDate(log.createdAt) + '</div>');
+                html.push('</div>');
+                html.push('</div>');
             });
-            const data = await res.json();
-            if (!res.ok) throw new Error((data.error && data.error.message) || 'API_ERROR');
-            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!text) throw new Error('EMPTY_RESPONSE');
-            return text.trim();
-        } catch (err) {
-            if (err && err.name === 'AbortError') throw new Error('TIMEOUT');
-            throw err;
-        } finally {
-            clearTimeout(timer);
+            html.push('</div>');
         }
-    }
 
-    function offlineFallback(title, desc) {
-        const text = (title + ' ' + desc).toLowerCase();
-        if (text.includes('عين') || text.includes('دموع') || text.includes('احمرار') || text.includes('حرقة')) {
-            return {
-                diagnosis: 'احتمالية التهاب ملتحمة (تحسسي أو فيروسي/بكتيري) أو جفاف وتهيّج في العين.',
-                treatment: 'تجنب فرك العين، استخدم كمادات باردة أو دافئة نظيفة، وقطرات مرطبة إن وجدت. لأن الأعراض مستمرة، يُنصح بمراجعة طبيب عيون للفحص الدقيق.'
-            };
-        }
-        if (text.includes('اسهال') || text.includes('إسهال') || text.includes('بطن') || text.includes('معدة')) {
-            return {
-                diagnosis: 'احتمالية نزلة معوية أو تلبك معوي بسيط.',
-                treatment: 'أكثر من شرب الماء ومحلول الإمهاء لتعويض السوائل، تناول طعاماً خفيفاً (أرز مسلوق، موز، بطاطا)، وراجع الطبيب إذا صاحبه حرارة عالية أو جفاف.'
-            };
-        }
-        if (text.includes('حرارة') || text.includes('سخونة') || text.includes('حمى')) {
-            return {
-                diagnosis: 'احتمالية عدوى فيروسية أو التهاب مصحوب بحرارة.',
-                treatment: 'كمادات فاترة، سوائل بكثرة، خافض حرارة مناسب، ومراجعة الطبيب إذا تجاوزت الحرارة 39°م.'
-            };
-        }
-        if (text.includes('صداع') || text.includes('رأس')) {
-            return {
-                diagnosis: 'احتمالية صداع توتري أو إجهاد أو قلة نوم وسوائل.',
-                treatment: 'الراحة في مكان هادئ، شرب ماء كافٍ، وتجنب الشاشات لفترة.'
-            };
-        }
-        return {
-            diagnosis: 'تقييم محلي عام (أضف مفتاح Gemini API في تبويب حسابي للحصول على تشخيص دقيق وتحليل للصور).',
-            treatment: 'الراحة، شرب السوائل، ومراجعة الطبيب في حال استمرار الأعراض أو تفاقمها.'
-        };
-    }
+        root.innerHTML = html.join("");
 
-    async function saveNewCase(e) {
-        e.preventDefault();
-        const title = document.getElementById('case-title').value.trim();
-        const desc = document.getElementById('case-desc').value.trim();
-        const severity = document.getElementById('case-severity').value;
-        const btn = document.getElementById('analyze-btn');
-
-        btn.disabled = true;
-        btn.textContent = 'جاري التحليل...';
-
-        let result = { diagnosis: '', treatment: '' };
-
-        if (geminiKey) {
-            try {
-                const promptText =
-                    'أنت مساعد طبي إرشادي باللغة العربية. حلّل الأعراض التالية (والصورة إن أُرفقت) بدقة ووضوح، وارجع النتيجة بتنسيق JSON فقط بدون أي نص خارجي:\n' +
-                    '{"diagnosis":"التشخيص المبدئي المحتمل بإيجاز","treatment":"خطة الوقاية والعلاج المنزلي الآمن ومتى يجب مراجعة الطبيب"}\n' +
-                    'الحالة: ' + title + '\nالأعراض: ' + desc;
-
-                const parts = [{ text: promptText }];
-                if (currentMedia.type === 'image' && currentMedia.base64) {
-                    parts.push({ inlineData: { mimeType: currentMedia.mime || 'image/jpeg', data: currentMedia.base64 } });
+        // Attach filter listeners
+        root.querySelectorAll('button[data-filter]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var f = btn.getAttribute('data-filter');
+                if (f && f !== currentFilter) {
+                    currentFilter = f;
+                    render();
                 }
-
-                const reply = await callGemini(parts);
-                const clean = reply.replace(/```json/gi, '').replace(/```/g, '').trim();
-                const parsed = JSON.parse(clean);
-                result.diagnosis = parsed.diagnosis || reply;
-                result.treatment = parsed.treatment || 'يُنصح بمراجعة طبيب مختص للتأكد.';
-            } catch (err) {
-                const fb = offlineFallback(title, desc);
-                result.diagnosis = fb.diagnosis;
-                result.treatment = fb.treatment;
-                showFeedback('تعذر الاتصال بـ API، تم استخدام التحليل المحلي', 'error');
-            }
-        } else {
-            result = offlineFallback(title, desc);
-        }
-
-        const item = {
-            id: Date.now(),
-            title,
-            desc,
-            diagnosis: result.diagnosis,
-            treatment: result.treatment,
-            severity,
-            date: new Date().toISOString().split('T')[0],
-            fav: false,
-            mediaType: currentMedia.type,
-            mediaUrl: currentMedia.url
-        };
-
-        casesData.unshift(item);
-        const persisted = safeSave('sehaty_cases', casesData);
-
-        document.getElementById('case-form').reset();
-        document.getElementById('preview-box').style.display = 'none';
-        document.getElementById('upload-label').textContent = 'اضغط لرفع صورة أو فيديو أو تسجيل صوتي';
-        currentMedia = { type: '', mime: '', base64: '', url: '' };
-        btn.disabled = false;
-        btn.textContent = 'تحليل الحالة بالذكاء الاصطناعي وحفظها';
-
-        renderCases();
-        switchScreen('screen-cases');
-        if (!persisted) {
-            showFeedback('تم حفظ الحالة مؤقتاً (حجم الملف كبير على الذاكرة المحلية)', 'error');
-        } else {
-            showFeedback(geminiKey ? 'تم التحليل الذكي وحفظ الحالة بنجاح' : 'تم حفظ الحالة (تقييم محلي)', 'success');
-        }
-    }
-
-    function openChat() { document.getElementById('chat-modal').classList.add('show'); }
-    function closeChat() { document.getElementById('chat-modal').classList.remove('show'); }
-
-    function appendChatMsg(text, isUser) {
-        const box = document.getElementById('chat-messages');
-        const div = document.createElement('div');
-        div.className = 'msg ' + (isUser ? 'msg-user' : 'msg-ai');
-        div.textContent = text;
-        box.appendChild(div);
-        box.scrollTop = box.scrollHeight;
-    }
-
-    async function sendChat() {
-        const input = document.getElementById('chat-input');
-        const q = (input.value || '').trim();
-        if (!q) return;
-        input.value = '';
-        appendChatMsg(q, true);
-
-        const btn = document.getElementById('chat-send-btn');
-        btn.disabled = true;
-
-        if (!geminiKey) {
-            const fb = offlineFallback(q, q);
-            appendChatMsg('⚠️ أضف مفتاح Gemini API في تبويب "حسابي" للردود الذكية الحقيقية.\n\nتقييم محلي: ' + fb.diagnosis + '\n' + fb.treatment, false);
-            btn.disabled = false;
-            return;
-        }
-
-        try {
-            const reply = await callGemini([{
-                text: 'أنت مساعد طبي إرشادي ودود باللغة العربية. أجب بإيجاز ووضوح على سؤال المستخدم مع ذكر متى يجب مراجعة الطبيب:\n' + q
-            }]);
-            appendChatMsg(reply, false);
-        } catch (err) {
-            appendChatMsg('تعذر الاتصال بالمساعد الذكي حالياً: ' + err.message, false);
-        }
-        btn.disabled = false;
-    }
-
-    function setFilter(f, el) {
-        currentFilter = f;
-        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-        el.classList.add('active');
-        renderCases();
-    }
-
-    function renderCases() {
-        const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
-        const listEl = document.getElementById('cases-list');
-        const homeEl = document.getElementById('home-recent');
-
-        document.getElementById('stat-total').textContent = casesData.length;
-        document.getElementById('stat-fav').textContent = casesData.filter(c => c.fav).length;
-
-        const filtered = casesData.filter(c => {
-            const matchText = !q || String(c.title || '').toLowerCase().includes(q) || String(c.desc || '').toLowerCase().includes(q) || String(c.diagnosis || '').toLowerCase().includes(q);
-            const matchFilter = currentFilter === 'all' ? true : currentFilter === 'fav' ? c.fav : c.severity === currentFilter;
-            return matchText && matchFilter;
+            });
         });
 
-        const buildCard = c => {
-            const sevLabel = c.severity === 'high' ? 'شديدة' : c.severity === 'mid' ? 'متوسطة' : 'خفيفة';
-            const sevClass = c.severity === 'high' ? 'sev-high' : c.severity === 'mid' ? 'sev-mid' : 'sev-low';
-            let mediaHTML = '';
-            if (c.mediaUrl) {
-                const safeUrl = escapeHtml(c.mediaUrl);
-                if (c.mediaType === 'image') mediaHTML = `<img src="${safeUrl}" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:8px;">`;
-                else if (c.mediaType === 'video') mediaHTML = `<video src="${safeUrl}" controls playsinline style="width:100%;max-height:170px;border-radius:12px;margin-top:8px;"></video>`;
-                else mediaHTML = `<audio src="${safeUrl}" controls style="width:100%;margin-top:8px;"></audio>`;
-            }
-            return `
-                <div class="card case-card">
-                    <div class="case-header">
-                        <div style="min-width:0;flex:1;">
-                            <span class="severity-tag ${sevClass}">${sevLabel}</span>
-                            <h3 style="font-size:17px;overflow-wrap:anywhere;">${escapeHtml(c.title)}</h3>
-                        </div>
-                        <button type="button" class="fav-btn ${c.fav ? 'active' : ''}" onclick="toggleFav(${Number(c.id)})">★</button>
-                    </div>
-                    <p style="font-size:14px;color:var(--text-muted);line-height:1.5;overflow-wrap:anywhere;">${escapeHtml(c.desc)}</p>
-                    ${mediaHTML}
-                    <div class="result-box" style="overflow-wrap:anywhere;"><strong style="color:var(--primary);">التشخيص المبدئي:</strong> ${escapeHtml(c.diagnosis)}</div>
-                    <div class="result-box" style="overflow-wrap:anywhere;"><strong style="color:var(--accent-green);">الوقاية والعلاج:</strong> ${escapeHtml(c.treatment)}</div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--text-muted);">
-                        <span>${escapeHtml(c.date)}</span>
-                        <button type="button" class="btn btn-danger" style="width:auto;padding:6px 12px;font-size:12px;border-bottom-width:2px;" onclick="deleteCase(${Number(c.id)})">حذف</button>
-                    </div>
-                </div>
-            `;
-        };
-
-        listEl.innerHTML = filtered.length
-            ? filtered.map(buildCard).join('')
-            : '<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد حالات مطابقة</div>';
-
-        homeEl.innerHTML = casesData.slice(0, 2).map(buildCard).join('');
+        // Clear logs button
+        var clearBtn = root.querySelector('#clear-logs');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function() {
+                afModal({
+                    title: "تأكيد مسح السجل",
+                    html: "<p>هل أنت متأكد من حذف جميع السجلات؟ لا يمكن التراجع.</p>",
+                    confirmText: "مسح السجل",
+                    onConfirm: function() {
+                        afState.logs = [];
+                        afSave();
+                        afToast("تم مسح السجل.");
+                        render();
+                    }
+                });
+            });
+        }
     }
 
-    function toggleFav(id) {
-        casesData = casesData.map(c => c.id === id ? { ...c, fav: !c.fav } : c);
-        safeSave('sehaty_cases', casesData);
-        renderCases();
-    }
-
-    function deleteCase(id) {
-        casesData = casesData.filter(c => c.id !== id);
-        safeSave('sehaty_cases', casesData);
-        renderCases();
-        showFeedback('تم حذف الحالة من السجل', 'success');
-    }
-
-    function showFeedback(msg, type) {
-        const sheet = document.getElementById('feedback-sheet');
-        document.getElementById('feedback-msg').textContent = msg;
-        sheet.className = 'feedback-sheet show ' + (type || 'success');
-        clearTimeout(fbTimer);
-        fbTimer = setTimeout(hideFeedback, 3500);
-    }
-
-    function hideFeedback() { document.getElementById('feedback-sheet').classList.remove('show'); }
+    render();
+};
 </script>
+  <script data-file="screen-export.js">
+window.afRender_export = function(){
+  var root = document.getElementById("screen-export");
+  if (!root) return;
+  var list = afGetList("flows");
+  root.innerHTML = "<div class=\"af-card\"><h2>التصدير</h2><p class=\"af-muted\">تصدير/استيراد JSON ونسخ كود Node.js وتبديل المظهر.</p>"
+    + "<div class=\"af-grid\" style=\"margin-top:10px;\"><div class=\"af-stat\"><small>flows</small><strong>" + list.length + "</strong></div></div></div>"
+    + "<div class=\"af-card\"><div class=\"af-row\"><input id=\"inp_export\" placeholder=\"أضف سجلاً جديداً...\" style=\"flex:1 1 160px;\"><button type=\"button\" class=\"af-btn af-btn-primary\" onclick=\"afQuickAdd_export()\">إضافة</button></div>"
+    + list.slice(0,12).map(function(x){ var lbl = x.title || x.name || x.flowTitle || x.id || "سجل"; var meta = x.note || x.desc || (x.createdAt ? afFormatDate(x.createdAt) : ""); return "<div class=\"af-item\"><div><strong>" + escapeHtml(lbl) + "</strong><div class=\"af-muted\">" + escapeHtml(meta) + "</div></div><span class=\"af-badge\">" + escapeHtml(x.status || x.type || "نشط") + "</span></div>"; }).join("")
+    + "</div>";
+};
+window.afQuickAdd_export = function(){
+  var inp = document.getElementById("inp_export");
+  var val = inp ? inp.value.trim() : "";
+  if (!val) return afToast("أدخل اسماً أولاً");
+  afGetList("flows").unshift({ id: afUid("rec"), title: val, name: val, status: "نشط", note: "أُضيف من شاشة التصدير", createdAt: new Date().toISOString() });
+  afSave(); afToast("تمت الإضافة ✓"); window.afRender_export();
+};
+</script>
+  <script data-file="app.js">
+document.addEventListener("DOMContentLoaded", function(){
+  afLoad();
+  switchAfScreen("builder");
+  afRefreshIcons();
+});
+</script>
+
+<!-- APPFORGE_RUNTIME_START -->
+<script data-af-native-bridge="1">(function(){
+if(window.afNative&&window.afNative.__ready)return;
+function cap(){return window.Capacitor||null;}
+function plugins(){var c=cap();return(c&&c.Plugins)?c.Plugins:{};}
+function isNative(){var c=cap();if(!c)return false;try{if(typeof c.isNativePlatform==="function")return!!c.isNativePlatform();}catch(_){}return!!(c.Plugins&&Object.keys(c.Plugins).length);}
+function showMiniToast(msg){try{var old=document.getElementById("afNativeToast");if(old)old.remove();var el=document.createElement("div");el.id="afNativeToast";el.setAttribute("dir","rtl");el.style.cssText="position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;border:1px solid #06b6d4;border-radius:99px;padding:9px 16px;font:700 12px system-ui;z-index:100002;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:90vw;text-align:center;";el.textContent=String(msg||"");document.body.appendChild(el);setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},3200);}catch(_){}}
+function b64FromStr(str){try{var bytes=new TextEncoder().encode(String(str||""));var bin="";for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);return btoa(bin);}catch(_){return"";}}
+window.afNative={
+__ready:true,
+isNative:isNative,
+capabilities:function(){var p=plugins();return{isNative:isNative(),camera:!!p.Camera,notifications:!!p.LocalNotifications,share:!!(p.Share||(typeof navigator!=="undefined"&&navigator.share)),filesystem:!!p.Filesystem,haptics:!!(p.Haptics||(typeof navigator!=="undefined"&&navigator.vibrate))};},
+takePhoto:async function(opts){
+opts=opts||{};var p=plugins();
+if(isNative()&&p.Camera&&typeof p.Camera.getPhoto==="function"){
+try{var photo=await p.Camera.getPhoto({quality:opts.quality||85,allowEditing:!!opts.allowEditing,resultType:"dataUrl",source:opts.source||"CAMERA"});return{dataUrl:photo.dataUrl||"",format:photo.format||"jpeg",source:"capacitor"};}catch(e){return{dataUrl:"",format:"",source:"capacitor",cancelled:true,error:e&&e.message?e.message:String(e)};}
+}
+if(typeof document==="undefined")return{dataUrl:"",format:"",source:"none",cancelled:true};
+return await new Promise(function(resolve){
+var inp=document.createElement("input");inp.type="file";inp.accept="image/*";if(opts.capture!==false)inp.setAttribute("capture",opts.capture||"environment");inp.style.display="none";
+var done=false;function finish(res){if(done)return;done=true;if(inp.parentNode)inp.parentNode.removeChild(inp);resolve(res);}
+inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return finish({dataUrl:"",format:"",source:"browser",cancelled:true});var r=new FileReader();r.onload=function(){finish({dataUrl:String(r.result||""),format:(f.type||"image/jpeg").split("/")[1]||"jpeg",name:f.name||"",source:"browser"});};r.onerror=function(){finish({dataUrl:"",format:"",source:"browser",error:"read_failed"});};r.readAsDataURL(f);};
+inp.oncancel=function(){finish({dataUrl:"",format:"",source:"browser",cancelled:true});};
+document.body.appendChild(inp);inp.click();
+});
+},
+notify:async function(title,body,opts){
+opts=opts||{};var t=String(title||"تنبيه"),b=String(body||"");var p=plugins();
+if(isNative()&&p.LocalNotifications&&typeof p.LocalNotifications.schedule==="function"){
+try{if(typeof p.LocalNotifications.requestPermissions==="function"){var perm=await p.LocalNotifications.requestPermissions();if(perm&&perm.display==="denied")throw new Error("permission_denied");}var nid=opts.id||Math.floor(Date.now()%2147483000);await p.LocalNotifications.schedule({notifications:[{title:t,body:b,id:nid,schedule:{at:new Date(Date.now()+(opts.delayMs||500))}}]});return{ok:true,id:nid,source:"capacitor"};}catch(e){showMiniToast(t+(b?": "+b:""));return{ok:true,source:"toast",fallbackReason:e&&e.message?e.message:String(e)};}
+}
+if(typeof Notification!=="undefined"){
+try{var st=Notification.permission;if(st==="default"&&typeof Notification.requestPermission==="function")st=await Notification.requestPermission();if(st==="granted"){new Notification(t,{body:b});return{ok:true,source:"web-notification"};}}catch(_){}
+}
+showMiniToast(t+(b?": "+b:""));
+return{ok:true,source:"toast"};
+},
+share:async function(opts){
+opts=opts||{};var payload={title:opts.title||document.title||"",text:opts.text||"",url:opts.url||""};var p=plugins();
+if(isNative()&&p.Share&&typeof p.Share.share==="function"){
+try{await p.Share.share(payload);return{ok:true,source:"capacitor"};}catch(e){return{ok:false,source:"capacitor",error:e&&e.message?e.message:String(e)};}
+}
+if(typeof navigator!=="undefined"&&typeof navigator.share==="function"){
+try{await navigator.share(payload);return{ok:true,source:"web-share"};}catch(e){if(e&&e.name==="AbortError")return{ok:false,cancelled:true,source:"web-share"};}
+}
+var txt=[payload.title,payload.text,payload.url].filter(Boolean).join("\n");
+if(txt&&typeof navigator!=="undefined"&&navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
+try{await navigator.clipboard.writeText(txt);showMiniToast("تم نسخ المحتوى للمشاركة ✓");return{ok:true,source:"clipboard"};}catch(_){}
+}
+if(txt)showMiniToast(txt);
+return{ok:!!txt,source:txt?"toast":"none"};
+},
+saveFile:async function(filename,content,mimeType){
+var name=String(filename||"file.txt"),mime=String(mimeType||"text/plain;charset=utf-8"),text=String(content===undefined||content===null?"":content);var p=plugins();
+if(isNative()&&p.Filesystem&&typeof p.Filesystem.writeFile==="function"){
+try{var out=await p.Filesystem.writeFile({path:name,data:text,directory:"DOCUMENTS",encoding:"utf8"});return{ok:true,uri:out&&out.uri?out.uri:"",source:"capacitor"};}catch(e){try{var out2=await p.Filesystem.writeFile({path:name,data:b64FromStr(text),directory:"DOCUMENTS"});return{ok:true,uri:out2&&out2.uri?out2.uri:"",source:"capacitor"};}catch(_){}}
+}
+try{var blob=new Blob([text],{type:mime});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();if(a.parentNode)a.parentNode.removeChild(a);setTimeout(function(){URL.revokeObjectURL(url);},1500);return{ok:true,source:"browser-download"};}catch(e){return{ok:false,source:"browser-download",error:e&&e.message?e.message:String(e)};}
+},
+haptic:async function(style){
+var lvl=String(style||"medium").toUpperCase();var p=plugins();
+if(isNative()&&p.Haptics){
+try{if(lvl==="LIGHT"||lvl==="MEDIUM"||lvl==="HEAVY"){await p.Haptics.impact({style:lvl});}else if(typeof p.Haptics.vibrate==="function"){await p.Haptics.vibrate({duration:40});}return{ok:true,source:"capacitor"};}catch(_){}
+}
+if(typeof navigator!=="undefined"&&typeof navigator.vibrate==="function"){
+try{var ms=lvl==="LIGHT"?15:(lvl==="HEAVY"?60:30);navigator.vibrate(ms);return{ok:true,source:"web-vibrate"};}catch(_){}
+}
+return{ok:false,source:"none"};
+}
+};
+})();</script>
+<script>window.addEventListener("error",function(e){try{var m=(e.message||"Runtime Error")+(e.lineno?" (line "+e.lineno+")":"");console.error("APPFORGE_ERR:",m);if(window.parent&&window.parent!==window){window.parent.postMessage({type:"APPFORGE_RUNTIME_ERROR",message:m},"*");}}catch(_){}});window.addEventListener("unhandledrejection",function(e){try{var r=e.reason&&e.reason.message?e.reason.message:String(e.reason||"Promise Rejection");console.error("APPFORGE_ERR:",r);if(window.parent&&window.parent!==window){window.parent.postMessage({type:"APPFORGE_RUNTIME_ERROR",message:r},"*");}}catch(_){}});</script>
+<script>
+(function(){
+window.addEventListener("error",function(e){try{parent.postMessage({type:"AF_ERROR",msg:e.message||"Error",line:e.lineno||0},"*");}catch(_){}});
+window.addEventListener("unhandledrejection",function(e){try{parent.postMessage({type:"AF_ERROR",msg:String(e.reason||"Promise Error"),line:0},"*");}catch(_){}});
+const APP_ID="p_1798650215018";const CUR_VER=1;const VER_URL="https://raw.githubusercontent.com/zaaz43707-cell/appforge/main/ota/p_1798650215018/version.json";const STORE_VER="af_ota_ver_"+APP_ID;const STORE_CODE="af_ota_code_"+APP_ID;const STORE_PREV_VER="af_ota_prev_ver_"+APP_ID;const STORE_PREV_CODE="af_ota_prev_code_"+APP_ID;
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function mountOtaFrame(htmlStr){if(document.getElementById("afOtaHost"))return;document.documentElement.style.height="100%";document.body.style.cssText="margin:0;padding:0;height:100%;overflow:hidden;background:#070b14;";document.body.innerHTML="";const f=document.createElement("iframe");f.id="afOtaHost";f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;background:#070b14;";f.setAttribute("allow","autoplay; microphone");f.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads");f.srcdoc=htmlStr;document.body.appendChild(f);}
+try{const savedV=parseInt(localStorage.getItem(STORE_VER)||"0",10);const savedC=localStorage.getItem(STORE_CODE);if(savedV>CUR_VER&&savedC&&!window.__AF_OTA_BOOTED__){window.__AF_OTA_BOOTED__=true;window.addEventListener("DOMContentLoaded",()=>mountOtaFrame(savedC));return;}}catch(_){}
+function mountUI(remote){if(document.getElementById("afOtaFab"))return;const fab=document.createElement("button");fab.id="afOtaFab";fab.style.cssText="position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:calc(14px + env(safe-area-inset-left));z-index:99999;border:0;border-radius:99px;padding:7px 12px;font:700 11px system-ui;background:#0f172a;color:#e2e8f0;border:1px solid #1e293b;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;";const activeV=Math.max(CUR_VER,parseInt(localStorage.getItem(STORE_VER)||"0",10));const hasUpd=remote&&remote.version>activeV;const canRollback=!!localStorage.getItem(STORE_PREV_CODE);fab.textContent=hasUpd?"🔴 تحديث v"+remote.version:"⚙️ v"+activeV;document.body.appendChild(fab);fab.onclick=function(){const old=document.getElementById("afOtaModal");if(old){old.remove();return;}const m=document.createElement("div");m.id="afOtaModal";m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));";m.innerHTML='<div dir="rtl" style="background:#0f172a;color:#f8fafc;border:1px solid #1e293b;border-radius:16px;padding:16px;max-width:320px;width:100%;font-family:system-ui;"><h3 style="margin:0 0 6px;font-size:15px;">⚙️ إعدادات التحديثات</h3><div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">الإصدار الحالي: <b>v'+activeV+'</b><br>بياناتك محفوظة ولن تُمس عند التحديث.</div>'+(hasUpd?'<div style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);padding:8px;border-radius:10px;font-size:12px;margin-bottom:10px;">✨ يتوفر إصدار أحدث <b>v'+remote.version+'</b><br>'+esc(remote.notes||'')+'</div><button id="afDoUpd" style="width:100%;padding:10px;border:0;border-radius:10px;background:#10b981;color:#042016;font-weight:800;cursor:pointer;">⬇️ تنزيل التحديث</button>':'<div style="font-size:12px;color:#10b981;margin-bottom:10px;">✓ أنت تستخدم أحدث إصدار متاح.</div>')+(canRollback?'<button id="afRollback" style="width:100%;margin-top:8px;padding:8px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.15);color:#fcd34d;font-weight:700;cursor:pointer;">↩️ العودة للإصدار السابق</button>':'')+'<button id="afCloseOta" style="width:100%;margin-top:8px;padding:8px;border:1px solid #1e293b;border-radius:10px;background:#152038;color:#fff;cursor:pointer;">إغلاق</button></div>';document.body.appendChild(m);document.getElementById("afCloseOta").onclick=()=>m.remove();const rb=document.getElementById("afRollback");if(rb)rb.onclick=function(){const pc=localStorage.getItem(STORE_PREV_CODE);const pv=localStorage.getItem(STORE_PREV_VER)||String(CUR_VER);if(pc){localStorage.setItem(STORE_VER,pv);localStorage.setItem(STORE_CODE,pc);location.reload();}};const b=document.getElementById("afDoUpd");if(b)b.onclick=async function(){b.textContent="جارٍ التنزيل...";try{const r=await fetch(remote.codeUrl+"?t="+Date.now());if(!r.ok)throw new Error("HTTP "+r.status);const html=await r.text();if(!html.includes("<html")||!html.includes("</html>")||html.length<150)throw new Error("ملف غير مكتمل");const curSaved=localStorage.getItem(STORE_CODE);if(curSaved){localStorage.setItem(STORE_PREV_CODE,curSaved);localStorage.setItem(STORE_PREV_VER,String(activeV));}localStorage.setItem(STORE_VER,String(remote.version));localStorage.setItem(STORE_CODE,html);location.reload();}catch(err){b.textContent="فشل التحديث — لم تتغير نسختك";}};};}
+window.addEventListener("DOMContentLoaded",function(){fetch(VER_URL+"?t="+Date.now()).then(r=>r.ok?r.json():null).then(j=>mountUI(j)).catch(()=>mountUI(null));});
+})();
+</script>
+<!-- APPFORGE_RUNTIME_END -->
 </body>
 </html>
