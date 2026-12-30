@@ -87,6 +87,25 @@
   </div>
 </div>
 
+<div id="afSelfEditOverlay" onclick="if(event.target===this) closeSelfEditModal()">
+  <div class="af-modal" style="max-width:460px;" role="dialog" aria-modal="true">
+    <h3>🛠️ وضع التطوير الذاتي (Self-Edit Mode)</h3>
+    <p>اطلب تطوير أو إضافة ميزة إلى <strong>AppForge نفسه</strong>. يتم قراءة الملف من GitHub، توليد التعديل، ثم إنشاء <strong>Branch جديد وفتح PR</strong> للمراجعة فقط (ممنوع الدفع المباشر لـ <code>main</code>).</p>
+    <label style="margin-top:0;">الملف المستهدف داخل المستودع</label>
+    <select id="selfEditFile"></select>
+    <label>وصف التعديل أو الميزة المطلوبة</label>
+    <textarea id="selfEditPrompt" placeholder="مثال: أضف زر مسح البحث داخل شاشة المشاريع مع أيقونة واضحة..." style="min-height:92px;"></textarea>
+    <div id="selfEditStatus" class="dbg-status" style="margin-top:8px;"></div>
+    <pre id="selfEditPreview" style="display:none;margin-top:8px;background:#040812;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;line-height:1.5;max-height:180px;overflow:auto;white-space:pre-wrap;color:#cbd5e1;direction:rtl;text-align:right;"></pre>
+    <div id="selfEditPrLink"></div>
+    <div class="row wrap-row" style="margin-top:10px;">
+      <button type="button" class="btn btn-primary btn-sm" id="btnSelfEditGenerate" onclick="generateSelfEditProposal()">🧠 توليد اقتراح التعديل</button>
+      <button type="button" class="btn btn-ok btn-sm" id="btnSelfEditCreatePR" onclick="createSelfEditPullRequest()" disabled>🌿 إنشاء Branch وفتح PR</button>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px;" onclick="closeSelfEditModal()">إغلاق</button>
+  </div>
+</div>
+
 <div id="fsOverlay" class="fs-overlay">
   <button class="fs-close" onclick="closeFullscreen()" title="إغلاق">✕</button>
   <iframe id="fsFrame" class="fs-frame" allow="autoplay; microphone" sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads"></iframe>
@@ -748,6 +767,31 @@
           <input type="checkbox" id="expIncludeOta" checked disabled>
           <span>📡 حقن جسر Safe OTA داخل <code>index.html</code> عند التصدير</span>
         </label>
+      </div>
+
+      <div class="card" id="telegramSettingsCard">
+        <div class="proj-head">
+          <h2>🤖 وكيل تلغرام بالخلفية (Telegram Bot Agent)</h2>
+          <span class="tag">GitHub Actions</span>
+        </div>
+        <div class="hint">يعمل مسار <code>.github/workflows/telegram-agent.yml</code> مع <code>scripts/telegram-agent.mjs</code> لاستقبال أوامر <code>/build فكرة التطبيق</code> عبر <code>repository_dispatch</code> أو فحص مجدول كل 30 دقيقة، وبناء التطبيق ونشره على <code>GitHub Pages</code> ثم إرسال الرابط لك في تلغرام.</div>
+        <label>معرّف المحادثة المسموح بها (TELEGRAM_CHAT_ID — غير سري)</label>
+        <input id="tgChatId" dir="ltr" placeholder="مثال: 123456789" disabled>
+        <div class="hint" style="margin-top:4px;">🔒 للأمان، لا تضع <code>TELEGRAM_BOT_TOKEN</code> داخل المتصفح — أضفه فقط كـ <strong>GitHub Secret</strong> في إعدادات المستودع (<code>TELEGRAM_BOT_TOKEN</code>، <code>TELEGRAM_CHAT_ID</code>، <code>GEMINI_API_KEY</code>).</div>
+        <div class="row wrap-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="copyTelegramSecretsChecklist()">📋 نسخ قائمة Secrets</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="copyTelegramDispatchCommand()">📡 نسخ أمر Dispatch</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="openGitHubSecretsPage()">🔗 صفحة Secrets</button>
+        </div>
+      </div>
+
+      <div class="card" id="selfEditSettingsCard">
+        <div class="proj-head">
+          <h2>🛠️ وضع التطوير الذاتي (Self-Edit Mode)</h2>
+          <span class="tag">Branch + PR فقط</span>
+        </div>
+        <div class="hint">يسمح لك بطلب تطوير أو إضافة ميزة إلى <strong>AppForge نفسه</strong>. يقرأ الملف من المستودع، يولّد التعديل بالذكاء الاصطناعي، وينشئ فرع <code>self-edit/*</code> ويفتح Pull Request للمراجعة دون الدفع المباشر لـ <code>main</code>.</div>
+        <button type="button" class="btn btn-ok" onclick="openSelfEditModal()">🛠️ فتح وضع التطوير الذاتي</button>
       </div>
 
       <button class="btn btn-primary" id="btnSaveSet" onclick="saveSettings()" disabled>💾 حفظ وقفل الإعدادات</button>

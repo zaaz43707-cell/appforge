@@ -10,6 +10,7 @@ appforge/
 ├── package.json                  # أوامر البناء والفحص (بدون اعتماديات خارجية)
 ├── scripts/
 │   └── build.mjs                 # مجمّع Node.js بدون اعتماديات يبني index.html من src/
+│   └── telegram-agent.mjs        # وكيل تلغرام بالخلفية (GitHub Actions / Pages — بدون اعتماديات)
 ├── src/
 │   ├── index.template.html       # الهيكل العام (HTML Shell)
 │   ├── ui/
@@ -21,7 +22,7 @@ appforge/
 │   │   └── github-deploy.js      # GitHub API / OTA / ZIP / النشر على GitHub Pages
 │   ├── engine/
 │   │   ├── modals-bridge.js      # المتغيرات الأساسية + النوافذ الداخلية + جسور المعاينة والكونسول
-│   │   ├── storage.js            # IndexedDB v3 + آلة الزمن (10 نسخ) + التنقل والإشعارات
+│   │   ├── storage.js            # IndexedDB v4 + آلة الزمن (10 نسخ) + التنقل والإشعارات
 │   │   ├── visual-editor.js      # المحرر المرئي الحي + القوالب السريعة + حفظ المسودة
 │   │   ├── multifile.js          # المشاريع متعددة الملفات + مستكشف الملفات + التراجع والبحث
 │   │   ├── validator.js          # STRICT_SYSTEM_PROMPT + Tailwind/Lucide + الذاكرة البرمجية + الفاحص
@@ -30,6 +31,7 @@ appforge/
 │   │   ├── pipeline.js           # مسار البناء ذو 3 مراحل + وضع المستشار + فتح الاستوديو
 │   │   ├── multi-agent.js        # استوديو الفريق متعدد الوكلاء (Architect + UI/UX + QA)
 │   │   ├── pyodide-runner.js     # تشغيل Python داخل المتصفح عبر Pyodide / WebAssembly (Lazy Loading)
+│   │   ├── self-edit.js          # وضع التطوير الذاتي (يفتح Branch + PR فقط دون لمس main)
 │   │   └── init.js               # التهيئة الأولية والصوت والمشاريع
 │   └── templates/
 │       ├── offline-templates.js  # القوالب الذكية الأوفلاين
@@ -37,6 +39,7 @@ appforge/
 │       └── multilang-export.js   # قوالب Python / Flutter / Kotlin + GitHub Actions
 └── .github/workflows/
     ├── check-build.yml           # فحص تلقائي لتطابق src/ مع index.html وسلامة الكود
+    ├── telegram-agent.yml        # وكيل تلغرام لبناء ونشر التطبيقات بالخلفية
     └── build-apk.yml             # بناء Android APK تلقائياً عبر Capacitor 6
 ```
 
