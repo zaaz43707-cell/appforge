@@ -309,6 +309,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     + '- اللغة: العربية بالكامل (lang="ar" dir="rtl")\n'
     + '- الثيم: ' + (ctx.style || 'داكن أنيق (#070b14) ببطاقات (#0f172a) وأكسنت سماوي (#06b6d4)') + '\n'
     + modernUiRule2
+    + (typeof GOLD_STANDARD_PROMPT_BLOCK === 'string' ? (GOLD_STANDARD_PROMPT_BLOCK + '\n') : '')
     + '- التجاوب: viewport-fit=cover، min-height:100dvh، env(safe-area-inset-top/bottom/left/right)، input/select/textarea font-size:16px لمنع التكبير التلقائي في iOS.\n'
     + '- ضع جميع الشاشات والأقسام والتبويبات والبطاقات والنماذج والنوافذ المنبثقة (Modals) وحالات الفراغ في index.html بمعرّفات id واضحة.\n'
     + '- اربط <link rel="stylesheet" href="style.css"> داخل <head> و <script src="app.js" defer><\/script> قبل </body>.\n'
@@ -704,6 +705,9 @@ async function generateProject(approvedPlanOverride = null) {
     assets: [],
     updatedAt: new Date().toLocaleString('ar-IQ')
   };
+  if (typeof ensureGoldStandardProjectFiles === 'function') {
+    ensureGoldStandardProjectFiles(project);
+  }
   project.code = compileProjectBundle(project);
   try {
     await idbPut('projects', project);

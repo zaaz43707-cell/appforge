@@ -182,6 +182,7 @@ async function runMultiAgentBuild() {
       + '- اللغة: العربية بالكامل (lang="ar" dir="rtl")\n'
       + '- الثيم: ' + (pStyleVal || 'داكن أنيق (#070b14) ببطاقات (#0f172a) وتدرجات سماوية وبنفسجية متوازنة') + '\n'
       + modernUiRule
+      + (typeof GOLD_STANDARD_PROMPT_BLOCK === 'string' ? (GOLD_STANDARD_PROMPT_BLOCK + '\n') : '')
       + sbEcoRule
       + '- متوافق مع Android وiOS (viewport-fit=cover، min-height:100dvh، safe-area-inset-*، حقول font-size:16px).\n'
       + '- جميع الأزرار والتبويبات والنماذج يجب أن تعمل فعلياً مع بيانات أولية تجريبية عند أول فتح.\n'
@@ -270,6 +271,9 @@ async function runMultiAgentBuild() {
       assets: [],
       updatedAt: new Date().toLocaleString('ar-IQ')
     };
+    if (typeof ensureGoldStandardProjectFiles === 'function') {
+      ensureGoldStandardProjectFiles(project);
+    }
     project.code = compileProjectBundle(project);
     await idbPut('projects', project);
     await saveProjectSnapshot(project, 'نسخة فريق الوكلاء (Multi-Agent) v1');

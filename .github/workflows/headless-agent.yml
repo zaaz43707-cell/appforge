@@ -1,0 +1,84 @@
+name: Secure Headless Agent (Telegram + Discord Fallback)
+
+on:
+  repository_dispatch:
+    types: [headless-build]
+  workflow_dispatch:
+    inputs:
+      idea:
+        description: 'فكرة التطبيق المطلوب توليده (يُفتح له Branch + PR فقط دون لمس main)'
+        required: true
+        type: string
+  schedule:
+    # فحص مجدول كل 30 دقيقة لأوامر /build المصرّح بها فقط من تلغرام
+    - cron: '*/30 * * * *'
+
+# حماية قصوى: البوت لا يملك صلاحية الدفع المباشر على main — ينشئ فرع agent/* ويفتح PR فقط
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  agent-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Secure Headless Agent
+        id: agent
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ALLOWED_CHAT_ID: ${{ secrets.TELEGRAM_ALLOWED_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          AGENT_IDEA: ${{ github.event.client_payload.idea || github.event.inputs.idea || '' }}
+          INCOMING_CHAT_ID: ${{ github.event.client_payload.chat_id || '' }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            node scripts/headless-agent.mjs --mode=telegram-poll
+          elif [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            node scripts/headless-agent.mjs --mode=dispatch
+          else
+            node scripts/headless-agent.mjs --mode=manual
+          fi
+
+      - name: Create Isolated Branch & Open Pull Request (NEVER pushes to main)
+        if: steps.agent.outputs.has_output == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.agent.outputs.branch }}
+          SLUG: ${{ steps.agent.outputs.slug }}
+          MODEL: ${{ steps.agent.outputs.model }}
+          PAGES_URL: ${{ steps.agent.outputs.pages_url }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          case "$BRANCH" in
+            agent/*) ;;
+            *) echo "SECURITY: Refusing to push outside agent/* branch"; exit 1 ;;
+          esac
+          git config user.name "appforge-headless-agent[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add "apps/$SLUG/"
+          git commit -m "feat(headless-agent): generate Gold Standard app $SLUG"
+          git push -u origin "$BRANCH"
+          PR_URL=$(gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "وكيل AppForge: تطبيق جديد ($SLUG)" \
+            --body "تم توليد هذا التطبيق تلقائياً عبر الوكيل الذكي باستخدام \`$MODEL\` داخل فرع معزول (\`$BRANCH\`) دون لمس \`main\`.\n\n- المسار: \`apps/$SLUG/\`\n- رابط GitHub Pages بعد الدمج: $PAGES_URL")
+          echo "Opened PR: $PR_URL"
+          if [ -n "$DISCORD_WEBHOOK_URL" ]; then
+            curl -fsS -H "Content-Type: application/json" \
+              -d "{\"content\":\"🔀 تم فتح Pull Request جديد للتطبيق **$SLUG**:\n$PR_URL\"}" \
+              "$DISCORD_WEBHOOK_URL" || true
+          fi
