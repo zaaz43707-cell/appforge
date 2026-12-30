@@ -719,37 +719,112 @@ async function generateSelfEditProposal() {
       crlfMap.set(o.path, /\r\n/.test(o.content));
     });
 
-    const contextBundle = originals.map(o => {
-      const lines = o.content.replace(/\r\n/g, '\n').split('\n');
-      const numbered = lines.map((ln, idx) => (idx + 1) + ': ' + ln).join('\n');
-      return '=== FILE: ' + o.path + ' (' + lines.length + ' lines) ===\n' + numbered;
-    }).join('\n\n');
+    const extractRequestKeywords = (text) => Array.from(new Set(
+      String(text || '').toLowerCase().match(/[a-z][a-z0-9_-]{2,}|[\u0600-\u06FF]{3,}/g) || []
+    )).slice(0, 14);
 
-    setSelfEditStatus('🧠 3/4 جارٍ توليد Unified Diff / Patch للأسطر المتغيرة فقط (' + originals.length + ' ملفات)...');
-    const editPrompt = 'أنت مهندس برمجيات رئيسي تطور تطبيق AppForge نفسه (معمارية modular داخل src/).\n'
-      + 'المهمة المطلوبة:\n' + req + '\n\n'
-      + (discoveryNote ? ('سبب اختيار الملفات: ' + discoveryNote + '\n\n') : '')
-      + 'قواعد إلزامية صارمة:\n'
-      + '1. حافظ على الترابط الكامل بين جميع الملفات (الدوال، معرّفات DOM، CSS، الاستيرادات/التصديرات).\n'
-      + '2. ممنوع إعادة كتابة الملف كاملاً! أرسل **فقط مقاطع Unified Diff / Patch** للأسطر المتغيرة مع 3 أسطر سياق قبل/بعد كل تغيير (بدون بادئة رقم السطر مثل "12: ").\n'
-      + '3. ممنوع حذف أو اختصار أي دالة أو ميزة غير متعلقة بالطلب، وممنوع // TODO أو alert/prompt/confirm.\n'
-      + '4. إذا عدّلت ملف .js/.mjs يُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
-      + '5. يجب أن يبدأ كل مقطع patch بـ @@ -oldStart,oldCount +newStart,newCount @@ وأن يستخدم بادئة " " للسياق، "-" للمحذوف، و"+" للمضاف.\n'
-      + '6. أعد النتيجة بتنسيق JSON صرف فقط (بدون أي شرح أو تفكير أو Markdown خارج JSON) بهذه الصيغة:\n'
-      + '{"prTitle":"عنوان قصير بالعربي","overallSummary":"ملخص التعديلات بالعربي","files":[{"path":"مسار_الملف","summary":"ملخص ما تعدّل","patch":"@@ -10,4 +10,5 @@\\n context\\n-old\\n+new\\n context"}]}\n\n'
-      + 'سياق الملفات الحالية (أرقام الأسطر للمرجع فقط ولا تكتبها داخل الـ patch):\n' + contextBundle;
+    const buildCompactFileContextChunk = (origObj, maxChars, requestText) => {
+      const lines = origObj.content.replace(/\r\n/g, '\n').split('\n');
+      const fullNumbered = lines.map((ln, idx) => (idx + 1) + ': ' + ln).join('\n');
+      if (fullNumbered.length <= maxChars) {
+        return '=== FILE: ' + origObj.path + ' (' + lines.length + ' lines) ===\n' + fullNumbered;
+      }
+      const keywords = extractRequestKeywords(requestText);
+      const hitIndices = new Set();
+      lines.forEach((ln, idx) => {
+        const low = ln.toLowerCase();
+        if (/^\s*(?:function|async function|const|let|class|CREATE TABLE|@media|#[\w-]+)/.test(ln) || keywords.some(k => low.includes(k))) {
+          for (let j = Math.max(0, idx - 3); j <= Math.min(lines.length - 1, idx + 4); j++) {
+            hitIndices.add(j);
+          }
+        }
+      });
+      const selected = Array.from(hitIndices).sort((a, b) => a - b);
+      const out = [];
+      let prev = -2;
+      let usedLen = 0;
+      for (const idx of selected) {
+        if (idx > prev + 1) out.push('... (lines ' + (prev + 2) + '..' + idx + ' summarized) ...');
+        const row = (idx + 1) + ': ' + lines[idx];
+        if (usedLen + row.length > maxChars) {
+          out.push('... (remaining lines omitted to fit safe payload cap) ...');
+          break;
+        }
+        out.push(row);
+        usedLen += row.length + 1;
+        prev = idx;
+      }
+      if (!out.length) {
+        return '=== FILE: ' + origObj.path + ' (' + lines.length + ' lines — head preview) ===\n' + fullNumbered.slice(0, maxChars);
+      }
+      return '=== FILE: ' + origObj.path + ' (' + lines.length + ' lines — focused context chunk) ===\n' + out.join('\n');
+    };
 
-    const aiRes = await callSelfEditStrongAI(gemKey, editPrompt, {
-      temperature: 0.1,
-      maxOutputTokens: 16384,
-      maxContinuations: 1,
-      queueGapMs: 2000,
-      onUsedModel: trackModel
-    });
-    if (aiRes.isLite) setSelfEditLiteWarning(true, aiRes.model);
+    const splitFilesIntoChunks = (list, maxChunkChars = 14000) => {
+      const batches = [];
+      let curBatch = [];
+      let curLen = 0;
+      for (const o of list) {
+        const chunkText = buildCompactFileContextChunk(o, 6500, req);
+        if (curBatch.length && (curLen + chunkText.length) > maxChunkChars) {
+          batches.push(curBatch);
+          curBatch = [];
+          curLen = 0;
+        }
+        curBatch.push({ orig: o, chunkText });
+        curLen += chunkText.length;
+      }
+      if (curBatch.length) batches.push(curBatch);
+      return batches;
+    };
+
+    const batches = splitFilesIntoChunks(originals, 14000);
+    const mergedFiles = [];
+    let prTitleAcc = '';
+    const summaryAcc = [];
+
+    for (let bi = 0; bi < batches.length; bi++) {
+      const batch = batches[bi];
+      const batchLabel = batches.length > 1 ? (' (دفعة ' + (bi + 1) + '/' + batches.length + ')') : '';
+      const contextBundle = batch.map(item => item.chunkText).join('\n\n');
+
+      setSelfEditStatus('🧠 3/4 جارٍ توليد Unified Diff / Patch' + batchLabel + ' (' + batch.length + ' ملف)...');
+      const editPrompt = 'أنت مهندس برمجيات رئيسي تطور تطبيق AppForge نفسه (معمارية modular داخل src/).\n'
+        + 'المهمة المطلوبة:\n' + req + '\n\n'
+        + (discoveryNote ? ('سبب اختيار الملفات: ' + discoveryNote + '\n\n') : '')
+        + (batches.length > 1 ? ('ملاحظة: هذه هي الدفعة ' + (bi + 1) + ' من أصل ' + batches.length + ' من ملفات المهمة.\n\n') : '')
+        + 'قواعد إلزامية صارمة:\n'
+        + '1. حافظ على الترابط الكامل بين جميع الملفات (الدوال، معرّفات DOM، CSS، الاستيرادات/التصديرات).\n'
+        + '2. ممنوع إعادة كتابة الملف كاملاً! أرسل **فقط مقاطع Unified Diff / Patch** للأسطر المتغيرة مع 3 أسطر سياق قبل/بعد كل تغيير (بدون بادئة رقم السطر مثل "12: ").\n'
+        + '3. ممنوع حذف أو اختصار أي دالة أو ميزة غير متعلقة بالطلب، وممنوع // TODO أو alert/prompt/confirm.\n'
+        + '4. إذا عدّلت ملف .js/.mjs يُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
+        + '5. يجب أن يبدأ كل مقطع patch بـ @@ -oldStart,oldCount +newStart,newCount @@ وأن يستخدم بادئة " " للسياق، "-" للمحذوف، و"+" للمضاف.\n'
+        + '6. أعد النتيجة بتنسيق JSON صرف فقط (بدون أي شرح أو تفكير أو Markdown خارج JSON) بهذه الصيغة:\n'
+        + '{"prTitle":"عنوان قصير بالعربي","overallSummary":"ملخص التعديلات بالعربي","files":[{"path":"مسار_الملف","summary":"ملخص ما تعدّل","patch":"@@ -10,4 +10,5 @@\\n context\\n-old\\n+new\\n context"}]}\n\n'
+        + 'سياق الملفات الحالية (أرقام الأسطر للمرجع فقط ولا تكتبها داخل الـ patch):\n' + contextBundle;
+
+      const aiRes = await callSelfEditStrongAI(gemKey, editPrompt, {
+        temperature: 0.1,
+        maxOutputTokens: 16384,
+        maxContinuations: 1,
+        queueGapMs: 2000,
+        maxPromptChars: 18000,
+        onStatus: (msg) => setSelfEditStatus(msg, 'warn'),
+        onUsedModel: trackModel
+      });
+      if (aiRes.isLite) setSelfEditLiteWarning(true, aiRes.model);
+      const parsedBatch = parseSelfEditJsonResponse(aiRes.text);
+      if (!prTitleAcc && parsedBatch.prTitle) prTitleAcc = parsedBatch.prTitle;
+      if (parsedBatch.overallSummary) summaryAcc.push(parsedBatch.overallSummary);
+      mergedFiles.push(...parsedBatch.files);
+    }
 
     setSelfEditStatus('🧪 4/4 جارٍ تطبيق الـ Patch وفحص الصيغة (Syntax) وحارس عدد الأسطر...');
-    const parsed = parseSelfEditJsonResponse(aiRes.text);
+    const parsed = {
+      prTitle: prTitleAcc,
+      overallSummary: summaryAcc.join(' · '),
+      files: mergedFiles
+    };
     const preparedFiles = [];
     let hasGuardWarning = false;
 
@@ -803,8 +878,8 @@ async function generateSelfEditProposal() {
       overallSummary: parsed.overallSummary || ('تعديل ' + preparedFiles.length + ' ملفات'),
       files: preparedFiles,
       hasGuardWarning,
-      model: aiRes.model || lastModel,
-      usedLite: !!(aiRes.isLite || anyLite)
+      model: lastModel || 'CloudProxy',
+      usedLite: !!anyLite
     };
 
     renderSelfEditDiffViewer(selfEditDraft);
@@ -813,7 +888,7 @@ async function generateSelfEditProposal() {
     } else {
       setSelfEditStatus('✓ تم تطبيق الـ Patch وفحص ' + preparedFiles.length + ' ملفات بنجاح — راجع الفروقات ثم اضغط «إنشاء Branch وفتح PR».', 'ok');
     }
-    logDiag('[Self-Edit] Patch proposal ready (' + preparedFiles.length + ' files -> ' + branch + ', warn=' + hasGuardWarning + ', lite=' + selfEditDraft.usedLite + ')');
+    logDiag('[Self-Edit] Patch proposal ready (' + preparedFiles.length + ' files, ' + batches.length + ' chunk(s) -> ' + branch + ', warn=' + hasGuardWarning + ', lite=' + selfEditDraft.usedLite + ')');
   } catch (e) {
     setSelfEditStatus('❌ تعذّر توليد التعديل: ' + e.message, 'err');
     logDiag('[Self-Edit] ERROR: ' + e.message);

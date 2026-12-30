@@ -3927,6 +3927,93 @@ function extractPromptTextFromBody(bodyObj) {
   return parts.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('\n').trim();
 }
 
+// === تقسيم الحمولة الكبيرة وتلخيص السياق المنظم لمنع 413 / 429 ===
+const AI_SAFE_PROMPT_MAX_CHARS = 18000;
+const AI_413_RETRY_CAPS = [11000, 7000, 4500];
+const AI_429_RETRY_DELAY_MS = 2500;
+
+function isPayloadTooLargeError(status, message) {
+  if (Number(status) === 413) return true;
+  const s = String(message || '').toLowerCase();
+  return /413|payload too large|request entity too large|context[_ ]length[_ ]exceeded|maximum context length|too many tokens|tokens per minute|request too large|prompt is too long|exceeds.*token/.test(s);
+}
+
+function summarizeLargeContextText(rawText, maxChars = 4000) {
+  const text = String(rawText || '');
+  if (text.length <= maxChars) return text;
+  const lines = text.split(/\r?\n/);
+  const keyLines = [];
+  for (const ln of lines) {
+    const t = ln.trim();
+    if (!t) continue;
+    if (/^(?:===|---|\/\/\s*===|\/\*\s*===|function\s+|async\s+function\s+|const\s+[A-Za-z0-9_]+\s*=|class\s+|CREATE\s+TABLE|ALTER\s+TABLE|@media|#[\w-]+\{|\.[\w-]+\{|<<<|id=")/.test(t) || /data-view=|data-sub=/.test(t)) {
+      keyLines.push(t.slice(0, 140));
+    }
+    if (keyLines.length >= 90) break;
+  }
+  const summary = keyLines.length
+    ? ('[ملخص منظم للأجزاء الكبيرة — ' + text.length + ' حرفاً / ' + lines.length + ' سطراً]\n' + keyLines.join('\n'))
+    : ('[محتوى طويل تم تلخيصه تلقائياً — ' + text.length + ' حرفاً]');
+  return summary.length > maxChars ? summary.slice(0, maxChars) : summary;
+}
+
+function compactLargePrompt(promptText, maxChars = AI_SAFE_PROMPT_MAX_CHARS) {
+  const text = String(promptText || '').trim();
+  const limit = Math.max(2000, Number(maxChars) || AI_SAFE_PROMPT_MAX_CHARS);
+  if (text.length <= limit) return text;
+  const headLen = Math.floor(limit * 0.42);
+  const tailLen = Math.floor(limit * 0.30);
+  const midBudget = Math.max(400, limit - headLen - tailLen - 120);
+  const head = text.slice(0, headLen);
+  const middle = text.slice(headLen, text.length - tailLen);
+  const tail = text.slice(text.length - tailLen);
+  const midSummary = summarizeLargeContextText(middle, midBudget);
+  return head + '\n\n' + midSummary + '\n\n...[نهاية التعليمات والعقد الكامل]...\n' + tail;
+}
+
+function chunkPromptText(promptText, chunkMaxChars = 12000) {
+  const text = String(promptText || '');
+  const cap = Math.max(2000, Number(chunkMaxChars) || 12000);
+  if (text.length <= cap) return [text];
+  const chunks = [];
+  let cursor = 0;
+  while (cursor < text.length) {
+    let end = Math.min(text.length, cursor + cap);
+    if (end < text.length) {
+      const nl = text.lastIndexOf('\n', end);
+      if (nl > cursor + Math.floor(cap * 0.5)) end = nl + 1;
+    }
+    chunks.push(text.slice(cursor, end));
+    cursor = end;
+  }
+  return chunks;
+}
+
+function cloneBodyWithPrompt(bodyObj, newPromptText) {
+  const cloned = Object.assign({}, bodyObj || {});
+  cloned.contents = [{ parts: [{ text: String(newPromptText || '') }] }];
+  return cloned;
+}
+
+async function waitWithAbort(ms, signal) {
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      reject(abortErr);
+    };
+    if (signal) {
+      if (signal.aborted) return onAbort();
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+  });
+}
+
 // === قراءة البث التدريجي (SSE Streaming) من Gemini مع مهلة أول استجابة صارمة (35 ثانية) ===
 async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
   const firstTimeoutMs = opts.firstResponseTimeoutMs || AI_FIRST_RESPONSE_TIMEOUT_MS;
@@ -4484,7 +4571,15 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
   if (!/^https?:\/\//i.test(endpoint)) {
     throw new Error('رابط البروكسي السحابي غير صالح');
   }
-  const promptText = extractPromptTextFromBody(bodyObj);
+  const rawPromptText = extractPromptTextFromBody(bodyObj);
+  const maxPromptCap = opts.maxPromptChars || AI_SAFE_PROMPT_MAX_CHARS;
+  const promptText = rawPromptText.length > maxPromptCap
+    ? compactLargePrompt(rawPromptText, maxPromptCap)
+    : rawPromptText;
+  if (rawPromptText.length > maxPromptCap) {
+    logDiag('CloudProxy compacted prompt: ' + rawPromptText.length + ' -> ' + promptText.length + ' chars');
+    if (opts.onStatus) opts.onStatus('📦 تم تلخيص الحمولة الكبيرة (' + rawPromptText.length + ' ← ' + promptText.length + ' حرف) لمنع خطأ 413...');
+  }
   const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
   const messages = opts.useSystemPrompt !== false
     ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
@@ -4508,10 +4603,17 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
     });
     if (!res.ok) {
       let errDetail = '';
-      try { errDetail = (await res.text()).slice(0, 140); } catch (_) {}
+      try { errDetail = (await res.text()).slice(0, 180); } catch (_) {}
       const msg = 'HTTP ' + res.status + ' (' + baseLabel + ')' + (errDetail ? (': ' + errDetail) : '');
       recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: res.status, latencyMs: Date.now() - t0, error: msg });
       logDiag('CloudProxy error: ' + msg);
+      if (isPayloadTooLargeError(res.status, errDetail)) {
+        const pErr = new Error('حجم الطلب كبير جداً (' + res.status + ') — جارٍ تقليص السياق وإعادة المحاولة بأمان');
+        pErr.status = 413;
+        pErr.code = 'PAYLOAD_TOO_LARGE';
+        pErr.isPayloadTooLarge = true;
+        throw pErr;
+      }
       if (res.status === 429) {
         const hasBackupKeys = getGeminiKeys().length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0;
         if (hasBackupKeys) setCooldown('model429::proxy::default', COOLDOWN_429_MS);
@@ -4567,6 +4669,13 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
       if (parsedJson && typeof parsedJson === 'object') {
         if (parsedJson.error) {
           const eMsg = typeof parsedJson.error === 'string' ? parsedJson.error : (parsedJson.error.message || JSON.stringify(parsedJson.error));
+          if (isPayloadTooLargeError(parsedJson.error.status || parsedJson.error.code, eMsg)) {
+            const pErr = new Error('حجم الطلب كبير جداً (413): ' + eMsg);
+            pErr.status = 413;
+            pErr.code = 'PAYLOAD_TOO_LARGE';
+            pErr.isPayloadTooLarge = true;
+            throw pErr;
+          }
           throw new Error('CloudProxy: ' + eMsg);
         }
         const ext = extractProxyText(parsedJson);
@@ -4624,6 +4733,24 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
   const errors = [];
   let geminiRetryFlashUsed = false;
   let geminiHitModel429 = false;
+  let compactLevel = 0;
+  let activeBody = bodyObj;
+  let proxy429Retried = false;
+
+  const tryCompactBodyFor413 = (err) => {
+    const isTooLarge = err && (err.isPayloadTooLarge || isPayloadTooLargeError(err.status, err.message));
+    if (!isTooLarge || compactLevel >= AI_413_RETRY_CAPS.length) return false;
+    const cap = AI_413_RETRY_CAPS[compactLevel++];
+    const origTxt = extractPromptTextFromBody(activeBody);
+    const nextTxt = compactLargePrompt(origTxt, cap);
+    if (nextTxt.length >= origTxt.length && compactLevel >= AI_413_RETRY_CAPS.length) return false;
+    activeBody = cloneBodyWithPrompt(activeBody, nextTxt);
+    const note = '📦 حجم الطلب تجاوز الحد (413) — إعادة المحاولة بسياق مختصر (' + nextTxt.length + ' حرف)...';
+    logDiag('Auto-compact 413 retry level ' + compactLevel + ': ' + origTxt.length + ' -> ' + nextTxt.length + ' chars');
+    if (opts.onStatus) opts.onStatus(note);
+    toast(note);
+    return true;
+  };
 
   const promoteFastFailover = (reasonLabel) => {
     if (opts.providerOnly) return;
@@ -4658,12 +4785,29 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
         if (hasOther) continue;
       }
       try {
-        return await callCloudProxyProvider(bodyObj, opts);
+        return await callCloudProxyProvider(activeBody, opts);
       } catch (pxErr) {
         if (pxErr && pxErr.name === 'AbortError') throw pxErr;
+        if (tryCompactBodyFor413(pxErr)) {
+          attempted.delete('proxy');
+          queue.unshift('proxy');
+          continue;
+        }
+        const hasBackup = !opts.providerOnly && (getGeminiKeys(apiKey).length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0);
+        if (pxErr && pxErr.status === 429 && !hasBackup && !proxy429Retried) {
+          proxy429Retried = true;
+          const retryDelay = opts.retry429DelayMs !== undefined ? opts.retry429DelayMs : AI_429_RETRY_DELAY_MS;
+          const msg429 = '⏳ ضغط حصص (HTTP 429) — إعادة محاولة مضبوطة خلال ' + (retryDelay / 1000).toFixed(1) + 's...';
+          if (opts.onStatus) opts.onStatus(msg429);
+          toast(msg429);
+          await waitWithAbort(retryDelay, opts.signal);
+          attempted.delete('proxy');
+          queue.unshift('proxy');
+          continue;
+        }
         errors.push('CloudProxy: ' + pxErr.message);
         logDiag('CloudProxy fallback -> next (' + pxErr.message + ')');
-        if (!opts.providerOnly && (getGeminiKeys(apiKey).length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0)) {
+        if (hasBackup) {
           toast('⚠️ تعذّر البروكسي السحابي — جارٍ التحويل للمزوّد البديل...');
         }
       }
@@ -4675,12 +4819,19 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
       const indexed = keys.map((k, idx) => ({ k, idx, cooling: isOnCooldown('gemkey::' + keyFingerprint(k)) }));
       indexed.sort((a, b) => Number(a.cooling) - Number(b.cooling));
       let fastReason = '';
+      let compacted = false;
       for (const item of indexed) {
         const keyLabel = keys.length > 1 ? ('K' + (item.idx + 1)) : '';
         try {
-          return await generateWithSingleGeminiKey(item.k, keyLabel, bodyObj, opts);
+          return await generateWithSingleGeminiKey(item.k, keyLabel, activeBody, opts);
         } catch (ge) {
           if (ge && ge.name === 'AbortError') throw ge;
+          if (tryCompactBodyFor413(ge)) {
+            attempted.delete('gemini');
+            queue.unshift('gemini');
+            compacted = true;
+            break;
+          }
           errors.push('Gemini' + (keyLabel ? '[' + keyLabel + ']' : '') + ': ' + ge.message);
           logDiag('Key rotation -> next (failed ' + (keyLabel || 'K1') + ': ' + ge.message + ')');
           if (ge && (ge.fastFailover || ge.status === 429 || ge.code === 'FIRST_RESPONSE_TIMEOUT' || ge.code === 'EMPTY_STREAM')) {
@@ -4692,6 +4843,7 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
           }
         }
       }
+      if (compacted) continue;
       if (!opts.providerOnly) {
         if (fastReason) {
           promoteFastFailover(fastReason);
@@ -4706,9 +4858,14 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
         ? Object.assign({}, opts, { preferModel: opts.preferModel || 'openai/gpt-oss-120b' })
         : opts;
       try {
-        return await callOpenAICompatProvider(provider, bodyObj, callOpts);
+        return await callOpenAICompatProvider(provider, activeBody, callOpts);
       } catch (pe) {
         if (pe && pe.name === 'AbortError') throw pe;
+        if (tryCompactBodyFor413(pe)) {
+          attempted.delete(provider);
+          queue.unshift(provider);
+          continue;
+        }
         errors.push(provider + ': ' + pe.message);
         logDiag('Provider fallback -> next (' + provider + ': ' + pe.message + ')');
         if (!opts.providerOnly && provider === 'openrouter' && !attempted.has('groq') && getProviderKeys('groq').length > 0) {
@@ -6755,19 +6912,23 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     onModel: cb.onModel,
     onChunk: cb.onChunk,
     onContinue: cb.onContinue,
+    onStatus: cb.onStatus,
     onUsedModel: trackModel
   };
+  const safePlanForPrompt = (raw) => (typeof compactLargePrompt === 'function' ? compactLargePrompt(raw, 4500) : String(raw || '').slice(0, 4500));
 
   // --- المرحلة 1/3: خطة الميزات وهيكل المشروع + schema.sql (تُتخطّى عند اعتماد خطة المبرمج المستشار) ---
   let planText = String(ctx.approvedPlan || '').trim();
   let finalSql = String(ctx.approvedSql || ctx.defaultSql || '');
   if (planText) {
     setGenStageUI(2, [1]);
+    if (cb.onStage) cb.onStage(2, 32, 'المرحلة 1/3 مكتملة (خطة معتمدة) — تجهيز المرحلة 2/3...');
     logDiag('Stage 1/3 skipped (using approved Architect Mode plan, ' + planText.length + ' chars)');
   } else {
     setGenStageUI(1, []);
-    if (cb.onStage) cb.onStage(1, 10, 'المرحلة 1/3: تخطيط هيكل المشروع والميزات وملف schema.sql...');
+    if (cb.onStage) cb.onStage(1, 8, 'المرحلة 1/3: تجهيز هيكل المشروع والميزات وملف schema.sql...');
     try {
+      const safeDesc1 = typeof compactLargePrompt === 'function' ? compactLargePrompt(ctx.desc, 5000) : String(ctx.desc || '');
       const p1 = 'أنت مهندس معماري برمجي. أنتج خطة تنفيذية دقيقة ومختصرة لمشروع ويب عربي + مخطط SQL.\n'
         + 'المشروع: ' + ctx.name + '\n'
         + 'القالب: ' + ctx.preset + '\n'
@@ -6776,7 +6937,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         + 'ربط Supabase: ' + (ctx.useSupabase ? 'مفعّل' : 'غير مفعّل') + (ctx.useAuth ? ' مع تسجيل دخول' : '') + '\n'
         + (ctx.style ? 'طراز التصميم: ' + ctx.style + '\n' : '')
         + (ctx.ecoContext || '')
-        + 'وصف المستخدم: ' + ctx.desc + '\n\n'
+        + 'وصف المستخدم: ' + safeDesc1 + '\n\n'
         + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
         + '<<<PLAN>>>\n'
         + '- قائمة جميع الشاشات/التبويبات المطلوبة بدون اختصار\n'
@@ -6787,6 +6948,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         + '<<<SQL>>>\n'
         + ((ctx.useSupabase || ctx.useEcosystem) ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS' + (ctx.useEcosystem ? (' ببادئة ' + ctx.ecoPrefix) : '') + ' وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
         + '\n<<<END:SQL>>>';
+      if (cb.onMilestone) cb.onMilestone(14, 'المرحلة 1/3: إرسال طلب التخطيط للمزوّد...');
       const r1 = await callAiWithAutoContinue(gemKey, p1, Object.assign({}, baseOpts, {
         temperature: 0.2,
         maxOutputTokens: 8192,
@@ -6794,6 +6956,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
       }));
       stageModels.push('1:' + r1.model);
+      if (cb.onMilestone) cb.onMilestone(28, 'المرحلة 1/3: استخراج الخطة ومخطط SQL...');
       planText = parseTaggedBlock(r1.text, 'PLAN') || stripFence(r1.text).slice(0, 2500);
       const sqlCandidate = parseTaggedBlock(r1.text, 'SQL');
       if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
@@ -6818,12 +6981,12 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
 
   // --- المرحلة 2/3: ملفات التصميم الكاملة (index.html + style.css) ---
   setGenStageUI(2, [1]);
-  if (cb.onStage) cb.onStage(2, 34, 'المرحلة 2/3: بناء التصميم الكامل (index.html + style.css) بدون اختصار...');
+  if (cb.onStage) cb.onStage(2, 32, 'المرحلة 2/3: تجهيز التصميم الكامل (index.html + style.css)...');
   const p2 = 'أنت مصمم واجهات محترف. ابنِ التصميم الكامل للتطبيق بناءً على الخطة التالية، بدون أي اختصار أو تقليص لعدد التبويبات أو البطاقات أو النماذج:\n\n'
-    + '=== خطة المشروع ===\n' + planText + '\n\n'
+    + '=== خطة المشروع ===\n' + safePlanForPrompt(planText) + '\n\n'
     + '=== مواصفات التصميم ===\n'
     + '- اسم المشروع: ' + ctx.name + '\n'
-    + '- فكرة المستخدم الكاملة: ' + ctx.desc + '\n'
+    + '- فكرة المستخدم الكاملة: ' + (typeof compactLargePrompt === 'function' ? compactLargePrompt(ctx.desc, 4000) : ctx.desc) + '\n'
     + '- اللغة: العربية بالكامل (lang="ar" dir="rtl")\n'
     + '- الثيم: ' + (ctx.style || 'داكن أنيق (#070b14) ببطاقات (#0f172a) وأكسنت سماوي (#06b6d4)') + '\n'
     + modernUiRule2
@@ -6840,6 +7003,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     + '<<<FILE:index.html>>>\n<!DOCTYPE html>...\n<<<END:FILE:index.html>>>\n'
     + '<<<FILE:style.css>>>\n/* كل التنسيقات الكاملة */\n<<<END:FILE:style.css>>>';
 
+  if (cb.onMilestone) cb.onMilestone(36, 'المرحلة 2/3: إرسال طلب التصميم للمزوّد...');
   const r2 = await callAiWithAutoContinue(gemKey, p2, Object.assign({}, baseOpts, {
     temperature: 0.25,
     maxOutputTokens: 65536,
@@ -6847,16 +7011,18 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     isComplete: (t) => t.includes('<<<END:FILE:style.css>>>') || (/<\/html>/i.test(t) && (t.includes('<<<FILE:style.css>>>') || /<style/i.test(t)))
   }));
   stageModels.push('2:' + r2.model);
+  if (cb.onMilestone) cb.onMilestone(56, 'المرحلة 2/3: تحليل index.html و style.css...');
   let design = parseStage2DesignOutput(r2.text);
   if (!design.html || !/<body/i.test(design.html)) {
     throw new Error('المرحلة 2/3 لم تُرجِع بنية HTML كاملة');
   }
   design.html = ensureModernUiLibs(ensureLinkedAssets(design.html, true, true), useModernUi);
+  if (cb.onMilestone) cb.onMilestone(61, 'المرحلة 2/3: تم ربط ملفات التصميم والمكتبات ✓');
   logDiag('Stage 2/3 complete (' + r2.model + ', html=' + design.html.length + ', css=' + design.css.length + ', modernUi=' + useModernUi + ')');
 
   // --- المرحلة 3/3: ملف البرمجة الكامل (app.js) لربط كل زر وميزة ---
   setGenStageUI(3, [1, 2]);
-  if (cb.onStage) cb.onStage(3, 66, 'المرحلة 3/3: كتابة المنطق الكامل (app.js) وربط جميع الأزرار...');
+  if (cb.onStage) cb.onStage(3, 64, 'المرحلة 3/3: استخراج عقد العناصر (DOM Contract)...');
   const contract = extractDomContract(design.html);
   const sbRule = ctx.useSupabase
     ? ('- قاعدة بيانات Supabase مفعّلة: استخدم window.afDB.table("' + primaryTable + '") بالدوال async: list() و add(row) و update(id, patch) و remove(id) (تعود تلقائياً لـ localStorage عند عدم الاتصال).' + (ctx.useAuth ? ' واستخدم window.afAuth (signUp/signIn/signOut/getUser) لشاشة الحساب.' : '') + '\n')
@@ -6866,10 +7032,10 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     : '';
 
   let p3 = 'أنت مهندس JavaScript محترف. اكتب ملف app.js الكامل 100% لربط كل عنصر وزر وتبويب ونموذج وModal داخل index.html بدون أي اختصار أو // TODO أو هياكل فارغة (No Stubs):\n\n'
-    + '=== خطة المشروع ===\n' + planText + '\n\n'
+    + '=== خطة المشروع ===\n' + safePlanForPrompt(planText) + '\n\n'
     + '=== عقد العناصر (DOM Contract) المستخرج من index.html ===\n'
-    + 'المعرّفات (IDs): ' + (contract.ids.join(', ') || 'لا يوجد') + '\n'
-    + 'الدوال المطلوبة (inline handlers): ' + (contract.handlers.join(', ') || 'اربط عبر addEventListener') + '\n\n'
+    + 'المعرّفات (IDs): ' + (contract.ids.slice(0, 80).join(', ') || 'لا يوجد') + '\n'
+    + 'الدوال المطلوبة (inline handlers): ' + (contract.handlers.slice(0, 60).join(', ') || 'اربط عبر addEventListener') + '\n\n'
     + '=== قواعد إلزامية ===\n'
     + sbRule
     + lucideRule
@@ -6887,6 +7053,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
   let appJs = '';
   let lastJsIssues = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
+    if (cb.onMilestone) cb.onMilestone(attempt === 1 ? 68 : 78, 'المرحلة 3/3: توليد منطق app.js (محاولة ' + attempt + '/2)...');
     const r3 = await callAiWithAutoContinue(gemKey, p3, Object.assign({}, baseOpts, {
       temperature: attempt === 1 ? 0.2 : 0.1,
       maxOutputTokens: 65536,
@@ -6894,6 +7061,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
       isComplete: (t) => t.includes('<<<END:FILE:app.js>>>') || hasBalancedBracesRough(stripFence(parseTaggedBlock(t, 'FILE:app.js') || t))
     }));
     stageModels.push('3.' + attempt + ':' + r3.model);
+    if (cb.onMilestone) cb.onMilestone(86, 'المرحلة 3/3: فحص صيغة JavaScript وNo Stubs...');
     let candidate = parseTaggedBlock(r3.text, 'FILE:app.js') || stripFence(r3.text);
     candidate = candidate.replace(/^<script[^>]*>/i, '').replace(/<\/script>\s*$/i, '').trim();
     lastJsIssues = validateJsModule(candidate);
@@ -6906,7 +7074,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     if (attempt < 2) {
       p3 = 'الكود السابق لملف app.js احتوى على الأخطاء التالية:\n- ' + lastJsIssues.join('\n- ')
         + '\n\nأعد كتابة ملف app.js كاملاً من الصفر بدون أي تعليقات اختصار وبدون alert/prompt/confirm وبصيغة JavaScript سليمة 100%.\n'
-        + 'المعرّفات: ' + contract.ids.join(', ') + '\nالدوال: ' + contract.handlers.join(', ');
+        + 'المعرّفات: ' + contract.ids.slice(0, 80).join(', ') + '\nالدوال: ' + contract.handlers.slice(0, 60).join(', ');
     }
   }
   if (lastJsIssues.length > 0 && /Syntax/.test(lastJsIssues.join(' '))) {
@@ -6914,6 +7082,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
   }
 
   setGenStageUI(0, [1, 2, 3]);
+  if (cb.onMilestone) cb.onMilestone(90, 'اكتملت المراحل الـ 3 — جارٍ الفحص الصامت بالخلفية...');
   return {
     files: {
       'index.html': design.html,
@@ -7086,16 +7255,38 @@ async function generateProject(approvedPlanOverride = null) {
     let rafId = null;
     let latestText = '';
     let activeModel = '';
-    let stageBasePct = 10;
-    let stageSpanPct = 22;
+    let stageBasePct = 8;
+    let stageCapPct = 27;
+    let stageCurrentPct = 8;
     let stageLabel = 'المرحلة 1/3';
+    let stageStatusNote = '';
+    let stageStartedAt = Date.now();
+    let gotStageStream = false;
+
+    const pushProgress = (pct, text) => {
+      const safePct = Math.max(stageCurrentPct, Math.min(99, Math.round(pct)));
+      stageCurrentPct = safePct;
+      setGenProgress(true, safePct, text);
+    };
+
+    const progressTickTimer = setInterval(() => {
+      if (gotStageStream || stageCurrentPct >= stageCapPct) return;
+      const elapsedSec = (Date.now() - stageStartedAt) / 1000;
+      const band = Math.max(1, stageCapPct - stageBasePct);
+      const easePct = stageBasePct + Math.round(band * (1 - Math.exp(-elapsedSec / 9)));
+      const nextPct = Math.min(stageCapPct, Math.max(stageCurrentPct + (elapsedSec > 1.2 ? 1 : 0), easePct));
+      const label = stageStatusNote || (stageLabel + ' · انتظار رد المزوّد (' + elapsedSec.toFixed(1) + 's)...');
+      pushProgress(nextPct, label);
+    }, 650);
+
     const flushStreamUI = () => {
       rafId = null;
       const len = latestText.length;
       const lines = len ? (latestText.match(/\n/g) || []).length + 1 : 0;
       const kb = (len / 1024).toFixed(1);
-      const pct = Math.min(stageBasePct + stageSpanPct, stageBasePct + Math.round(stageSpanPct * (1 - Math.exp(-len / 4500))));
-      setGenProgress(true, pct, stageLabel + ' · (' + lines + ' سطر)...');
+      const span = Math.max(1, stageCapPct - stageBasePct);
+      const pct = Math.min(stageCapPct, stageBasePct + Math.round(span * (1 - Math.exp(-len / 4500))));
+      pushProgress(pct, (stageStatusNote || stageLabel) + ' · (' + lines + ' سطر)...');
       if (metaSize) metaSize.textContent = kb + ' KB · ' + len + ' chars';
       if (metaModel && activeModel) metaModel.textContent = 'model: ' + activeModel;
       if (liveEl && streamPreviewOpen) {
@@ -7114,10 +7305,23 @@ async function generateProject(approvedPlanOverride = null) {
       }, {
         onStage: (num, pct, text) => {
           stageBasePct = pct;
-          stageSpanPct = num === 1 ? 20 : 28;
+          stageCapPct = num === 1 ? 27 : (num === 2 ? 55 : 85);
           stageLabel = 'المرحلة ' + num + '/3';
+          stageStatusNote = '';
+          stageStartedAt = Date.now();
+          gotStageStream = false;
           latestText = '';
-          setGenProgress(true, pct, text);
+          pushProgress(pct, text);
+        },
+        onMilestone: (pct, text) => {
+          stageBasePct = Math.max(stageBasePct, pct);
+          stageStatusNote = '';
+          stageStartedAt = Date.now();
+          pushProgress(pct, text);
+        },
+        onStatus: (note) => {
+          stageStatusNote = String(note || '');
+          pushProgress(stageCurrentPct, stageStatusNote);
         },
         onModel: (m, isStream) => {
           activeModel = m;
@@ -7131,13 +7335,15 @@ async function generateProject(approvedPlanOverride = null) {
           }
         },
         onContinue: (c, maxC) => {
-          setGenProgress(true, stageBasePct + stageSpanPct - 2, '↻ إكمال الكود تلقائياً (' + c + '/' + maxC + ')...');
+          pushProgress(Math.max(stageCurrentPct, stageCapPct - 2), '↻ إكمال الكود تلقائياً (' + c + '/' + maxC + ')...');
         },
         onChunk: (fullTxt) => {
+          gotStageStream = true;
           latestText = fullTxt;
           if (!rafId) rafId = requestAnimationFrame(flushStreamUI);
         }
       });
+      clearInterval(progressTickTimer);
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       files = result.files;
       sqlText = result.sql;
@@ -7157,13 +7363,13 @@ async function generateProject(approvedPlanOverride = null) {
       };
       selfHealDraft.code = compileProjectBundle(selfHealDraft);
       if (typeof runSilentSelfHealLoop === 'function') {
-        setGenProgress(true, 93, '🧪 فحص صامت بالخلفية (بيئة معزولة) للتأكد من خلو التطبيق من الأخطاء...');
+        pushProgress(92, '🧪 فحص صامت بالخلفية (بيئة معزولة) للتأكد من خلو التطبيق من الأخطاء...');
         try {
           selfHealReport = await runSilentSelfHealLoop(gemKey, selfHealDraft, {
             signal: activeGenController.signal,
             maxAttempts: 3,
             onProgress: (attempt, maxAttempts, errs) => {
-              setGenProgress(true, Math.min(98, 93 + attempt * 2), '🩹 إصلاح ذاتي صامت بالخلفية (محاولة ' + attempt + '/' + maxAttempts + ' — ' + errs.length + ' خطأ)...');
+              pushProgress(Math.min(96, 92 + attempt), '🩹 إصلاح ذاتي صامت بالخلفية (محاولة ' + attempt + '/' + maxAttempts + ' — ' + errs.length + ' خطأ)...');
             },
             onModel: (m) => {
               if (metaModel) metaModel.textContent = 'model: ' + m + ' (self-heal)';
@@ -7177,7 +7383,7 @@ async function generateProject(approvedPlanOverride = null) {
         }
       }
 
-      setGenProgress(true, 98, 'اكتملت المراحل الـ 3 والفحص الصامت — جارٍ التجميع...');
+      pushProgress(97, 'اكتملت المراحل الـ 3 والفحص الصامت — جارٍ التجميع...');
       if (usedLite) toast('⚠️ ' + LITE_MODEL_WARN_MSG);
       else if (selfHealReport && selfHealReport.attempts > 0 && selfHealReport.fixed) {
         toast('✓ اكتمل البناء وتم إصلاح ' + selfHealReport.initialErrors.length + ' خطأ تلقائياً بالخلفية!');
@@ -7185,17 +7391,19 @@ async function generateProject(approvedPlanOverride = null) {
         toast('✓ اكتمل البناء بنجاح (' + Object.keys(files).length + ' ملفات)');
       }
     } catch (e) {
+      clearInterval(progressTickTimer);
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       if (e && e.name === 'AbortError') {
         cancelled = true;
       } else {
-        setGenProgress(true, 75, 'تعذّر الاتصال — جارٍ بناء قالب محلي بديل...');
+        pushProgress(90, 'تعذّر الاتصال — جارٍ بناء قالب محلي بديل...');
         logDiag('Pipeline fallback to offline: ' + e.message);
         toast('تعذّر البناء بالذكاء الاصطناعي (' + e.message + ') — تم بناء قالب محلي');
         code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
         files = splitHtmlIntoFiles(code);
       }
     } finally {
+      clearInterval(progressTickTimer);
       activeGenController = null;
       if (cancelBtn) cancelBtn.style.display = 'none';
     }
@@ -7214,6 +7422,7 @@ async function generateProject(approvedPlanOverride = null) {
     return;
   }
 
+  setGenProgress(true, 99, '💾 جارٍ التحقق من الحفظ في IndexedDB...');
   const project = {
     id: pid, name, domain, desc, source, version: 1,
     useSupabase, useAuth, useModernUi, useEcosystem, ecoPrefix, engine: selectedEngine, preset: selectedPreset,
@@ -9626,37 +9835,112 @@ async function generateSelfEditProposal() {
       crlfMap.set(o.path, /\r\n/.test(o.content));
     });
 
-    const contextBundle = originals.map(o => {
-      const lines = o.content.replace(/\r\n/g, '\n').split('\n');
-      const numbered = lines.map((ln, idx) => (idx + 1) + ': ' + ln).join('\n');
-      return '=== FILE: ' + o.path + ' (' + lines.length + ' lines) ===\n' + numbered;
-    }).join('\n\n');
+    const extractRequestKeywords = (text) => Array.from(new Set(
+      String(text || '').toLowerCase().match(/[a-z][a-z0-9_-]{2,}|[\u0600-\u06FF]{3,}/g) || []
+    )).slice(0, 14);
 
-    setSelfEditStatus('🧠 3/4 جارٍ توليد Unified Diff / Patch للأسطر المتغيرة فقط (' + originals.length + ' ملفات)...');
-    const editPrompt = 'أنت مهندس برمجيات رئيسي تطور تطبيق AppForge نفسه (معمارية modular داخل src/).\n'
-      + 'المهمة المطلوبة:\n' + req + '\n\n'
-      + (discoveryNote ? ('سبب اختيار الملفات: ' + discoveryNote + '\n\n') : '')
-      + 'قواعد إلزامية صارمة:\n'
-      + '1. حافظ على الترابط الكامل بين جميع الملفات (الدوال، معرّفات DOM، CSS، الاستيرادات/التصديرات).\n'
-      + '2. ممنوع إعادة كتابة الملف كاملاً! أرسل **فقط مقاطع Unified Diff / Patch** للأسطر المتغيرة مع 3 أسطر سياق قبل/بعد كل تغيير (بدون بادئة رقم السطر مثل "12: ").\n'
-      + '3. ممنوع حذف أو اختصار أي دالة أو ميزة غير متعلقة بالطلب، وممنوع // TODO أو alert/prompt/confirm.\n'
-      + '4. إذا عدّلت ملف .js/.mjs يُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
-      + '5. يجب أن يبدأ كل مقطع patch بـ @@ -oldStart,oldCount +newStart,newCount @@ وأن يستخدم بادئة " " للسياق، "-" للمحذوف، و"+" للمضاف.\n'
-      + '6. أعد النتيجة بتنسيق JSON صرف فقط (بدون أي شرح أو تفكير أو Markdown خارج JSON) بهذه الصيغة:\n'
-      + '{"prTitle":"عنوان قصير بالعربي","overallSummary":"ملخص التعديلات بالعربي","files":[{"path":"مسار_الملف","summary":"ملخص ما تعدّل","patch":"@@ -10,4 +10,5 @@\\n context\\n-old\\n+new\\n context"}]}\n\n'
-      + 'سياق الملفات الحالية (أرقام الأسطر للمرجع فقط ولا تكتبها داخل الـ patch):\n' + contextBundle;
+    const buildCompactFileContextChunk = (origObj, maxChars, requestText) => {
+      const lines = origObj.content.replace(/\r\n/g, '\n').split('\n');
+      const fullNumbered = lines.map((ln, idx) => (idx + 1) + ': ' + ln).join('\n');
+      if (fullNumbered.length <= maxChars) {
+        return '=== FILE: ' + origObj.path + ' (' + lines.length + ' lines) ===\n' + fullNumbered;
+      }
+      const keywords = extractRequestKeywords(requestText);
+      const hitIndices = new Set();
+      lines.forEach((ln, idx) => {
+        const low = ln.toLowerCase();
+        if (/^\s*(?:function|async function|const|let|class|CREATE TABLE|@media|#[\w-]+)/.test(ln) || keywords.some(k => low.includes(k))) {
+          for (let j = Math.max(0, idx - 3); j <= Math.min(lines.length - 1, idx + 4); j++) {
+            hitIndices.add(j);
+          }
+        }
+      });
+      const selected = Array.from(hitIndices).sort((a, b) => a - b);
+      const out = [];
+      let prev = -2;
+      let usedLen = 0;
+      for (const idx of selected) {
+        if (idx > prev + 1) out.push('... (lines ' + (prev + 2) + '..' + idx + ' summarized) ...');
+        const row = (idx + 1) + ': ' + lines[idx];
+        if (usedLen + row.length > maxChars) {
+          out.push('... (remaining lines omitted to fit safe payload cap) ...');
+          break;
+        }
+        out.push(row);
+        usedLen += row.length + 1;
+        prev = idx;
+      }
+      if (!out.length) {
+        return '=== FILE: ' + origObj.path + ' (' + lines.length + ' lines — head preview) ===\n' + fullNumbered.slice(0, maxChars);
+      }
+      return '=== FILE: ' + origObj.path + ' (' + lines.length + ' lines — focused context chunk) ===\n' + out.join('\n');
+    };
 
-    const aiRes = await callSelfEditStrongAI(gemKey, editPrompt, {
-      temperature: 0.1,
-      maxOutputTokens: 16384,
-      maxContinuations: 1,
-      queueGapMs: 2000,
-      onUsedModel: trackModel
-    });
-    if (aiRes.isLite) setSelfEditLiteWarning(true, aiRes.model);
+    const splitFilesIntoChunks = (list, maxChunkChars = 14000) => {
+      const batches = [];
+      let curBatch = [];
+      let curLen = 0;
+      for (const o of list) {
+        const chunkText = buildCompactFileContextChunk(o, 6500, req);
+        if (curBatch.length && (curLen + chunkText.length) > maxChunkChars) {
+          batches.push(curBatch);
+          curBatch = [];
+          curLen = 0;
+        }
+        curBatch.push({ orig: o, chunkText });
+        curLen += chunkText.length;
+      }
+      if (curBatch.length) batches.push(curBatch);
+      return batches;
+    };
+
+    const batches = splitFilesIntoChunks(originals, 14000);
+    const mergedFiles = [];
+    let prTitleAcc = '';
+    const summaryAcc = [];
+
+    for (let bi = 0; bi < batches.length; bi++) {
+      const batch = batches[bi];
+      const batchLabel = batches.length > 1 ? (' (دفعة ' + (bi + 1) + '/' + batches.length + ')') : '';
+      const contextBundle = batch.map(item => item.chunkText).join('\n\n');
+
+      setSelfEditStatus('🧠 3/4 جارٍ توليد Unified Diff / Patch' + batchLabel + ' (' + batch.length + ' ملف)...');
+      const editPrompt = 'أنت مهندس برمجيات رئيسي تطور تطبيق AppForge نفسه (معمارية modular داخل src/).\n'
+        + 'المهمة المطلوبة:\n' + req + '\n\n'
+        + (discoveryNote ? ('سبب اختيار الملفات: ' + discoveryNote + '\n\n') : '')
+        + (batches.length > 1 ? ('ملاحظة: هذه هي الدفعة ' + (bi + 1) + ' من أصل ' + batches.length + ' من ملفات المهمة.\n\n') : '')
+        + 'قواعد إلزامية صارمة:\n'
+        + '1. حافظ على الترابط الكامل بين جميع الملفات (الدوال، معرّفات DOM، CSS، الاستيرادات/التصديرات).\n'
+        + '2. ممنوع إعادة كتابة الملف كاملاً! أرسل **فقط مقاطع Unified Diff / Patch** للأسطر المتغيرة مع 3 أسطر سياق قبل/بعد كل تغيير (بدون بادئة رقم السطر مثل "12: ").\n'
+        + '3. ممنوع حذف أو اختصار أي دالة أو ميزة غير متعلقة بالطلب، وممنوع // TODO أو alert/prompt/confirm.\n'
+        + '4. إذا عدّلت ملف .js/.mjs يُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
+        + '5. يجب أن يبدأ كل مقطع patch بـ @@ -oldStart,oldCount +newStart,newCount @@ وأن يستخدم بادئة " " للسياق، "-" للمحذوف، و"+" للمضاف.\n'
+        + '6. أعد النتيجة بتنسيق JSON صرف فقط (بدون أي شرح أو تفكير أو Markdown خارج JSON) بهذه الصيغة:\n'
+        + '{"prTitle":"عنوان قصير بالعربي","overallSummary":"ملخص التعديلات بالعربي","files":[{"path":"مسار_الملف","summary":"ملخص ما تعدّل","patch":"@@ -10,4 +10,5 @@\\n context\\n-old\\n+new\\n context"}]}\n\n'
+        + 'سياق الملفات الحالية (أرقام الأسطر للمرجع فقط ولا تكتبها داخل الـ patch):\n' + contextBundle;
+
+      const aiRes = await callSelfEditStrongAI(gemKey, editPrompt, {
+        temperature: 0.1,
+        maxOutputTokens: 16384,
+        maxContinuations: 1,
+        queueGapMs: 2000,
+        maxPromptChars: 18000,
+        onStatus: (msg) => setSelfEditStatus(msg, 'warn'),
+        onUsedModel: trackModel
+      });
+      if (aiRes.isLite) setSelfEditLiteWarning(true, aiRes.model);
+      const parsedBatch = parseSelfEditJsonResponse(aiRes.text);
+      if (!prTitleAcc && parsedBatch.prTitle) prTitleAcc = parsedBatch.prTitle;
+      if (parsedBatch.overallSummary) summaryAcc.push(parsedBatch.overallSummary);
+      mergedFiles.push(...parsedBatch.files);
+    }
 
     setSelfEditStatus('🧪 4/4 جارٍ تطبيق الـ Patch وفحص الصيغة (Syntax) وحارس عدد الأسطر...');
-    const parsed = parseSelfEditJsonResponse(aiRes.text);
+    const parsed = {
+      prTitle: prTitleAcc,
+      overallSummary: summaryAcc.join(' · '),
+      files: mergedFiles
+    };
     const preparedFiles = [];
     let hasGuardWarning = false;
 
@@ -9710,8 +9994,8 @@ async function generateSelfEditProposal() {
       overallSummary: parsed.overallSummary || ('تعديل ' + preparedFiles.length + ' ملفات'),
       files: preparedFiles,
       hasGuardWarning,
-      model: aiRes.model || lastModel,
-      usedLite: !!(aiRes.isLite || anyLite)
+      model: lastModel || 'CloudProxy',
+      usedLite: !!anyLite
     };
 
     renderSelfEditDiffViewer(selfEditDraft);
@@ -9720,7 +10004,7 @@ async function generateSelfEditProposal() {
     } else {
       setSelfEditStatus('✓ تم تطبيق الـ Patch وفحص ' + preparedFiles.length + ' ملفات بنجاح — راجع الفروقات ثم اضغط «إنشاء Branch وفتح PR».', 'ok');
     }
-    logDiag('[Self-Edit] Patch proposal ready (' + preparedFiles.length + ' files -> ' + branch + ', warn=' + hasGuardWarning + ', lite=' + selfEditDraft.usedLite + ')');
+    logDiag('[Self-Edit] Patch proposal ready (' + preparedFiles.length + ' files, ' + batches.length + ' chunk(s) -> ' + branch + ', warn=' + hasGuardWarning + ', lite=' + selfEditDraft.usedLite + ')');
   } catch (e) {
     setSelfEditStatus('❌ تعذّر توليد التعديل: ' + e.message, 'err');
     logDiag('[Self-Edit] ERROR: ' + e.message);
