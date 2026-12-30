@@ -156,4 +156,62 @@ assert.equal(fetchCalls[0].headers.Authorization, 'Bearer sk-test-custom');
 const patched = sandbox.applyUnifiedDiffPatch('line1\nline2\nline3\n', '@@ -1,3 +1,3 @@\n line1\n-line2\n+lineTWO\n line3');
 assert.equal(patched, 'line1\nlineTWO\nline3\n');
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff.`);
+// Test 5: Component-by-Component Engine (Blueprint -> Shell -> Core -> Per-Screen -> Bundle)
+const compSrc = fs.readFileSync('src/engine/component-engine.js', 'utf8');
+const multifileSrc = fs.readFileSync('src/engine/multifile.js', 'utf8');
+sandbox.escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+sandbox.isLowCapacityProxyActive = () => true;
+sandbox.compactLargePrompt = (t, n) => String(t || '').slice(0, n);
+sandbox.ensureEcosystemPrefixInSql = (sql) => sql;
+sandbox.extractPrimaryTableName = () => 'items';
+vm.runInContext(multifileSrc, sandbox);
+vm.runInContext(compSrc, sandbox);
+
+const screenCalls = [];
+sandbox.callAiWithAutoContinue = async (_key, prompt) => {
+  if (prompt.includes('"screens"')) {
+    return {
+      text: JSON.stringify({
+        title: 'وصلة مصغر',
+        accent: '#06b6d4',
+        sql: 'CREATE TABLE items (id INT);',
+        screens: [
+          { id: 'home', label: 'الرئيسية', icon: 'home', desc: 'ملخص' },
+          { id: 'flows', label: 'المسارات', icon: 'git-branch', desc: 'إدارة المسارات' },
+          { id: 'logs', label: 'السجل', icon: 'list', desc: 'سجل التنفيذ' }
+        ]
+      })
+    };
+  }
+  const m = prompt.match(/screen-([a-z0-9_]+)\.js/);
+  const sid = m ? m[1] : 'home';
+  screenCalls.push(sid);
+  if (sid === 'flows') {
+    // Intentionally return invalid JS syntax to verify isolated fallback recovery without crashing the build!
+    return { text: 'window.afRender_flows = function( { BROKEN' };
+  }
+  return {
+    text: `window.afRender_${sid} = function(){ var el = document.getElementById("screen-${sid}"); if(el) el.innerHTML = "<div class='af-card'><h2>${sid}</h2></div>"; };`
+  };
+};
+
+const compOut = await sandbox.runComponentByComponentBuild('', {
+  pid: 'test1',
+  name: 'وصلة مصغر',
+  desc: 'تطبيق أتمتة عربي بسيط',
+  useModernUi: true,
+  useSupabase: false,
+  useEcosystem: false
+});
+assert.ok(compOut.files['index.html'].includes('screen-home') && compOut.files['index.html'].includes('screen-flows') && compOut.files['index.html'].includes('screen-logs'));
+assert.ok(compOut.files['core.js'] && compOut.files['style.css'] && compOut.files['app.js']);
+// All JS modules must be syntax-valid even when one screen's AI output was broken!
+for (const [fname, content] of Object.entries(compOut.files)) {
+  if (fname.endsWith('.js')) new Function(content);
+}
+assert.ok(compOut.files['screen-flows.js'].includes('window.afRender_flows'), 'Broken screen must recover cleanly with working fallback renderer');
+const compiledBundle = sandbox.compileProjectBundle({ files: compOut.files });
+assert.ok(compiledBundle.includes('data-file="core.js"') && compiledBundle.includes('data-file="screen-home.js"') && compiledBundle.includes('data-file="screen-flows.js"') && compiledBundle.includes('data-file="app.js"'));
+assert.ok(screenCalls.includes('home') && screenCalls.includes('flows') && screenCalls.includes('logs'));
+
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files).`);

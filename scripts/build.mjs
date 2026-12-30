@@ -20,6 +20,7 @@ const SCRIPT_MODULES = [
   'src/engine/ecosystem.js',
   'src/engine/pipeline.js',
   'src/engine/multi-agent.js',
+  'src/engine/component-engine.js',
   'src/api/github-deploy.js',
   'src/templates/multilang-export.js',
   'src/engine/pyodide-runner.js',
