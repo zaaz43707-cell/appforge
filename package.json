@@ -7,6 +7,6 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
-    "test": "node tests/verify.mjs"
+    "test": "node tests/verify.mjs && node scripts/headless-agent.mjs --self-test"
   }
 }
