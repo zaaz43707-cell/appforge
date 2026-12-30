@@ -246,19 +246,23 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     onModel: cb.onModel,
     onChunk: cb.onChunk,
     onContinue: cb.onContinue,
+    onStatus: cb.onStatus,
     onUsedModel: trackModel
   };
+  const safePlanForPrompt = (raw) => (typeof compactLargePrompt === 'function' ? compactLargePrompt(raw, 4500) : String(raw || '').slice(0, 4500));
 
   // --- المرحلة 1/3: خطة الميزات وهيكل المشروع + schema.sql (تُتخطّى عند اعتماد خطة المبرمج المستشار) ---
   let planText = String(ctx.approvedPlan || '').trim();
   let finalSql = String(ctx.approvedSql || ctx.defaultSql || '');
   if (planText) {
     setGenStageUI(2, [1]);
+    if (cb.onStage) cb.onStage(2, 32, 'المرحلة 1/3 مكتملة (خطة معتمدة) — تجهيز المرحلة 2/3...');
     logDiag('Stage 1/3 skipped (using approved Architect Mode plan, ' + planText.length + ' chars)');
   } else {
     setGenStageUI(1, []);
-    if (cb.onStage) cb.onStage(1, 10, 'المرحلة 1/3: تخطيط هيكل المشروع والميزات وملف schema.sql...');
+    if (cb.onStage) cb.onStage(1, 8, 'المرحلة 1/3: تجهيز هيكل المشروع والميزات وملف schema.sql...');
     try {
+      const safeDesc1 = typeof compactLargePrompt === 'function' ? compactLargePrompt(ctx.desc, 5000) : String(ctx.desc || '');
       const p1 = 'أنت مهندس معماري برمجي. أنتج خطة تنفيذية دقيقة ومختصرة لمشروع ويب عربي + مخطط SQL.\n'
         + 'المشروع: ' + ctx.name + '\n'
         + 'القالب: ' + ctx.preset + '\n'
@@ -267,7 +271,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         + 'ربط Supabase: ' + (ctx.useSupabase ? 'مفعّل' : 'غير مفعّل') + (ctx.useAuth ? ' مع تسجيل دخول' : '') + '\n'
         + (ctx.style ? 'طراز التصميم: ' + ctx.style + '\n' : '')
         + (ctx.ecoContext || '')
-        + 'وصف المستخدم: ' + ctx.desc + '\n\n'
+        + 'وصف المستخدم: ' + safeDesc1 + '\n\n'
         + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
         + '<<<PLAN>>>\n'
         + '- قائمة جميع الشاشات/التبويبات المطلوبة بدون اختصار\n'
@@ -278,6 +282,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         + '<<<SQL>>>\n'
         + ((ctx.useSupabase || ctx.useEcosystem) ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS' + (ctx.useEcosystem ? (' ببادئة ' + ctx.ecoPrefix) : '') + ' وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
         + '\n<<<END:SQL>>>';
+      if (cb.onMilestone) cb.onMilestone(14, 'المرحلة 1/3: إرسال طلب التخطيط للمزوّد...');
       const r1 = await callAiWithAutoContinue(gemKey, p1, Object.assign({}, baseOpts, {
         temperature: 0.2,
         maxOutputTokens: 8192,
@@ -285,6 +290,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
       }));
       stageModels.push('1:' + r1.model);
+      if (cb.onMilestone) cb.onMilestone(28, 'المرحلة 1/3: استخراج الخطة ومخطط SQL...');
       planText = parseTaggedBlock(r1.text, 'PLAN') || stripFence(r1.text).slice(0, 2500);
       const sqlCandidate = parseTaggedBlock(r1.text, 'SQL');
       if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
@@ -309,12 +315,12 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
 
   // --- المرحلة 2/3: ملفات التصميم الكاملة (index.html + style.css) ---
   setGenStageUI(2, [1]);
-  if (cb.onStage) cb.onStage(2, 34, 'المرحلة 2/3: بناء التصميم الكامل (index.html + style.css) بدون اختصار...');
+  if (cb.onStage) cb.onStage(2, 32, 'المرحلة 2/3: تجهيز التصميم الكامل (index.html + style.css)...');
   const p2 = 'أنت مصمم واجهات محترف. ابنِ التصميم الكامل للتطبيق بناءً على الخطة التالية، بدون أي اختصار أو تقليص لعدد التبويبات أو البطاقات أو النماذج:\n\n'
-    + '=== خطة المشروع ===\n' + planText + '\n\n'
+    + '=== خطة المشروع ===\n' + safePlanForPrompt(planText) + '\n\n'
     + '=== مواصفات التصميم ===\n'
     + '- اسم المشروع: ' + ctx.name + '\n'
-    + '- فكرة المستخدم الكاملة: ' + ctx.desc + '\n'
+    + '- فكرة المستخدم الكاملة: ' + (typeof compactLargePrompt === 'function' ? compactLargePrompt(ctx.desc, 4000) : ctx.desc) + '\n'
     + '- اللغة: العربية بالكامل (lang="ar" dir="rtl")\n'
     + '- الثيم: ' + (ctx.style || 'داكن أنيق (#070b14) ببطاقات (#0f172a) وأكسنت سماوي (#06b6d4)') + '\n'
     + modernUiRule2
@@ -331,6 +337,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     + '<<<FILE:index.html>>>\n<!DOCTYPE html>...\n<<<END:FILE:index.html>>>\n'
     + '<<<FILE:style.css>>>\n/* كل التنسيقات الكاملة */\n<<<END:FILE:style.css>>>';
 
+  if (cb.onMilestone) cb.onMilestone(36, 'المرحلة 2/3: إرسال طلب التصميم للمزوّد...');
   const r2 = await callAiWithAutoContinue(gemKey, p2, Object.assign({}, baseOpts, {
     temperature: 0.25,
     maxOutputTokens: 65536,
@@ -338,16 +345,18 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     isComplete: (t) => t.includes('<<<END:FILE:style.css>>>') || (/<\/html>/i.test(t) && (t.includes('<<<FILE:style.css>>>') || /<style/i.test(t)))
   }));
   stageModels.push('2:' + r2.model);
+  if (cb.onMilestone) cb.onMilestone(56, 'المرحلة 2/3: تحليل index.html و style.css...');
   let design = parseStage2DesignOutput(r2.text);
   if (!design.html || !/<body/i.test(design.html)) {
     throw new Error('المرحلة 2/3 لم تُرجِع بنية HTML كاملة');
   }
   design.html = ensureModernUiLibs(ensureLinkedAssets(design.html, true, true), useModernUi);
+  if (cb.onMilestone) cb.onMilestone(61, 'المرحلة 2/3: تم ربط ملفات التصميم والمكتبات ✓');
   logDiag('Stage 2/3 complete (' + r2.model + ', html=' + design.html.length + ', css=' + design.css.length + ', modernUi=' + useModernUi + ')');
 
   // --- المرحلة 3/3: ملف البرمجة الكامل (app.js) لربط كل زر وميزة ---
   setGenStageUI(3, [1, 2]);
-  if (cb.onStage) cb.onStage(3, 66, 'المرحلة 3/3: كتابة المنطق الكامل (app.js) وربط جميع الأزرار...');
+  if (cb.onStage) cb.onStage(3, 64, 'المرحلة 3/3: استخراج عقد العناصر (DOM Contract)...');
   const contract = extractDomContract(design.html);
   const sbRule = ctx.useSupabase
     ? ('- قاعدة بيانات Supabase مفعّلة: استخدم window.afDB.table("' + primaryTable + '") بالدوال async: list() و add(row) و update(id, patch) و remove(id) (تعود تلقائياً لـ localStorage عند عدم الاتصال).' + (ctx.useAuth ? ' واستخدم window.afAuth (signUp/signIn/signOut/getUser) لشاشة الحساب.' : '') + '\n')
@@ -357,10 +366,10 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     : '';
 
   let p3 = 'أنت مهندس JavaScript محترف. اكتب ملف app.js الكامل 100% لربط كل عنصر وزر وتبويب ونموذج وModal داخل index.html بدون أي اختصار أو // TODO أو هياكل فارغة (No Stubs):\n\n'
-    + '=== خطة المشروع ===\n' + planText + '\n\n'
+    + '=== خطة المشروع ===\n' + safePlanForPrompt(planText) + '\n\n'
     + '=== عقد العناصر (DOM Contract) المستخرج من index.html ===\n'
-    + 'المعرّفات (IDs): ' + (contract.ids.join(', ') || 'لا يوجد') + '\n'
-    + 'الدوال المطلوبة (inline handlers): ' + (contract.handlers.join(', ') || 'اربط عبر addEventListener') + '\n\n'
+    + 'المعرّفات (IDs): ' + (contract.ids.slice(0, 80).join(', ') || 'لا يوجد') + '\n'
+    + 'الدوال المطلوبة (inline handlers): ' + (contract.handlers.slice(0, 60).join(', ') || 'اربط عبر addEventListener') + '\n\n'
     + '=== قواعد إلزامية ===\n'
     + sbRule
     + lucideRule
@@ -378,6 +387,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
   let appJs = '';
   let lastJsIssues = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
+    if (cb.onMilestone) cb.onMilestone(attempt === 1 ? 68 : 78, 'المرحلة 3/3: توليد منطق app.js (محاولة ' + attempt + '/2)...');
     const r3 = await callAiWithAutoContinue(gemKey, p3, Object.assign({}, baseOpts, {
       temperature: attempt === 1 ? 0.2 : 0.1,
       maxOutputTokens: 65536,
@@ -385,6 +395,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
       isComplete: (t) => t.includes('<<<END:FILE:app.js>>>') || hasBalancedBracesRough(stripFence(parseTaggedBlock(t, 'FILE:app.js') || t))
     }));
     stageModels.push('3.' + attempt + ':' + r3.model);
+    if (cb.onMilestone) cb.onMilestone(86, 'المرحلة 3/3: فحص صيغة JavaScript وNo Stubs...');
     let candidate = parseTaggedBlock(r3.text, 'FILE:app.js') || stripFence(r3.text);
     candidate = candidate.replace(/^<script[^>]*>/i, '').replace(/<\/script>\s*$/i, '').trim();
     lastJsIssues = validateJsModule(candidate);
@@ -397,7 +408,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     if (attempt < 2) {
       p3 = 'الكود السابق لملف app.js احتوى على الأخطاء التالية:\n- ' + lastJsIssues.join('\n- ')
         + '\n\nأعد كتابة ملف app.js كاملاً من الصفر بدون أي تعليقات اختصار وبدون alert/prompt/confirm وبصيغة JavaScript سليمة 100%.\n'
-        + 'المعرّفات: ' + contract.ids.join(', ') + '\nالدوال: ' + contract.handlers.join(', ');
+        + 'المعرّفات: ' + contract.ids.slice(0, 80).join(', ') + '\nالدوال: ' + contract.handlers.slice(0, 60).join(', ');
     }
   }
   if (lastJsIssues.length > 0 && /Syntax/.test(lastJsIssues.join(' '))) {
@@ -405,6 +416,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
   }
 
   setGenStageUI(0, [1, 2, 3]);
+  if (cb.onMilestone) cb.onMilestone(90, 'اكتملت المراحل الـ 3 — جارٍ الفحص الصامت بالخلفية...');
   return {
     files: {
       'index.html': design.html,
@@ -577,16 +589,38 @@ async function generateProject(approvedPlanOverride = null) {
     let rafId = null;
     let latestText = '';
     let activeModel = '';
-    let stageBasePct = 10;
-    let stageSpanPct = 22;
+    let stageBasePct = 8;
+    let stageCapPct = 27;
+    let stageCurrentPct = 8;
     let stageLabel = 'المرحلة 1/3';
+    let stageStatusNote = '';
+    let stageStartedAt = Date.now();
+    let gotStageStream = false;
+
+    const pushProgress = (pct, text) => {
+      const safePct = Math.max(stageCurrentPct, Math.min(99, Math.round(pct)));
+      stageCurrentPct = safePct;
+      setGenProgress(true, safePct, text);
+    };
+
+    const progressTickTimer = setInterval(() => {
+      if (gotStageStream || stageCurrentPct >= stageCapPct) return;
+      const elapsedSec = (Date.now() - stageStartedAt) / 1000;
+      const band = Math.max(1, stageCapPct - stageBasePct);
+      const easePct = stageBasePct + Math.round(band * (1 - Math.exp(-elapsedSec / 9)));
+      const nextPct = Math.min(stageCapPct, Math.max(stageCurrentPct + (elapsedSec > 1.2 ? 1 : 0), easePct));
+      const label = stageStatusNote || (stageLabel + ' · انتظار رد المزوّد (' + elapsedSec.toFixed(1) + 's)...');
+      pushProgress(nextPct, label);
+    }, 650);
+
     const flushStreamUI = () => {
       rafId = null;
       const len = latestText.length;
       const lines = len ? (latestText.match(/\n/g) || []).length + 1 : 0;
       const kb = (len / 1024).toFixed(1);
-      const pct = Math.min(stageBasePct + stageSpanPct, stageBasePct + Math.round(stageSpanPct * (1 - Math.exp(-len / 4500))));
-      setGenProgress(true, pct, stageLabel + ' · (' + lines + ' سطر)...');
+      const span = Math.max(1, stageCapPct - stageBasePct);
+      const pct = Math.min(stageCapPct, stageBasePct + Math.round(span * (1 - Math.exp(-len / 4500))));
+      pushProgress(pct, (stageStatusNote || stageLabel) + ' · (' + lines + ' سطر)...');
       if (metaSize) metaSize.textContent = kb + ' KB · ' + len + ' chars';
       if (metaModel && activeModel) metaModel.textContent = 'model: ' + activeModel;
       if (liveEl && streamPreviewOpen) {
@@ -605,10 +639,23 @@ async function generateProject(approvedPlanOverride = null) {
       }, {
         onStage: (num, pct, text) => {
           stageBasePct = pct;
-          stageSpanPct = num === 1 ? 20 : 28;
+          stageCapPct = num === 1 ? 27 : (num === 2 ? 55 : 85);
           stageLabel = 'المرحلة ' + num + '/3';
+          stageStatusNote = '';
+          stageStartedAt = Date.now();
+          gotStageStream = false;
           latestText = '';
-          setGenProgress(true, pct, text);
+          pushProgress(pct, text);
+        },
+        onMilestone: (pct, text) => {
+          stageBasePct = Math.max(stageBasePct, pct);
+          stageStatusNote = '';
+          stageStartedAt = Date.now();
+          pushProgress(pct, text);
+        },
+        onStatus: (note) => {
+          stageStatusNote = String(note || '');
+          pushProgress(stageCurrentPct, stageStatusNote);
         },
         onModel: (m, isStream) => {
           activeModel = m;
@@ -622,13 +669,15 @@ async function generateProject(approvedPlanOverride = null) {
           }
         },
         onContinue: (c, maxC) => {
-          setGenProgress(true, stageBasePct + stageSpanPct - 2, '↻ إكمال الكود تلقائياً (' + c + '/' + maxC + ')...');
+          pushProgress(Math.max(stageCurrentPct, stageCapPct - 2), '↻ إكمال الكود تلقائياً (' + c + '/' + maxC + ')...');
         },
         onChunk: (fullTxt) => {
+          gotStageStream = true;
           latestText = fullTxt;
           if (!rafId) rafId = requestAnimationFrame(flushStreamUI);
         }
       });
+      clearInterval(progressTickTimer);
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       files = result.files;
       sqlText = result.sql;
@@ -648,13 +697,13 @@ async function generateProject(approvedPlanOverride = null) {
       };
       selfHealDraft.code = compileProjectBundle(selfHealDraft);
       if (typeof runSilentSelfHealLoop === 'function') {
-        setGenProgress(true, 93, '🧪 فحص صامت بالخلفية (بيئة معزولة) للتأكد من خلو التطبيق من الأخطاء...');
+        pushProgress(92, '🧪 فحص صامت بالخلفية (بيئة معزولة) للتأكد من خلو التطبيق من الأخطاء...');
         try {
           selfHealReport = await runSilentSelfHealLoop(gemKey, selfHealDraft, {
             signal: activeGenController.signal,
             maxAttempts: 3,
             onProgress: (attempt, maxAttempts, errs) => {
-              setGenProgress(true, Math.min(98, 93 + attempt * 2), '🩹 إصلاح ذاتي صامت بالخلفية (محاولة ' + attempt + '/' + maxAttempts + ' — ' + errs.length + ' خطأ)...');
+              pushProgress(Math.min(96, 92 + attempt), '🩹 إصلاح ذاتي صامت بالخلفية (محاولة ' + attempt + '/' + maxAttempts + ' — ' + errs.length + ' خطأ)...');
             },
             onModel: (m) => {
               if (metaModel) metaModel.textContent = 'model: ' + m + ' (self-heal)';
@@ -668,7 +717,7 @@ async function generateProject(approvedPlanOverride = null) {
         }
       }
 
-      setGenProgress(true, 98, 'اكتملت المراحل الـ 3 والفحص الصامت — جارٍ التجميع...');
+      pushProgress(97, 'اكتملت المراحل الـ 3 والفحص الصامت — جارٍ التجميع...');
       if (usedLite) toast('⚠️ ' + LITE_MODEL_WARN_MSG);
       else if (selfHealReport && selfHealReport.attempts > 0 && selfHealReport.fixed) {
         toast('✓ اكتمل البناء وتم إصلاح ' + selfHealReport.initialErrors.length + ' خطأ تلقائياً بالخلفية!');
@@ -676,17 +725,19 @@ async function generateProject(approvedPlanOverride = null) {
         toast('✓ اكتمل البناء بنجاح (' + Object.keys(files).length + ' ملفات)');
       }
     } catch (e) {
+      clearInterval(progressTickTimer);
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       if (e && e.name === 'AbortError') {
         cancelled = true;
       } else {
-        setGenProgress(true, 75, 'تعذّر الاتصال — جارٍ بناء قالب محلي بديل...');
+        pushProgress(90, 'تعذّر الاتصال — جارٍ بناء قالب محلي بديل...');
         logDiag('Pipeline fallback to offline: ' + e.message);
         toast('تعذّر البناء بالذكاء الاصطناعي (' + e.message + ') — تم بناء قالب محلي');
         code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
         files = splitHtmlIntoFiles(code);
       }
     } finally {
+      clearInterval(progressTickTimer);
       activeGenController = null;
       if (cancelBtn) cancelBtn.style.display = 'none';
     }
@@ -705,6 +756,7 @@ async function generateProject(approvedPlanOverride = null) {
     return;
   }
 
+  setGenProgress(true, 99, '💾 جارٍ التحقق من الحفظ في IndexedDB...');
   const project = {
     id: pid, name, domain, desc, source, version: 1,
     useSupabase, useAuth, useModernUi, useEcosystem, ecoPrefix, engine: selectedEngine, preset: selectedPreset,

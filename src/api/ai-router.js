@@ -441,6 +441,93 @@ function extractPromptTextFromBody(bodyObj) {
   return parts.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('\n').trim();
 }
 
+// === تقسيم الحمولة الكبيرة وتلخيص السياق المنظم لمنع 413 / 429 ===
+const AI_SAFE_PROMPT_MAX_CHARS = 18000;
+const AI_413_RETRY_CAPS = [11000, 7000, 4500];
+const AI_429_RETRY_DELAY_MS = 2500;
+
+function isPayloadTooLargeError(status, message) {
+  if (Number(status) === 413) return true;
+  const s = String(message || '').toLowerCase();
+  return /413|payload too large|request entity too large|context[_ ]length[_ ]exceeded|maximum context length|too many tokens|tokens per minute|request too large|prompt is too long|exceeds.*token/.test(s);
+}
+
+function summarizeLargeContextText(rawText, maxChars = 4000) {
+  const text = String(rawText || '');
+  if (text.length <= maxChars) return text;
+  const lines = text.split(/\r?\n/);
+  const keyLines = [];
+  for (const ln of lines) {
+    const t = ln.trim();
+    if (!t) continue;
+    if (/^(?:===|---|\/\/\s*===|\/\*\s*===|function\s+|async\s+function\s+|const\s+[A-Za-z0-9_]+\s*=|class\s+|CREATE\s+TABLE|ALTER\s+TABLE|@media|#[\w-]+\{|\.[\w-]+\{|<<<|id=")/.test(t) || /data-view=|data-sub=/.test(t)) {
+      keyLines.push(t.slice(0, 140));
+    }
+    if (keyLines.length >= 90) break;
+  }
+  const summary = keyLines.length
+    ? ('[ملخص منظم للأجزاء الكبيرة — ' + text.length + ' حرفاً / ' + lines.length + ' سطراً]\n' + keyLines.join('\n'))
+    : ('[محتوى طويل تم تلخيصه تلقائياً — ' + text.length + ' حرفاً]');
+  return summary.length > maxChars ? summary.slice(0, maxChars) : summary;
+}
+
+function compactLargePrompt(promptText, maxChars = AI_SAFE_PROMPT_MAX_CHARS) {
+  const text = String(promptText || '').trim();
+  const limit = Math.max(2000, Number(maxChars) || AI_SAFE_PROMPT_MAX_CHARS);
+  if (text.length <= limit) return text;
+  const headLen = Math.floor(limit * 0.42);
+  const tailLen = Math.floor(limit * 0.30);
+  const midBudget = Math.max(400, limit - headLen - tailLen - 120);
+  const head = text.slice(0, headLen);
+  const middle = text.slice(headLen, text.length - tailLen);
+  const tail = text.slice(text.length - tailLen);
+  const midSummary = summarizeLargeContextText(middle, midBudget);
+  return head + '\n\n' + midSummary + '\n\n...[نهاية التعليمات والعقد الكامل]...\n' + tail;
+}
+
+function chunkPromptText(promptText, chunkMaxChars = 12000) {
+  const text = String(promptText || '');
+  const cap = Math.max(2000, Number(chunkMaxChars) || 12000);
+  if (text.length <= cap) return [text];
+  const chunks = [];
+  let cursor = 0;
+  while (cursor < text.length) {
+    let end = Math.min(text.length, cursor + cap);
+    if (end < text.length) {
+      const nl = text.lastIndexOf('\n', end);
+      if (nl > cursor + Math.floor(cap * 0.5)) end = nl + 1;
+    }
+    chunks.push(text.slice(cursor, end));
+    cursor = end;
+  }
+  return chunks;
+}
+
+function cloneBodyWithPrompt(bodyObj, newPromptText) {
+  const cloned = Object.assign({}, bodyObj || {});
+  cloned.contents = [{ parts: [{ text: String(newPromptText || '') }] }];
+  return cloned;
+}
+
+async function waitWithAbort(ms, signal) {
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      reject(abortErr);
+    };
+    if (signal) {
+      if (signal.aborted) return onAbort();
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+  });
+}
+
 // === قراءة البث التدريجي (SSE Streaming) من Gemini مع مهلة أول استجابة صارمة (35 ثانية) ===
 async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
   const firstTimeoutMs = opts.firstResponseTimeoutMs || AI_FIRST_RESPONSE_TIMEOUT_MS;
@@ -998,7 +1085,15 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
   if (!/^https?:\/\//i.test(endpoint)) {
     throw new Error('رابط البروكسي السحابي غير صالح');
   }
-  const promptText = extractPromptTextFromBody(bodyObj);
+  const rawPromptText = extractPromptTextFromBody(bodyObj);
+  const maxPromptCap = opts.maxPromptChars || AI_SAFE_PROMPT_MAX_CHARS;
+  const promptText = rawPromptText.length > maxPromptCap
+    ? compactLargePrompt(rawPromptText, maxPromptCap)
+    : rawPromptText;
+  if (rawPromptText.length > maxPromptCap) {
+    logDiag('CloudProxy compacted prompt: ' + rawPromptText.length + ' -> ' + promptText.length + ' chars');
+    if (opts.onStatus) opts.onStatus('📦 تم تلخيص الحمولة الكبيرة (' + rawPromptText.length + ' ← ' + promptText.length + ' حرف) لمنع خطأ 413...');
+  }
   const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
   const messages = opts.useSystemPrompt !== false
     ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
@@ -1022,10 +1117,17 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
     });
     if (!res.ok) {
       let errDetail = '';
-      try { errDetail = (await res.text()).slice(0, 140); } catch (_) {}
+      try { errDetail = (await res.text()).slice(0, 180); } catch (_) {}
       const msg = 'HTTP ' + res.status + ' (' + baseLabel + ')' + (errDetail ? (': ' + errDetail) : '');
       recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: res.status, latencyMs: Date.now() - t0, error: msg });
       logDiag('CloudProxy error: ' + msg);
+      if (isPayloadTooLargeError(res.status, errDetail)) {
+        const pErr = new Error('حجم الطلب كبير جداً (' + res.status + ') — جارٍ تقليص السياق وإعادة المحاولة بأمان');
+        pErr.status = 413;
+        pErr.code = 'PAYLOAD_TOO_LARGE';
+        pErr.isPayloadTooLarge = true;
+        throw pErr;
+      }
       if (res.status === 429) {
         const hasBackupKeys = getGeminiKeys().length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0;
         if (hasBackupKeys) setCooldown('model429::proxy::default', COOLDOWN_429_MS);
@@ -1081,6 +1183,13 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
       if (parsedJson && typeof parsedJson === 'object') {
         if (parsedJson.error) {
           const eMsg = typeof parsedJson.error === 'string' ? parsedJson.error : (parsedJson.error.message || JSON.stringify(parsedJson.error));
+          if (isPayloadTooLargeError(parsedJson.error.status || parsedJson.error.code, eMsg)) {
+            const pErr = new Error('حجم الطلب كبير جداً (413): ' + eMsg);
+            pErr.status = 413;
+            pErr.code = 'PAYLOAD_TOO_LARGE';
+            pErr.isPayloadTooLarge = true;
+            throw pErr;
+          }
           throw new Error('CloudProxy: ' + eMsg);
         }
         const ext = extractProxyText(parsedJson);
@@ -1138,6 +1247,24 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
   const errors = [];
   let geminiRetryFlashUsed = false;
   let geminiHitModel429 = false;
+  let compactLevel = 0;
+  let activeBody = bodyObj;
+  let proxy429Retried = false;
+
+  const tryCompactBodyFor413 = (err) => {
+    const isTooLarge = err && (err.isPayloadTooLarge || isPayloadTooLargeError(err.status, err.message));
+    if (!isTooLarge || compactLevel >= AI_413_RETRY_CAPS.length) return false;
+    const cap = AI_413_RETRY_CAPS[compactLevel++];
+    const origTxt = extractPromptTextFromBody(activeBody);
+    const nextTxt = compactLargePrompt(origTxt, cap);
+    if (nextTxt.length >= origTxt.length && compactLevel >= AI_413_RETRY_CAPS.length) return false;
+    activeBody = cloneBodyWithPrompt(activeBody, nextTxt);
+    const note = '📦 حجم الطلب تجاوز الحد (413) — إعادة المحاولة بسياق مختصر (' + nextTxt.length + ' حرف)...';
+    logDiag('Auto-compact 413 retry level ' + compactLevel + ': ' + origTxt.length + ' -> ' + nextTxt.length + ' chars');
+    if (opts.onStatus) opts.onStatus(note);
+    toast(note);
+    return true;
+  };
 
   const promoteFastFailover = (reasonLabel) => {
     if (opts.providerOnly) return;
@@ -1172,12 +1299,29 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
         if (hasOther) continue;
       }
       try {
-        return await callCloudProxyProvider(bodyObj, opts);
+        return await callCloudProxyProvider(activeBody, opts);
       } catch (pxErr) {
         if (pxErr && pxErr.name === 'AbortError') throw pxErr;
+        if (tryCompactBodyFor413(pxErr)) {
+          attempted.delete('proxy');
+          queue.unshift('proxy');
+          continue;
+        }
+        const hasBackup = !opts.providerOnly && (getGeminiKeys(apiKey).length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0);
+        if (pxErr && pxErr.status === 429 && !hasBackup && !proxy429Retried) {
+          proxy429Retried = true;
+          const retryDelay = opts.retry429DelayMs !== undefined ? opts.retry429DelayMs : AI_429_RETRY_DELAY_MS;
+          const msg429 = '⏳ ضغط حصص (HTTP 429) — إعادة محاولة مضبوطة خلال ' + (retryDelay / 1000).toFixed(1) + 's...';
+          if (opts.onStatus) opts.onStatus(msg429);
+          toast(msg429);
+          await waitWithAbort(retryDelay, opts.signal);
+          attempted.delete('proxy');
+          queue.unshift('proxy');
+          continue;
+        }
         errors.push('CloudProxy: ' + pxErr.message);
         logDiag('CloudProxy fallback -> next (' + pxErr.message + ')');
-        if (!opts.providerOnly && (getGeminiKeys(apiKey).length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0)) {
+        if (hasBackup) {
           toast('⚠️ تعذّر البروكسي السحابي — جارٍ التحويل للمزوّد البديل...');
         }
       }
@@ -1189,12 +1333,19 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
       const indexed = keys.map((k, idx) => ({ k, idx, cooling: isOnCooldown('gemkey::' + keyFingerprint(k)) }));
       indexed.sort((a, b) => Number(a.cooling) - Number(b.cooling));
       let fastReason = '';
+      let compacted = false;
       for (const item of indexed) {
         const keyLabel = keys.length > 1 ? ('K' + (item.idx + 1)) : '';
         try {
-          return await generateWithSingleGeminiKey(item.k, keyLabel, bodyObj, opts);
+          return await generateWithSingleGeminiKey(item.k, keyLabel, activeBody, opts);
         } catch (ge) {
           if (ge && ge.name === 'AbortError') throw ge;
+          if (tryCompactBodyFor413(ge)) {
+            attempted.delete('gemini');
+            queue.unshift('gemini');
+            compacted = true;
+            break;
+          }
           errors.push('Gemini' + (keyLabel ? '[' + keyLabel + ']' : '') + ': ' + ge.message);
           logDiag('Key rotation -> next (failed ' + (keyLabel || 'K1') + ': ' + ge.message + ')');
           if (ge && (ge.fastFailover || ge.status === 429 || ge.code === 'FIRST_RESPONSE_TIMEOUT' || ge.code === 'EMPTY_STREAM')) {
@@ -1206,6 +1357,7 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
           }
         }
       }
+      if (compacted) continue;
       if (!opts.providerOnly) {
         if (fastReason) {
           promoteFastFailover(fastReason);
@@ -1220,9 +1372,14 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
         ? Object.assign({}, opts, { preferModel: opts.preferModel || 'openai/gpt-oss-120b' })
         : opts;
       try {
-        return await callOpenAICompatProvider(provider, bodyObj, callOpts);
+        return await callOpenAICompatProvider(provider, activeBody, callOpts);
       } catch (pe) {
         if (pe && pe.name === 'AbortError') throw pe;
+        if (tryCompactBodyFor413(pe)) {
+          attempted.delete(provider);
+          queue.unshift(provider);
+          continue;
+        }
         errors.push(provider + ': ' + pe.message);
         logDiag('Provider fallback -> next (' + provider + ': ' + pe.message + ')');
         if (!opts.providerOnly && provider === 'openrouter' && !attempted.has('groq') && getProviderKeys('groq').length > 0) {
