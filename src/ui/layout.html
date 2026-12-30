@@ -771,16 +771,17 @@
 
       <div class="card" id="telegramSettingsCard">
         <div class="proj-head">
-          <h2>🤖 وكيل تلغرام بالخلفية (Telegram Bot Agent)</h2>
-          <span class="tag">GitHub Actions</span>
+          <h2>🤖 الوكيل الآمن بالخلفية (Telegram + Discord Fallback)</h2>
+          <span class="tag">PR فقط · محمي</span>
         </div>
-        <div class="hint">يعمل مسار <code>.github/workflows/telegram-agent.yml</code> مع <code>scripts/telegram-agent.mjs</code> لاستقبال أوامر <code>/build فكرة التطبيق</code> عبر <code>repository_dispatch</code> أو فحص مجدول كل 30 دقيقة، وبناء التطبيق ونشره على <code>GitHub Pages</code> ثم إرسال الرابط لك في تلغرام.</div>
-        <label>معرّف المحادثة المسموح بها (TELEGRAM_CHAT_ID — غير سري)</label>
+        <div class="hint">يعمل مسار <code>.github/workflows/headless-agent.yml</code> مع <code>scripts/headless-agent.mjs</code> لاستقبال أوامر <code>/build</code> من تلغرام (مع <strong>حظر فوري</strong> لأي <code>CHAT_ID</code> غير مطابق لـ <code>TELEGRAM_ALLOWED_CHAT_ID</code>) ودعم بديل <code>DISCORD_WEBHOOK_URL</code> عند حظر تلغرام. لا يملك البوت صلاحية الكتابة على <code>main</code>؛ ينشئ فرع <code>agent/*</code> ويفتح Pull Request للمراجعة فقط.</div>
+        <label>معرّف المحادثة المصرّح بها (TELEGRAM_ALLOWED_CHAT_ID — غير سري)</label>
         <input id="tgChatId" dir="ltr" placeholder="مثال: 123456789" disabled>
-        <div class="hint" style="margin-top:4px;">🔒 للأمان، لا تضع <code>TELEGRAM_BOT_TOKEN</code> داخل المتصفح — أضفه فقط كـ <strong>GitHub Secret</strong> في إعدادات المستودع (<code>TELEGRAM_BOT_TOKEN</code>، <code>TELEGRAM_CHAT_ID</code>، <code>GEMINI_API_KEY</code>).</div>
+        <div class="hint" style="margin-top:4px;">🔒 للأمان القصوى، أضف الأسرار في GitHub Secrets فقط: <code>TELEGRAM_BOT_TOKEN</code>، <code>TELEGRAM_ALLOWED_CHAT_ID</code>، <code>DISCORD_WEBHOOK_URL</code>، و<code>GEMINI_API_KEY</code>.</div>
         <div class="row wrap-row" style="margin-top:8px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="copyTelegramSecretsChecklist()">📋 نسخ قائمة Secrets</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="copyTelegramDispatchCommand()">📡 نسخ أمر Dispatch</button>
+          <button type="button" class="btn btn-ok btn-sm" onclick="dispatchHeadlessAgentFromApp()">🚀 إطلاق بناء بالوكيل</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="copyTelegramSecretsChecklist()">📋 دليل Secrets</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="copyTelegramDispatchCommand()">📡 أمر Dispatch</button>
           <button type="button" class="btn btn-ghost btn-sm" onclick="openGitHubSecretsPage()">🔗 صفحة Secrets</button>
         </div>
       </div>

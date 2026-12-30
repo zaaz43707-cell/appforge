@@ -329,7 +329,7 @@ async function createSelfEditPullRequest() {
   }
 }
 
-// === إعدادات وكيل تلغرام بالخلفية (Headless Telegram Bot Agent Helpers — Phase 8B) ===
+// === إعدادات الوكيل الذكي بالخلفية (Telegram + Discord Fallback — Phase 8B) ===
 function getTelegramSettingsInfo() {
   const repo = (document.getElementById('ghRepo')?.value.trim() || 'zaaz43707-cell/appforge');
   const chatId = (document.getElementById('tgChatId')?.value.trim() || '<YOUR_CHAT_ID>');
@@ -340,22 +340,27 @@ function getTelegramSettingsInfo() {
 async function copyTelegramSecretsChecklist() {
   const info = getTelegramSettingsInfo();
   const txt = [
-    '# GitHub Secrets المطلوبة لوكيل تلغرام (AppForge)',
+    '# GitHub Secrets المطلوبة للوكيل الذكي الآمن (headless-agent.yml)',
     '# افتح: ' + info.secretsUrl,
     '',
+    '# 1) قناة تلغرام (حماية صارمة Fail-Closed ضد أي CHAT_ID غير مصرّح به):',
     'TELEGRAM_BOT_TOKEN=<التوكن_من_BotFather>',
-    'TELEGRAM_CHAT_ID=' + info.chatId,
-    'GEMINI_API_KEY=<مفتاح_Gemini_الخاص_بك>',
+    'TELEGRAM_ALLOWED_CHAT_ID=' + info.chatId,
     '',
-    '# (اختياري) مزودات بديلة عند امتلاء حصة Gemini:',
+    '# 2) بديل Discord في حال حظر تلغرام:',
+    'DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/<ID>/<TOKEN>',
+    '',
+    '# 3) مفاتيح الذكاء الاصطناعي:',
+    'GEMINI_API_KEY=<مفتاح_Gemini_الخاص_بك>',
+    '# (اختياري) بدائل مجانية عند امتلاء الحصة:',
     'OPENROUTER_API_KEY=<sk-or-...>',
     'GROQ_API_KEY=<gsk_...>'
   ].join('\n');
   try {
     await navigator.clipboard.writeText(txt);
-    toast('✓ تم نسخ قائمة GitHub Secrets لبوت تلغرام');
+    toast('✓ تم نسخ دليل GitHub Secrets الكامل (Telegram + Discord)');
   } catch (_) {
-    openAppModal({ title: '🤖 قائمة GitHub Secrets لتلغرام', desc: txt, confirmText: 'إغلاق', onConfirm: () => closeAppModal() });
+    openAppModal({ title: '🤖 دليل GitHub Secrets للوكيل الذكي', desc: txt, confirmText: 'إغلاق', onConfirm: () => closeAppModal() });
   }
 }
 
@@ -365,13 +370,58 @@ async function copyTelegramDispatchCommand() {
     + '  -H "Accept: application/vnd.github+json" \\\n'
     + '  -H "Authorization: Bearer <GITHUB_TOKEN>" \\\n'
     + '  https://api.github.com/repos/' + info.repo + '/dispatches \\\n'
-    + '  -d \'{"event_type":"telegram-build","client_payload":{"idea":"تطبيق مهام عربي احترافي","chat_id":"' + info.chatId + '"}}\'';
+    + '  -d \'{"event_type":"headless-build","client_payload":{"idea":"تطبيق مهام عربي احترافي","chat_id":"' + info.chatId + '"}}\'';
   try {
     await navigator.clipboard.writeText(cmd);
-    toast('✓ تم نسخ أمر repository_dispatch التجريبي');
+    toast('✓ تم نسخ أمر repository_dispatch (headless-build)');
   } catch (_) {
     openAppModal({ title: '📡 أمر repository_dispatch', desc: cmd, confirmText: 'إغلاق', onConfirm: () => closeAppModal() });
   }
+}
+
+function dispatchHeadlessAgentFromApp() {
+  const repo = document.getElementById('ghRepo')?.value.trim() || '';
+  const token = document.getElementById('ghToken')?.value.trim() || '';
+  const chatId = document.getElementById('tgChatId')?.value.trim() || '';
+  if (!repo || !token) {
+    go('vSettings');
+    return toast('اربط GitHub Repo وToken في الإعدادات أولاً');
+  }
+  openAppModal({
+    title: '🚀 إطلاق بناء بالوكيل الذكي (PR فقط)',
+    desc: 'أدخل فكرة التطبيق ليقوم مسار headless-agent.yml ببنائه (Gold Standard متعدد الملفات) داخل فرع agent/* وفتح Pull Request للمراجعة مع إرسال إشعار إلى Telegram/Discord.',
+    inputValue: '',
+    inputPlaceholder: 'مثال: تطبيق إدارة مصاريف شخصية مع رسوم بيانية',
+    confirmText: '🚀 إطلاق الآن',
+    confirmClass: 'btn-ok',
+    onConfirm: async (val) => {
+      const idea = String(val || '').trim();
+      if (!idea) return toast('اكتب فكرة التطبيق أولاً');
+      closeAppModal();
+      try {
+        const res = await fetchWithTimeout('https://api.github.com/repos/' + repo + '/dispatches', {
+          method: 'POST',
+          headers: {
+            Authorization: 'token ' + token,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            event_type: 'headless-build',
+            client_payload: Object.assign({ idea }, chatId ? { chat_id: chatId } : {})
+          })
+        }, 20000);
+        if (!res.ok && res.status !== 204) {
+          throw new Error('HTTP ' + res.status);
+        }
+        logDiag('[Headless Agent] Dispatched headless-build for: ' + idea.slice(0, 60));
+        toast('✓ تم إطلاق الوكيل بالخلفية! سيفتح PR ويرسل إشعاراً إلى Telegram/Discord.');
+      } catch (e) {
+        logDiag('[Headless Agent] Dispatch ERROR: ' + e.message);
+        toast('تعذّر إطلاق الوكيل: ' + e.message);
+      }
+    }
+  });
 }
 
 function openGitHubSecretsPage() {

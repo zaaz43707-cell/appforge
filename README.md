@@ -9,8 +9,9 @@ appforge/
 ├── index.html                    # الملف المجمّع الجاهز لـ GitHub Pages / Capacitor / OTA
 ├── package.json                  # أوامر البناء والفحص (بدون اعتماديات خارجية)
 ├── scripts/
-│   └── build.mjs                 # مجمّع Node.js بدون اعتماديات يبني index.html من src/
-│   └── telegram-agent.mjs        # وكيل تلغرام بالخلفية (GitHub Actions / Pages — بدون اعتماديات)
+│   ├── build.mjs                 # مجمّع Node.js بدون اعتماديات يبني index.html من src/
+│   ├── headless-agent.mjs        # الوكيل الآمن (Telegram Fail-Closed + Discord Fallback + PR فقط)
+│   └── telegram-agent.mjs        # وكيل تلغرام بالخلفية (legacy / مباشر)
 ├── src/
 │   ├── index.template.html       # الهيكل العام (HTML Shell)
 │   ├── ui/
@@ -25,13 +26,13 @@ appforge/
 │   │   ├── storage.js            # IndexedDB v4 + آلة الزمن (10 نسخ) + التنقل والإشعارات
 │   │   ├── visual-editor.js      # المحرر المرئي الحي + القوالب السريعة + حفظ المسودة
 │   │   ├── multifile.js          # المشاريع متعددة الملفات + مستكشف الملفات + التراجع والبحث
-│   │   ├── validator.js          # STRICT_SYSTEM_PROMPT + Tailwind/Lucide + الذاكرة البرمجية + الفاحص
+│   │   ├── validator.js          # Gold Standard Boilerplate + Tailwind/Lucide/Cairo + الفاحص
 │   │   ├── debug-heal.js         # Console Debugger + حلقة الإصلاح الذاتي الصامتة (Self-Healing Loop)
 │   │   ├── ecosystem.js          # منظومة التطبيقات المترابطة وسجل الجداول المشتركة (Shared Supabase)
 │   │   ├── pipeline.js           # مسار البناء ذو 3 مراحل + وضع المستشار + فتح الاستوديو
 │   │   ├── multi-agent.js        # استوديو الفريق متعدد الوكلاء (Architect + UI/UX + QA)
 │   │   ├── pyodide-runner.js     # تشغيل Python داخل المتصفح عبر Pyodide / WebAssembly (Lazy Loading)
-│   │   ├── self-edit.js          # وضع التطوير الذاتي (يفتح Branch + PR فقط دون لمس main)
+│   │   ├── self-edit.js          # وضع التطوير الذاتي (Branch + PR فقط) + إطلاق الوكيل الذكي
 │   │   └── init.js               # التهيئة الأولية والصوت والمشاريع
 │   └── templates/
 │       ├── offline-templates.js  # القوالب الذكية الأوفلاين
@@ -39,7 +40,8 @@ appforge/
 │       └── multilang-export.js   # قوالب Python / Flutter / Kotlin + GitHub Actions
 └── .github/workflows/
     ├── check-build.yml           # فحص تلقائي لتطابق src/ مع index.html وسلامة الكود
-    ├── telegram-agent.yml        # وكيل تلغرام لبناء ونشر التطبيقات بالخلفية
+    ├── headless-agent.yml        # الوكيل الآمن (Telegram + Discord Fallback + PR فقط)
+    ├── telegram-agent.yml        # وكيل تلغرام السابق (محفوظ للتوافق)
     └── build-apk.yml             # بناء Android APK تلقائياً عبر Capacitor 6
 ```
 
