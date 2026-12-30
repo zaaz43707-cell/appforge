@@ -724,10 +724,17 @@ async function generateProject(approvedPlanOverride = null) {
   project.code = compileProjectBundle(project);
   try {
     await idbPut('projects', project);
+    const verified = await idbGet('projects', project.id);
+    if (!verified || verified.id !== project.id) {
+      throw new Error('لم يتم التحقق من حفظ المشروع داخل IndexedDB');
+    }
     await saveProjectSnapshot(project, 'نسخة البناء الأولي v1');
     if (useEcosystem && typeof registerProjectInEcosystem === 'function') {
       await registerProjectInEcosystem(project);
     }
+    if (typeof renderProjects === 'function') await renderProjects();
+    if (typeof refreshIdbCounterUI === 'function') await refreshIdbCounterUI();
+    logDiag('IDB confirmed: saved & verified project "' + project.name + '" (' + project.id + ').');
   } catch (dbErr) {
     clearInterval(elapsedTimer);
     setGenProgress(false, 0, '');

@@ -65,6 +65,8 @@ jobs:
           if [ "$USE_WWW" != "true" ]; then
             if [ -f "style.css" ]; then cp -f style.css www/style.css; fi
             if [ -f "app.js" ]; then cp -f app.js www/app.js; fi
+            if [ -f "sw.js" ]; then cp -f sw.js www/sw.js; fi
+            if [ -f "manifest.json" ]; then cp -f manifest.json www/manifest.json; fi
           fi
 
           rm -f package.json package-lock.json capacitor.config.json
@@ -80,6 +82,11 @@ jobs:
             "appName": "AppForge",
             "webDir": "www",
             "backgroundColor": "#070b14",
+            "server": {
+              "androidScheme": "https",
+              "hostname": "localhost",
+              "cleartext": false
+            },
             "plugins": {
               "SplashScreen": {
                 "backgroundColor": "#070b14",

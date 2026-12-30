@@ -85,7 +85,7 @@ async function loadSettings() {
   document.getElementById('sbKey').value = await getV('sbKey', DEFAULT_SB.key);
   document.getElementById('geminiKey').value = await getV('geminiKey', '');
   if (document.getElementById('geminiKeysExtra')) document.getElementById('geminiKeysExtra').value = await getV('geminiKeysExtra', '');
-  if (document.getElementById('aiFallbackOrder')) document.getElementById('aiFallbackOrder').value = await getV('aiFallbackOrder', 'gemini_openrouter_groq');
+  if (document.getElementById('aiFallbackOrder')) document.getElementById('aiFallbackOrder').value = await getV('aiFallbackOrder', 'gemini_groq_openrouter');
   if (document.getElementById('openrouterKey')) document.getElementById('openrouterKey').value = await getV('openrouterKey', '');
   if (document.getElementById('openrouterModel')) document.getElementById('openrouterModel').value = await getV('openrouterModel', OPENROUTER_DEFAULT_MODEL);
   if (document.getElementById('groqKey')) document.getElementById('groqKey').value = await getV('groqKey', '');
