@@ -1,6 +1,6 @@
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
-  ['geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta'].forEach(id => {
+  ['geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = disabled;
   });
@@ -92,6 +92,7 @@ async function loadSettings() {
   document.getElementById('ghToken').value = await getV('ghToken', '');
   if (document.getElementById('expTargetBranch')) document.getElementById('expTargetBranch').value = await getV('expTargetBranch', 'main');
   if (document.getElementById('expGhFolder')) document.getElementById('expGhFolder').value = await getV('expGhFolder', 'projects');
+  if (document.getElementById('tgChatId')) document.getElementById('tgChatId').value = await getV('tgChatId', '');
   for (const ck of ['expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
     const el = document.getElementById(ck);
     if (el) {
@@ -103,7 +104,7 @@ async function loadSettings() {
   setFieldsDisabled(true);
 }
 async function saveSettings() {
-  for (const k of ['sbUrl', 'sbKey', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder']) {
+  for (const k of ['sbUrl', 'sbKey', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder', 'tgChatId']) {
     const el = document.getElementById(k);
     if (el) await idbPut('settings', { k, v: el.value.trim() });
   }

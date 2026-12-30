@@ -309,12 +309,12 @@
   @keyframes afShimmer{from{transform:translateX(-100%);}to{transform:translateX(100%);}}
 
   /* === In-App Modal === */
-  #afModalOverlay,#afSnapOverlay,#afDeployOverlay,#afMultiLangOverlay{
+  #afModalOverlay,#afSnapOverlay,#afDeployOverlay,#afMultiLangOverlay,#afSelfEditOverlay{
     position:fixed;inset:0;background:rgba(4,8,18,.78);z-index:12500;display:none;
     align-items:center;justify-content:center;
     padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   }
-  #afModalOverlay.show,#afSnapOverlay.show,#afDeployOverlay.show,#afMultiLangOverlay.show{display:flex;}
+  #afModalOverlay.show,#afSnapOverlay.show,#afDeployOverlay.show,#afMultiLangOverlay.show,#afSelfEditOverlay.show{display:flex;}
   .af-modal{
     width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);
     border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.6);
