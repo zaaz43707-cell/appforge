@@ -3680,6 +3680,249 @@ window.addEventListener('message', async (ev) => {
   }
 });
 
+// === حلقة الإصلاح الذاتي الصامتة بالخلفية (Phase 6A: Silent Self-Healing Loop) ===
+const SELFHEAL_MAX_ATTEMPTS = 3;
+const SELFHEAL_WAIT_AFTER_LOAD_MS = 850;
+const SELFHEAL_HARD_TIMEOUT_MS = 2600;
+
+function isIgnorableSelfHealError(err) {
+  const msg = String((err && err.msg) || '').trim();
+  const src = String((err && err.source) || '').trim();
+  if (!msg) return true;
+  if (/^Resource failed to load:/i.test(msg)) return true;
+  if (/^Script error\.?$/i.test(msg) && !(err && err.line)) return true;
+  if (/ResizeObserver loop/i.test(msg)) return true;
+  if (/favicon\.ico/i.test(msg + ' ' + src)) return true;
+  if (/Failed to fetch|NetworkError|Load failed|ERR_INTERNET_DISCONNECTED|supabase\.co/i.test(msg)) return true;
+  if (/tailwind|lucide|fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare|unpkg\.com|cdn\.jsdelivr/i.test(msg + ' ' + src)) {
+    if (!/(ReferenceError|TypeError|SyntaxError)/i.test(msg)) return true;
+  }
+  return false;
+}
+
+function buildSilentProbeBridge(reqId) {
+  const idLit = JSON.stringify(String(reqId || ''));
+  return '\n<script data-af-selfheal-probe="1">(function(){if(window.__AF_SELFHEAL_PROBE__)return;window.__AF_SELFHEAL_PROBE__=true;var REQ=' + idLit + ';window.alert=function(){};window.confirm=function(){return false;};window.prompt=function(){return null;};function ser(v){if(v===null)return"null";if(v===undefined)return"undefined";if(typeof v==="string")return v;if(v instanceof Error)return v.name+": "+v.message;try{return JSON.stringify(v);}catch(_){return String(v);}}function sendErr(msg,line,col,source,stack){try{parent.postMessage({type:"AF_SELFHEAL_ERR",reqId:REQ,msg:String(msg||""),line:line||0,col:col||0,source:source||"",stack:stack||""},"*");}catch(_){}}window.addEventListener("error",function(e){if(e&&e.target&&e.target!==window&&e.target.tagName){sendErr("Resource failed to load: <"+e.target.tagName.toLowerCase()+"> "+(e.target.src||e.target.href||""),0,0,"resource","");return;}sendErr((e&&e.message)||"Runtime Error",e&&e.lineno||0,e&&e.colno||0,e&&e.filename||"",e&&e.error&&e.error.stack||"");},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;sendErr("Unhandled Promise Rejection: "+ser(r),0,0,"promise",(r&&r.stack)||"");});var origErr=console.error;console.error=function(){try{var args=Array.prototype.slice.call(arguments).map(ser).join(" ");sendErr(args,0,0,"console.error","");}catch(_){}if(origErr)return origErr.apply(console,arguments);};window.addEventListener("load",function(){try{parent.postMessage({type:"AF_SELFHEAL_LOADED",reqId:REQ},"*");}catch(_){}});})();<\/script>';
+}
+
+function injectSilentProbe(html, reqId) {
+  const clean = String(html || '')
+    .replace(/<script\s+data-af-debug-bridge="1"[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\s+data-af-selfheal-probe="1"[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\s+data-af-ve-bridge="1"[\s\S]*?<\/script>/gi, '');
+  const bridge = buildSilentProbeBridge(reqId);
+  if (/<head[^>]*>/i.test(clean)) return clean.replace(/<head[^>]*>/i, (m) => m + bridge);
+  if (/<html[^>]*>/i.test(clean)) return clean.replace(/<html[^>]*>/i, (m) => m + bridge);
+  return bridge + clean;
+}
+
+function probeBundleInHiddenIframe(bundleHtml, signal = null, waitAfterLoadMs = SELFHEAL_WAIT_AFTER_LOAD_MS) {
+  if (typeof document === 'undefined' || !document.body) {
+    return Promise.resolve({ errors: [], skipped: true, timedOut: false });
+  }
+  return new Promise((resolve, reject) => {
+    const reqId = 'sh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    const errors = [];
+    const seen = new Set();
+    let settled = false;
+    let loadTimer = null;
+    let hardTimer = null;
+    let frame = null;
+
+    const cleanup = () => {
+      if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
+      if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
+      window.removeEventListener('message', onMsg);
+      if (signal && onAbort) signal.removeEventListener('abort', onAbort);
+      if (frame && frame.parentNode) {
+        try { frame.parentNode.removeChild(frame); } catch (_) {}
+      }
+      frame = null;
+    };
+
+    const finish = (timedOut = false) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({ errors, skipped: false, timedOut });
+    };
+
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      reject(abortErr);
+    };
+
+    const onMsg = (ev) => {
+      const d = ev && ev.data;
+      if (!d || d.reqId !== reqId) return;
+      if (d.type === 'AF_SELFHEAL_ERR') {
+        const entry = {
+          msg: String(d.msg || 'Runtime Error'),
+          line: d.line || 0,
+          col: d.col || 0,
+          source: String(d.source || ''),
+          stack: String(d.stack || '')
+        };
+        if (isIgnorableSelfHealError(entry)) return;
+        const key = entry.msg + ':' + entry.line;
+        if (!seen.has(key)) {
+          seen.add(key);
+          errors.push(entry);
+        }
+      } else if (d.type === 'AF_SELFHEAL_LOADED') {
+        if (!loadTimer && !settled) {
+          loadTimer = setTimeout(() => finish(false), waitAfterLoadMs);
+        }
+      }
+    };
+
+    if (signal && signal.aborted) {
+      onAbort();
+      return;
+    }
+
+    window.addEventListener('message', onMsg);
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+
+    try {
+      frame = document.createElement('iframe');
+      frame.setAttribute('data-af-selfheal-frame', '1');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-same-origin');
+      frame.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-9999px;top:-9999px;';
+      frame.onload = () => {
+        if (!loadTimer && !settled) {
+          loadTimer = setTimeout(() => finish(false), waitAfterLoadMs);
+        }
+      };
+      frame.srcdoc = injectSilentProbe(bundleHtml, reqId);
+      document.body.appendChild(frame);
+      hardTimer = setTimeout(() => finish(true), SELFHEAL_HARD_TIMEOUT_MS);
+    } catch (e) {
+      settled = true;
+      cleanup();
+      resolve({ errors: [], skipped: true, timedOut: false, probeError: e.message });
+    }
+  });
+}
+
+async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
+  const maxAttempts = typeof opts.maxAttempts === 'number' ? opts.maxAttempts : SELFHEAL_MAX_ATTEMPTS;
+  const signal = opts.signal || null;
+  const report = {
+    checked: true,
+    attempts: 0,
+    fixed: false,
+    initialErrors: [],
+    remainingErrors: []
+  };
+
+  if (!tempProject || !tempProject.files) {
+    report.checked = false;
+    return report;
+  }
+
+  // First silent runtime probe in isolated background iframe
+  let probe = await probeBundleInHiddenIframe(compileProjectBundle(tempProject), signal);
+  if (probe.skipped) {
+    report.checked = false;
+    logDiag('[Self-Heal] تم تخطي الفحص الصامت بالخلفية (بيئة iframe غير متاحة).');
+    return report;
+  }
+
+  if (!probe.errors.length) {
+    logDiag('✓ [Self-Heal] الفحص الصامت بالخلفية نجح بدون أي أخطاء وقت التشغيل.');
+    return report;
+  }
+
+  report.initialErrors = probe.errors.slice(0, 8);
+  report.remainingErrors = probe.errors.slice(0, 8);
+
+  if (!hasAnyAiKey()) {
+    logDiag('[Self-Heal] تم اكتشاف ' + probe.errors.length + ' خطأ لكن لا يوجد مفتاح AI للإصلاح التلقائي.');
+    return report;
+  }
+
+  logDiag('[Self-Heal] اكتشف الفحص الصامت ' + probe.errors.length + ' خطأ: ' + probe.errors.map(e => e.msg).slice(0, 3).join(' | ') + ' — بدء حلقة الإصلاح الذاتي...');
+
+  const prevBusy = autoHealBusy;
+  autoHealBusy = true;
+  try {
+    let currentErrors = probe.errors.slice(0, 8);
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (signal && signal.aborted) {
+        const abortErr = new Error('تم إيقاف التوليد');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
+      report.attempts = attempt;
+      if (opts.onProgress) opts.onProgress(attempt, maxAttempts, currentErrors);
+      logDiag('[Self-Heal] محاولة إصلاح ' + attempt + '/' + maxAttempts + ' لعدد ' + currentErrors.length + ' خطأ...');
+
+      const errSummary = currentErrors.map((e, i) =>
+        (i + 1) + '. [ERROR]' + (e.line ? ' Line ' + e.line : '') + ': ' + e.msg +
+        (e.stack ? '\n   Stack: ' + e.stack.split('\n').slice(0, 3).join(' | ') : '')
+      ).join('\n');
+
+      const bundle = compileProjectBundle(tempProject);
+      const snapshotFiles = Object.assign({}, tempProject.files);
+      const snapshotCode = tempProject.code;
+      const ctxSummary = buildProjectContextSummary(tempProject);
+      const prompt = ctxSummary +
+        '\n\nتم تشغيل هذا التطبيق تلقائياً في بيئة معاينة معزولة (iframe) فظهرت أخطاء وقت التشغيل التالية:\n' +
+        errSummary +
+        '\n\nالكود الحالي:\n' + bundle +
+        '\n\nالمطلوب: أصلح كل هذه الأخطاء بدقة وجذرياً بدون حذف أو تبسيط أو تعطيل أي ميزة أو شاشة أو زر أو دالة أو معرّف DOM، وبدون تعليقات اختصار مثل // TODO أو alert/prompt/confirm. أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح.';
+
+      let fixed = '';
+      try {
+        fixed = await callGemini(apiKey, prompt, {
+          signal,
+          onModel: opts.onModel
+        });
+      } catch (aiErr) {
+        if (aiErr && aiErr.name === 'AbortError') throw aiErr;
+        logDiag('[Self-Heal] توقفت المحاولة ' + attempt + '/' + maxAttempts + ': ' + aiErr.message);
+        tempProject.files = snapshotFiles;
+        tempProject.code = snapshotCode;
+        break;
+      }
+
+      if (!fixed || !/<html/i.test(fixed)) {
+        logDiag('[Self-Heal] أعاد الذكاء الاصطناعي مخرجاً غير صالح في المحاولة ' + attempt + '/' + maxAttempts + ' — الإبقاء على النسخة السابقة.');
+        tempProject.files = snapshotFiles;
+        tempProject.code = snapshotCode;
+        break;
+      }
+
+      syncProjectFromBundle(tempProject, fixed);
+      probe = await probeBundleInHiddenIframe(compileProjectBundle(tempProject), signal);
+      currentErrors = probe.errors.slice(0, 8);
+      report.remainingErrors = currentErrors;
+
+      if (!currentErrors.length) {
+        report.fixed = true;
+        logDiag('✓ [Self-Heal] نجح الإصلاح الذاتي الصامت في المحاولة ' + attempt + '/' + maxAttempts + ' — التطبيق الآن نظيف من الأخطاء!');
+        break;
+      } else {
+        logDiag('[Self-Heal] بعد المحاولة ' + attempt + '/' + maxAttempts + ' بقي ' + currentErrors.length + ' خطأ: ' + currentErrors.map(e => e.msg).slice(0, 2).join(' | '));
+      }
+    }
+
+    if (!report.fixed && report.remainingErrors.length) {
+      logDiag('⚠️ [Self-Heal] انتهت المحاولات (' + report.attempts + '/' + maxAttempts + ') وبقي ' + report.remainingErrors.length + ' خطأ للمراجعة في تبويب Console.');
+    }
+  } finally {
+    autoHealBusy = prevBusy;
+  }
+  return report;
+}
+
+
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
   ['geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta'].forEach(id => {
@@ -4812,6 +5055,7 @@ async function generateProject(approvedPlanOverride = null) {
   let usedModel = '';
   let usedLite = false;
   let source = 'offline';
+  let selfHealReport = null;
   let cancelled = false;
 
   if (hasAnyAiKey() && desc) {
@@ -4879,9 +5123,45 @@ async function generateProject(approvedPlanOverride = null) {
       usedModel = result.usedModel;
       usedLite = result.usedLite;
       source = 'gemini';
-      setGenProgress(true, 95, 'اكتملت المراحل الـ 3 بنجاح — جارٍ التجميع...');
+
+      // Phase 6A: Silent Self-Healing Loop in isolated background iframe (max 3 attempts)
+      const selfHealDraft = {
+        id: pid, name, domain, desc, source, version: 1,
+        useSupabase, useAuth, useModernUi, engine: selectedEngine, preset: selectedPreset,
+        code: '',
+        files,
+        sql: sqlText,
+        plan: planText
+      };
+      selfHealDraft.code = compileProjectBundle(selfHealDraft);
+      if (typeof runSilentSelfHealLoop === 'function') {
+        setGenProgress(true, 93, '🧪 فحص صامت بالخلفية (بيئة معزولة) للتأكد من خلو التطبيق من الأخطاء...');
+        try {
+          selfHealReport = await runSilentSelfHealLoop(gemKey, selfHealDraft, {
+            signal: activeGenController.signal,
+            maxAttempts: 3,
+            onProgress: (attempt, maxAttempts, errs) => {
+              setGenProgress(true, Math.min(98, 93 + attempt * 2), '🩹 إصلاح ذاتي صامت بالخلفية (محاولة ' + attempt + '/' + maxAttempts + ' — ' + errs.length + ' خطأ)...');
+            },
+            onModel: (m) => {
+              if (metaModel) metaModel.textContent = 'model: ' + m + ' (self-heal)';
+            }
+          });
+          files = selfHealDraft.files;
+          code = selfHealDraft.code;
+        } catch (shErr) {
+          if (shErr && shErr.name === 'AbortError') throw shErr;
+          logDiag('[Self-Heal] خطأ غير متوقع في حلقة الفحص الصامت: ' + shErr.message);
+        }
+      }
+
+      setGenProgress(true, 98, 'اكتملت المراحل الـ 3 والفحص الصامت — جارٍ التجميع...');
       if (usedLite) toast('⚠️ ' + LITE_MODEL_WARN_MSG);
-      else toast('✓ اكتمل البناء بنجاح (' + Object.keys(files).length + ' ملفات)');
+      else if (selfHealReport && selfHealReport.attempts > 0 && selfHealReport.fixed) {
+        toast('✓ اكتمل البناء وتم إصلاح ' + selfHealReport.initialErrors.length + ' خطأ تلقائياً بالخلفية!');
+      } else {
+        toast('✓ اكتمل البناء بنجاح (' + Object.keys(files).length + ' ملفات)');
+      }
     } catch (e) {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       if (e && e.name === 'AbortError') {
@@ -4921,6 +5201,7 @@ async function generateProject(approvedPlanOverride = null) {
     plan: planText,
     usedModel,
     usedLiteModel: usedLite,
+    selfHeal: selfHealReport || null,
     assets: [],
     updatedAt: new Date().toLocaleString('ar-IQ')
   };
@@ -4997,6 +5278,15 @@ function openInStudio(p) {
   resetConsole();
   toggleVisualEditMode(false, true);
   setDbgStatus('', false);
+  if (p && p.selfHeal && p.selfHeal.checked) {
+    if (p.selfHeal.attempts > 0 && p.selfHeal.fixed) {
+      setDbgStatus('✓ [Self-Heal] تم فحص التطبيق بالخلفية وإصلاح ' + p.selfHeal.initialErrors.length + ' خطأ تلقائياً (خلال ' + p.selfHeal.attempts + ' محاولة) قبل العرض.');
+    } else if (p.selfHeal.attempts > 0 && p.selfHeal.remainingErrors && p.selfHeal.remainingErrors.length) {
+      setDbgStatus('⚠️ [Self-Heal] جرت ' + p.selfHeal.attempts + ' محاولة إصلاح ذاتي وبقي ' + p.selfHeal.remainingErrors.length + ' خطأ — يمكنك الضغط على «إصلاح بالذكاء».');
+    } else {
+      setDbgStatus('✓ [Self-Heal] اجتاز التطبيق الفحص الصامت بالخلفية بدون أخطاء.');
+    }
+  }
   setStudioStreamStatus('', false);
   setLiteModelWarning(!!(p && p.usedLiteModel), (p && p.usedModel) || '');
   refreshSnapBadgeForActive();

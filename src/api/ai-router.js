@@ -1,0 +1,791 @@
+// === كاشف الموديلات الذكي + استبعاد النماذج القديمة (404) + تدوير المفاتيح (429) + OpenRouter / Groq ===
+const MODEL_CACHE_KEY = 'af_gemini_models_cache_v2';
+const MODEL_CACHE_TTL_MS = 30 * 60 * 1000;
+const COOLDOWN_429_MS = 60 * 1000;
+const COOLDOWN_KEY_MS = 120 * 1000;
+const GROQ_FREE_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+const OPENROUTER_DEFAULT_MODEL = 'openrouter/free';
+// يستبعد النماذج المتوقفة/القديمة (مثل gemini-2.5-flash و gemini-2.5-pro و 2.0 و 1.5) والنماذج غير النصية لمنع 404
+const DEPRECATED_GEMINI_RE = /gemini-(?:1\.0|1\.5|2\.0)(?:-|$)|gemini-2\.5-(?:flash(?!-lite)|pro)(?:-|$)|tts|audio|image|imagen|veo|embedding|live|robotics|computer-use|nano-banana|lyria|customtools|aqa|bisect|learnlm|-exp(?:-|$)|exp-/i;
+
+let memModelsCacheMap = {};
+const deadGeminiModels = new Set();
+const cooldownMap = new Map();
+
+function keyFingerprint(key) {
+  const k = String(key || '').trim();
+  return k.length + ':' + k.slice(-6);
+}
+
+function parseKeyList(...sources) {
+  const seen = new Set();
+  const out = [];
+  for (const src of sources) {
+    const parts = String(src || '').split(/[\r\n,;]+|\s+/);
+    for (const p of parts) {
+      const k = p.trim();
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        out.push(k);
+      }
+    }
+  }
+  return out;
+}
+
+function getGeminiKeys(explicitKey) {
+  const primary = explicitKey !== undefined ? explicitKey : (document.getElementById('geminiKey')?.value || '');
+  const extra = document.getElementById('geminiKeysExtra')?.value || '';
+  return parseKeyList(primary, extra);
+}
+
+function getProviderKeys(provider) {
+  if (provider === 'openrouter') return parseKeyList(document.getElementById('openrouterKey')?.value || '');
+  if (provider === 'groq') return parseKeyList(document.getElementById('groqKey')?.value || '');
+  return getGeminiKeys();
+}
+
+function hasAnyAiKey() {
+  return getGeminiKeys().length > 0 || getProviderKeys('openrouter').length > 0 || getProviderKeys('groq').length > 0;
+}
+
+function getFallbackProviderOrder() {
+  const mode = document.getElementById('aiFallbackOrder')?.value || 'gemini_openrouter_groq';
+  const map = {
+    gemini_openrouter_groq: ['gemini', 'openrouter', 'groq'],
+    gemini_groq_openrouter: ['gemini', 'groq', 'openrouter'],
+    openrouter_first: ['openrouter', 'groq', 'gemini'],
+    groq_first: ['groq', 'openrouter', 'gemini']
+  };
+  return map[mode] || map.gemini_openrouter_groq;
+}
+
+function isDeprecatedGeminiModel(modelName) {
+  const n = String(modelName || '').replace(/^models\//, '').toLowerCase();
+  return !n || DEPRECATED_GEMINI_RE.test(n) || deadGeminiModels.has(n);
+}
+
+function scoreGeminiModel(modelName) {
+  const s = String(modelName || '').toLowerCase();
+  const isModern = /gemini-(?:3|4)/.test(s);
+  if (isModern && s.includes('flash') && !s.includes('lite') && !s.includes('preview')) return 1;
+  if (isModern && s.includes('flash-lite')) return 2;
+  if (isModern && s.includes('flash')) return 3;
+  if (s.includes('flash') && !s.includes('lite')) return 4;
+  if (s.includes('flash-lite')) return 5;
+  if (isModern && s.includes('pro')) return 6;
+  return 7;
+}
+
+function isOnCooldown(id) {
+  const until = cooldownMap.get(id) || 0;
+  if (until && Date.now() < until) return true;
+  if (until) cooldownMap.delete(id);
+  return false;
+}
+
+function setCooldown(id, ms) {
+  cooldownMap.set(id, Date.now() + ms);
+}
+
+function loadCacheMap() {
+  try {
+    const raw = localStorage.getItem(MODEL_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') memModelsCacheMap = Object.assign({}, parsed, memModelsCacheMap);
+    }
+  } catch (_) {}
+  return memModelsCacheMap;
+}
+
+function loadModelsCache(apiKey) {
+  const fp = keyFingerprint(apiKey);
+  const now = Date.now();
+  const map = loadCacheMap();
+  const c = map[fp];
+  if (!c || !Array.isArray(c.models) || !c.models.length || (now - (c.ts || 0)) >= MODEL_CACHE_TTL_MS) return null;
+  const filtered = c.models.filter(m => !isDeprecatedGeminiModel(m));
+  if (!filtered.length) return null;
+  const pref = filtered.includes(c.preferred) ? c.preferred : filtered[0];
+  return { fp, models: filtered, preferred: pref, ts: c.ts };
+}
+
+function saveModelsCache(apiKey, models, preferred) {
+  const fp = keyFingerprint(apiKey);
+  const clean = (models || []).filter(m => !isDeprecatedGeminiModel(m));
+  if (!clean.length) return;
+  const pref = (preferred && clean.includes(preferred)) ? preferred : clean[0];
+  const map = loadCacheMap();
+  map[fp] = { fp, models: clean, preferred: pref, ts: Date.now() };
+  memModelsCacheMap = map;
+  try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify(map)); } catch (_) {}
+}
+
+function markGeminiModelDead(apiKey, model) {
+  const cleanName = String(model || '').replace(/^models\//, '').toLowerCase();
+  if (!cleanName) return;
+  deadGeminiModels.add(cleanName);
+  const fp = keyFingerprint(apiKey);
+  const map = loadCacheMap();
+  if (map[fp] && Array.isArray(map[fp].models)) {
+    map[fp].models = map[fp].models.filter(m => m.toLowerCase() !== cleanName);
+    if ((map[fp].preferred || '').toLowerCase() === cleanName) map[fp].preferred = map[fp].models[0] || '';
+    memModelsCacheMap = map;
+    try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+}
+
+function prioritizeModel(models, preferred) {
+  const arr = (models || []).slice();
+  if (preferred && arr.includes(preferred)) {
+    return [preferred].concat(arr.filter(m => m !== preferred));
+  }
+  return arr;
+}
+
+async function getCandidateModels(apiKey, forceRefresh = false) {
+  if (!forceRefresh) {
+    const cached = loadModelsCache(apiKey);
+    if (cached && cached.models.length) {
+      return prioritizeModel(cached.models, cached.preferred);
+    }
+  }
+  const res = await fetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey), {}, 10000);
+  if (!res.ok) {
+    const err = new Error('HTTP ' + res.status + ' (تعذّر جلب الموديلات)');
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const list = (data.models || []).filter(m => {
+    const name = String(m.name || '').replace(/^models\//, '');
+    const okMethod = (m.supportedGenerationMethods || []).includes('generateContent');
+    return okMethod && !isDeprecatedGeminiModel(name);
+  }).map(m => m.name.replace(/^models\//, ''));
+  if (!list.length) throw new Error('لا توجد موديلات نصوص حديثة متاحة لهذا المفتاح');
+  list.sort((a, b) => scoreGeminiModel(a) - scoreGeminiModel(b));
+  saveModelsCache(apiKey, list, list[0]);
+  return list;
+}
+
+function combineSignals(userSignal, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort('timeout'), timeoutMs);
+  const onUserAbort = () => controller.abort('cancelled');
+  if (userSignal) {
+    if (userSignal.aborted) controller.abort('cancelled');
+    else userSignal.addEventListener('abort', onUserAbort, { once: true });
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      if (userSignal) userSignal.removeEventListener('abort', onUserAbort);
+    }
+  };
+}
+
+function extractPromptTextFromBody(bodyObj) {
+  const parts = bodyObj?.contents?.[0]?.parts || [];
+  return parts.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('\n').trim();
+}
+
+// === قراءة البث التدريجي (SSE Streaming) من Gemini ===
+async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(apiKey);
+  const sig = combineSignals(opts.signal, 55000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyObj),
+      signal: sig.signal
+    });
+    if (!res.ok) {
+      const err = new Error('HTTP ' + res.status + ' (' + model + ')');
+      err.status = res.status;
+      throw err;
+    }
+    if (!res.body || typeof res.body.getReader !== 'function') {
+      throw new Error('NO_STREAM_BODY');
+    }
+    if (opts.onModel) opts.onModel(opts.displayLabel || model, true);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let fullText = '';
+    let finishReason = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const j = JSON.parse(payload);
+          const cand = j?.candidates?.[0];
+          const parts = cand?.content?.parts || [];
+          let added = '';
+          for (const p of parts) if (p && typeof p.text === 'string') added += p.text;
+          if (added) {
+            fullText += added;
+            if (opts.onChunk) opts.onChunk(fullText, added, opts.displayLabel || model);
+          }
+          if (cand?.finishReason) finishReason = cand.finishReason;
+        } catch (_) {}
+      }
+    }
+    if (buffer.startsWith('data:')) {
+      const payload = buffer.slice(5).trim();
+      if (payload && payload !== '[DONE]') {
+        try {
+          const j = JSON.parse(payload);
+          const cand = j?.candidates?.[0];
+          const parts = cand?.content?.parts || [];
+          for (const p of parts) if (p && typeof p.text === 'string') fullText += p.text;
+          if (cand?.finishReason) finishReason = cand.finishReason;
+        } catch (_) {}
+      }
+    }
+    if (!fullText) throw new Error('EMPTY_STREAM');
+    return { model, text: fullText, finishReason, streamed: true };
+  } finally {
+    sig.cleanup();
+  }
+}
+
+function buildGeminiRequestBody(bodyObj, opts, tokenCap) {
+  const cloned = Object.assign({}, bodyObj || {});
+  if (opts.useSystemPrompt !== false && !cloned.systemInstruction) {
+    cloned.systemInstruction = { parts: [{ text: STRICT_SYSTEM_PROMPT }] };
+  }
+  const gc = Object.assign({}, cloned.generationConfig || {});
+  const desired = gc.maxOutputTokens || 65536;
+  gc.maxOutputTokens = tokenCap ? Math.min(desired, tokenCap) : desired;
+  cloned.generationConfig = gc;
+  return cloned;
+}
+
+async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {}) {
+  const fp = keyFingerprint(apiKey);
+  const models = await getCandidateModels(apiKey, !!opts.forceRefreshModels);
+  const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
+  // Prefer models NOT currently on 429 cooldown
+  const readyModels = models.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
+  const ordered = (readyModels.length ? readyModels : models).slice(0, 6);
+  let lastErr = '';
+  let saw429Count = 0;
+
+  for (const model of ordered) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    const label = keyLabel ? (model + ' (' + keyLabel + ')') : model;
+    const callOpts = Object.assign({}, opts, { displayLabel: label });
+    let reqBody = buildGeminiRequestBody(bodyObj, opts, null);
+
+    if (useStream) {
+      try {
+        const sRes = await streamGeminiRequest(apiKey, model, reqBody, callOpts);
+        saveModelsCache(apiKey, models, model);
+        const isLite = isLiteModel(sRes.model);
+        if (opts.onUsedModel) opts.onUsedModel(label, isLite);
+        return {
+          provider: 'gemini',
+          model: label,
+          rawModel: sRes.model,
+          isLite,
+          text: sRes.text,
+          finishReason: sRes.finishReason,
+          streamed: true,
+          data: { candidates: [{ finishReason: sRes.finishReason, content: { parts: [{ text: sRes.text }] } }] }
+        };
+      } catch (se) {
+        if (opts.signal && opts.signal.aborted) {
+          const abortErr = new Error('تم إيقاف التوليد');
+          abortErr.name = 'AbortError';
+          throw abortErr;
+        }
+        if (se.message === 'NO_STREAM_BODY' || se.message === 'EMPTY_STREAM') {
+          logDiag('Stream fallback on ' + label + ': ' + se.message);
+        } else {
+          lastErr = se.message;
+          logDiag('Stream skipped ' + label + ': ' + se.message);
+          if (se.status === 404) { markGeminiModelDead(apiKey, model); continue; }
+          if (se.status === 429) { saw429Count++; setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS); continue; }
+          if (se.status === 401 || se.status === 403) {
+            setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
+            const authErr = new Error('HTTP ' + se.status + ' (' + label + ')');
+            authErr.status = se.status;
+            throw authErr;
+          }
+          if (se.status === 400) {
+            // Retry safely with lower token cap and without systemInstruction if rejected
+            reqBody = buildGeminiRequestBody(bodyObj, opts, 16384);
+          } else if (se.status === 503) {
+            continue;
+          }
+        }
+      }
+    }
+
+    const sig = combineSignals(opts.signal, 55000);
+    try {
+      if (opts.onModel) opts.onModel(label, false);
+      const res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey),
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reqBody), signal: sig.signal }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const finishReason = data?.candidates?.[0]?.finishReason || '';
+        saveModelsCache(apiKey, models, model);
+        const isLite = isLiteModel(model);
+        if (opts.onUsedModel) opts.onUsedModel(label, isLite);
+        return { provider: 'gemini', model: label, rawModel: model, isLite, text, finishReason, streamed: false, data };
+      }
+      lastErr = 'HTTP ' + res.status + ' (' + label + ')';
+      logDiag('Skipped ' + lastErr);
+      if (res.status === 404) markGeminiModelDead(apiKey, model);
+      else if (res.status === 429) { saw429Count++; setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS); }
+      else if (res.status === 401 || res.status === 403) {
+        setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
+        const authErr = new Error(lastErr);
+        authErr.status = res.status;
+        throw authErr;
+      }
+    } catch (e) {
+      if (opts.signal && opts.signal.aborted) {
+        const abortErr = new Error('تم إيقاف التوليد');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
+      if (e.status === 401 || e.status === 403) throw e;
+      lastErr = e.message;
+      logDiag('Model ' + label + ' error: ' + e.message);
+    } finally {
+      sig.cleanup();
+    }
+  }
+  if (saw429Count > 0 && saw429Count >= ordered.length) {
+    setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
+  }
+  throw new Error(lastErr || ('لم يستجب أي موديل للمفتاح ' + keyLabel));
+}
+
+// === محرك المزوّدات المجانية المتوافقة مع OpenAI (OpenRouter & Groq) ===
+async function discoverGroqModels(apiKey) {
+  try {
+    const res = await fetchWithTimeout('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: 'Bearer ' + apiKey }
+    }, 8000);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.data || [])
+      .map(m => String(m.id || ''))
+      .filter(id => id && !/whisper|tts|audio|guard|embed|vision|orpheus|playai/i.test(id));
+  } catch (_) {
+    return [];
+  }
+}
+
+async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
+  const keys = getProviderKeys(provider);
+  if (!keys.length) throw new Error(provider + ': لا يوجد مفتاح مضاف');
+  const isOR = provider === 'openrouter';
+  const endpoint = isOR
+    ? 'https://openrouter.ai/api/v1/chat/completions'
+    : 'https://api.groq.com/openai/v1/chat/completions';
+  const configuredModel = String(document.getElementById(isOR ? 'openrouterModel' : 'groqModel')?.value || '').trim();
+  let candidateModels = isOR
+    ? Array.from(new Set([configuredModel || OPENROUTER_DEFAULT_MODEL, OPENROUTER_DEFAULT_MODEL]))
+    : Array.from(new Set([configuredModel, ...GROQ_FREE_FALLBACK_MODELS].filter(Boolean)));
+  const promptText = extractPromptTextFromBody(bodyObj);
+  const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
+  const requestedMax = bodyObj?.generationConfig?.maxOutputTokens || 65536;
+  const maxTokens = Math.min(isOR ? 32768 : 16384, requestedMax);
+  const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
+
+  let lastErr = '';
+  let fetchedGroqList = false;
+
+  for (let ki = 0; ki < keys.length; ki++) {
+    const apiKey = keys[ki];
+    const fp = keyFingerprint(apiKey);
+    const keyTag = keys.length > 1 ? ('K' + (ki + 1)) : '';
+    const headers = {
+      'Authorization': 'Bearer ' + apiKey,
+      'Content-Type': 'application/json'
+    };
+    if (isOR) {
+      headers['HTTP-Referer'] = (typeof location !== 'undefined' && /^https?:/.test(location.origin)) ? location.origin : 'https://appforge.local';
+      headers['X-Title'] = 'AppForge';
+    }
+
+    for (let mi = 0; mi < candidateModels.length; mi++) {
+      const model = candidateModels[mi];
+      if (isOnCooldown(provider + '::' + fp + '::' + model) && mi < candidateModels.length - 1) continue;
+      if (opts.signal && opts.signal.aborted) {
+        const abortErr = new Error('تم إيقاف التوليد');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
+      const label = (isOR ? 'OR/' : 'Groq/') + model + (keyTag ? ' (' + keyTag + ')' : '');
+      const messages = opts.useSystemPrompt !== false
+        ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
+        : [{ role: 'user', content: promptText }];
+      let reqBody = {
+        model,
+        messages,
+        temperature: temp,
+        max_tokens: maxTokens,
+        stream: useStream
+      };
+
+      if (useStream) {
+        const sig = combineSignals(opts.signal, 55000);
+        try {
+          const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(reqBody), signal: sig.signal });
+          if (!res.ok) {
+            const err = new Error('HTTP ' + res.status + ' (' + label + ')');
+            err.status = res.status;
+            throw err;
+          }
+          if (!res.body || typeof res.body.getReader !== 'function') throw new Error('NO_STREAM_BODY');
+          if (opts.onModel) opts.onModel(label, true);
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buffer = '';
+          let fullText = '';
+          let finishReason = 'STOP';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || '';
+            for (const line of lines) {
+              if (!line.startsWith('data:')) continue;
+              const payload = line.slice(5).trim();
+              if (!payload || payload === '[DONE]') continue;
+              try {
+                const j = JSON.parse(payload);
+                const delta = j?.choices?.[0]?.delta?.content || '';
+                if (delta) {
+                  fullText += delta;
+                  if (opts.onChunk) opts.onChunk(fullText, delta, label);
+                }
+                const fr = j?.choices?.[0]?.finish_reason;
+                if (fr) finishReason = fr === 'length' ? 'MAX_TOKENS' : 'STOP';
+              } catch (_) {}
+            }
+          }
+          if (!fullText) throw new Error('EMPTY_STREAM');
+          const isLite = isLiteModel(model);
+          if (opts.onUsedModel) opts.onUsedModel(label, isLite);
+          return {
+            provider,
+            model: label,
+            rawModel: model,
+            isLite,
+            text: fullText,
+            finishReason,
+            streamed: true,
+            data: { candidates: [{ finishReason, content: { parts: [{ text: fullText }] } }] }
+          };
+        } catch (se) {
+          if (opts.signal && opts.signal.aborted) {
+            const abortErr = new Error('تم إيقاف التوليد');
+            abortErr.name = 'AbortError';
+            throw abortErr;
+          }
+          if (se.message !== 'NO_STREAM_BODY' && se.message !== 'EMPTY_STREAM') {
+            lastErr = se.message;
+            logDiag(provider + ' stream skipped ' + label + ': ' + se.message);
+            if (se.status === 429) { setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS); continue; }
+            if (se.status === 401 || se.status === 403) break;
+            if (se.status === 404) {
+              if (!isOR && !fetchedGroqList) {
+                fetchedGroqList = true;
+                const live = await discoverGroqModels(apiKey);
+                live.forEach(lm => { if (!candidateModels.includes(lm)) candidateModels.push(lm); });
+              }
+              continue;
+            }
+            if (se.status === 400) {
+              reqBody = Object.assign({}, reqBody, { max_tokens: Math.min(maxTokens, 8192) });
+            } else if (se.status === 503) {
+              continue;
+            }
+          }
+        } finally {
+          sig.cleanup();
+        }
+      }
+
+      // Non-streaming fallback
+      const sig = combineSignals(opts.signal, 55000);
+      try {
+        if (opts.onModel) opts.onModel(label, false);
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(Object.assign({}, reqBody, { stream: false })),
+          signal: sig.signal
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const text = data?.choices?.[0]?.message?.content || '';
+          const fr = data?.choices?.[0]?.finish_reason === 'length' ? 'MAX_TOKENS' : 'STOP';
+          if (!text) throw new Error('رد فارغ من ' + label);
+          const isLite = isLiteModel(model);
+          if (opts.onUsedModel) opts.onUsedModel(label, isLite);
+          return {
+            provider,
+            model: label,
+            rawModel: model,
+            isLite,
+            text,
+            finishReason: fr,
+            streamed: false,
+            data: { candidates: [{ finishReason: fr, content: { parts: [{ text }] } }] }
+          };
+        }
+        lastErr = 'HTTP ' + res.status + ' (' + label + ')';
+        logDiag(provider + ' skipped ' + lastErr);
+        if (res.status === 429) setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
+        else if (res.status === 401 || res.status === 403) break;
+        else if (res.status === 404 && !isOR && !fetchedGroqList) {
+          fetchedGroqList = true;
+          const live = await discoverGroqModels(apiKey);
+          live.forEach(lm => { if (!candidateModels.includes(lm)) candidateModels.push(lm); });
+        }
+      } catch (e) {
+        if (opts.signal && opts.signal.aborted) {
+          const abortErr = new Error('تم إيقاف التوليد');
+          abortErr.name = 'AbortError';
+          throw abortErr;
+        }
+        lastErr = e.message;
+        logDiag(provider + ' error ' + label + ': ' + e.message);
+      } finally {
+        sig.cleanup();
+      }
+    }
+  }
+  throw new Error(lastErr || ('فشل الاتصال بـ ' + provider));
+}
+
+async function generateWithFallback(apiKey, bodyObj, opts = {}) {
+  const order = opts.providerOnly ? [opts.providerOnly] : getFallbackProviderOrder();
+  const errors = [];
+
+  for (const provider of order) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    if (provider === 'gemini') {
+      const keys = getGeminiKeys(apiKey);
+      if (!keys.length) continue;
+      // Rotate healthy keys first, cooled-down keys last
+      const indexed = keys.map((k, idx) => ({ k, idx, cooling: isOnCooldown('gemkey::' + keyFingerprint(k)) }));
+      indexed.sort((a, b) => Number(a.cooling) - Number(b.cooling));
+      for (const item of indexed) {
+        const keyLabel = keys.length > 1 ? ('K' + (item.idx + 1)) : '';
+        try {
+          return await generateWithSingleGeminiKey(item.k, keyLabel, bodyObj, opts);
+        } catch (ge) {
+          if (ge && ge.name === 'AbortError') throw ge;
+          errors.push('Gemini' + (keyLabel ? '[' + keyLabel + ']' : '') + ': ' + ge.message);
+          logDiag('Key rotation -> next (failed ' + (keyLabel || 'K1') + ': ' + ge.message + ')');
+        }
+      }
+      if (order.length > 1 && !opts.providerOnly) {
+        const nextProv = order.slice(order.indexOf('gemini') + 1).find(p => getProviderKeys(p).length > 0);
+        if (nextProv) toast('⚠️ استُنفدت مفاتيح Gemini — جارٍ التحويل التلقائي إلى ' + (nextProv === 'openrouter' ? 'OpenRouter' : 'Groq') + '...');
+      }
+    } else if (provider === 'openrouter' || provider === 'groq') {
+      if (!getProviderKeys(provider).length) continue;
+      try {
+        return await callOpenAICompatProvider(provider, bodyObj, opts);
+      } catch (pe) {
+        if (pe && pe.name === 'AbortError') throw pe;
+        errors.push(provider + ': ' + pe.message);
+        logDiag('Provider fallback -> next (' + provider + ': ' + pe.message + ')');
+      }
+    }
+  }
+  throw new Error(errors.length ? errors.join(' | ') : 'أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
+}
+
+// === دمج الإكمال التلقائي بدون تكرار الأجزاء ===
+function stitchContinuation(baseText, additionText) {
+  const base = String(baseText || '');
+  let add = String(additionText || '')
+    .replace(/^```(?:html|css|js|javascript|sql|markdown|md)?\s*/i, '')
+    .replace(/\s*```$/i, '');
+  if (!add) return base;
+  const maxOverlap = Math.min(400, base.length, add.length);
+  for (let len = maxOverlap; len >= 18; len--) {
+    if (base.endsWith(add.slice(0, len))) {
+      return base + add.slice(len);
+    }
+  }
+  return base + add;
+}
+
+// === استدعاء AI بسقف أقصى للمخرجات (65536) وإكمال تلقائي (Auto-Continue) عند الانقطاع ===
+async function callAiWithAutoContinue(apiKey, prompt, opts = {}) {
+  const maxContinuations = typeof opts.maxContinuations === 'number' ? opts.maxContinuations : 2;
+  const maxOut = opts.maxOutputTokens || 65536;
+  const temp = typeof opts.temperature === 'number' ? opts.temperature : 0.25;
+  let lastModel = '';
+  let usedLite = false;
+  let lastFinish = '';
+  let anyStreamed = false;
+
+  const firstRes = await generateWithFallback(apiKey, {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { temperature: temp, maxOutputTokens: maxOut }
+  }, opts);
+
+  let accumulated = String(firstRes.text || '');
+  lastModel = firstRes.model || '';
+  usedLite = !!firstRes.isLite || isLiteModel(firstRes.rawModel || firstRes.model);
+  lastFinish = firstRes.finishReason || '';
+  anyStreamed = !!firstRes.streamed;
+
+  let continuations = 0;
+  while (continuations < maxContinuations) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    const truncatedByLimit = lastFinish === 'MAX_TOKENS' || lastFinish === 'length';
+    const incompleteByCheck = typeof opts.isComplete === 'function' ? !opts.isComplete(accumulated, lastFinish) : false;
+    if (!truncatedByLimit && !incompleteByCheck) break;
+
+    continuations++;
+    logDiag('Auto-Continue (' + continuations + '/' + maxContinuations + ') triggered (finish=' + (lastFinish || 'incomplete') + ', len=' + accumulated.length + ')');
+    if (opts.onContinue) opts.onContinue(continuations, maxContinuations, accumulated.length);
+    const tail = accumulated.slice(-900);
+    const contPrompt = 'توقف المخرج قبل نهايته. أكمل الكود مباشرةً من بعد آخر سطر بالضبط بدون إعادة ما سبق، وبدون أي شرح أو مقدمات أو ```:\n\nآخر جزء من المخرج:\n' + tail;
+    const baseSnapshot = accumulated;
+    const contOpts = Object.assign({}, opts, {
+      onChunk: opts.onChunk ? (chunkTxt, added, m) => opts.onChunk(stitchContinuation(baseSnapshot, chunkTxt), added, m) : undefined
+    });
+    const contRes = await generateWithFallback(apiKey, {
+      contents: [{ parts: [{ text: contPrompt }] }],
+      generationConfig: { temperature: 0.15, maxOutputTokens: maxOut }
+    }, contOpts);
+    accumulated = stitchContinuation(accumulated, contRes.text || '');
+    lastModel = contRes.model || lastModel;
+    if (contRes.isLite || isLiteModel(contRes.rawModel || contRes.model)) usedLite = true;
+    lastFinish = contRes.finishReason || '';
+    if (contRes.streamed) anyStreamed = true;
+  }
+
+  return {
+    text: accumulated,
+    model: lastModel,
+    isLite: usedLite,
+    finishReason: lastFinish,
+    streamed: anyStreamed,
+    continuations
+  };
+}
+
+// === توليد الكود مع إعادة المحاولة والتصحيح التلقائي والبث الحي + الإكمال التلقائي ===
+async function callGemini(apiKey, prompt, opts = {}) {
+  let currentPrompt = prompt;
+  let lastErr = '';
+  let usedModel = '';
+  let usedLite = false;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    if (opts.onAttempt) opts.onAttempt(attempt);
+    const res = await callAiWithAutoContinue(apiKey, currentPrompt, Object.assign({}, opts, {
+      temperature: attempt === 1 ? 0.25 : 0.15,
+      maxOutputTokens: 65536,
+      isComplete: (t) => /<\/html>/i.test(t)
+    }));
+    usedModel = res.model;
+    usedLite = !!res.isLite;
+    logDiag('Attempt ' + attempt + ' generated with ' + res.model + (res.streamed ? ' (SSE stream)' : '') + (res.continuations ? ' (continued x' + res.continuations + ')' : ''));
+    let txt = String(res.text || '');
+    txt = txt.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+    const issues = validateGeneratedCode(txt, res.finishReason || '');
+    if (issues.length === 0) {
+      setLiteModelWarning(usedLite, usedModel);
+      if (usedLite) toast('⚠️ ' + LITE_MODEL_WARN_MSG);
+      logDiag('Auto-Validator & Syntax PASSED (attempt ' + attempt + ')');
+      return txt;
+    }
+    lastErr = issues.join(' | ');
+    logDiag('Validator FAILED (attempt ' + attempt + '): ' + lastErr);
+    if (attempt < 2) {
+      toast('🔄 جارٍ التصحيح التلقائي لضمان عمل كل الأزرار...');
+      currentPrompt = 'الكود السابق فشل في فحص الجودة للأسباب التالية:\n- ' + issues.join('\n- ') + '\n\nأعد كتابة ملف HTML الكامل (من <!DOCTYPE html> إلى </html>) بعد إصلاح كل الأخطاء تماماً وبدون أي تعليقات اختصار أو alert/prompt/confirm أو أزرار شكلية:\n\nالطلب الأصلي:\n' + prompt;
+    }
+  }
+  throw new Error('فشل فحص الجودة بعد محاولتين: ' + lastErr);
+}
+
+async function testGeminiKey() {
+  const keys = getGeminiKeys();
+  if (!keys.length) return toast('أضف مفتاح Gemini API واحد على الأقل أولاً ثم اضغط فحص');
+  toast('جارٍ فحص ' + keys.length + ' مفتاح Gemini واستبعاد النماذج القديمة...');
+  logDiag('Testing ' + keys.length + ' Gemini key(s) with deprecated-model filter...');
+  const okList = [];
+  const failList = [];
+  for (let i = 0; i < keys.length; i++) {
+    const label = keys.length > 1 ? ('K' + (i + 1)) : 'K1';
+    try {
+      const { model } = await generateWithSingleGeminiKey(keys[i], label, { contents: [{ parts: [{ text: 'قل: OK' }] }] }, { stream: false, forceRefreshModels: true });
+      okList.push(model);
+      logDiag('Gemini ' + label + ' OK -> ' + model);
+    } catch (e) {
+      failList.push(label + ': ' + e.message);
+      logDiag('Gemini ' + label + ' ERROR -> ' + e.message);
+    }
+  }
+  if (okList.length) {
+    toast('✓ يعمل (' + okList.length + '/' + keys.length + '): ' + okList[0] + (failList.length ? ' · تعثّر: ' + failList.length : ''));
+  } else {
+    toast('فشل كل مفاتيح Gemini: ' + failList.join(' | '));
+  }
+}
+
+async function testFallbackProvider(provider) {
+  const keys = getProviderKeys(provider);
+  const title = provider === 'openrouter' ? 'OpenRouter' : 'Groq';
+  if (!keys.length) return toast('أضف مفتاح ' + title + ' API أولاً');
+  toast('جارٍ فحص ' + title + '...');
+  logDiag('Testing fallback provider: ' + title);
+  try {
+    const { model } = await callOpenAICompatProvider(provider, {
+      contents: [{ parts: [{ text: 'قل: OK' }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 64 }
+    }, { stream: false });
+    logDiag(title + ' OK -> ' + model);
+    toast('✓ ' + title + ' يعمل بنجاح: ' + model);
+  } catch (e) {
+    logDiag(title + ' ERROR -> ' + e.message);
+    toast('فشل فحص ' + title + ': ' + e.message);
+  }
+}

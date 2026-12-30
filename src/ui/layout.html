@@ -1,0 +1,705 @@
+<body style="background:#070b14;color:#f8fafc;margin:0;">
+
+<div id="afSplash">
+  <div class="splash-logo">AF</div>
+  <div class="splash-title">AppForge V30.3 PRO</div>
+  <div class="splash-sub">Guardrails · Auto-Validator · Syntax Check · Clean Preview · Safe OTA</div>
+</div>
+
+<div id="toast"></div>
+
+<div id="afModalOverlay" onclick="if(event.target===this) closeAppModal()">
+  <div class="af-modal" role="dialog" aria-modal="true">
+    <h3 id="afModalTitle">نافذة</h3>
+    <p id="afModalDesc" style="display:none;"></p>
+    <input id="afModalInput" type="text" dir="ltr" style="display:none;margin-bottom:10px;" placeholder="">
+    <div class="row wrap-row">
+      <button type="button" class="btn btn-primary" id="afModalConfirm">تأكيد</button>
+      <button type="button" class="btn btn-ghost" onclick="closeAppModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="afSnapOverlay" onclick="if(event.target===this) closeSnapshotsModal()">
+  <div class="af-modal" style="max-width:430px;" role="dialog" aria-modal="true">
+    <h3>🕰️ سجل النسخ (آلة الزمن)</h3>
+    <p>يحفظ آخر 10 نسخ كاملة من المشروع داخل قاعدة البيانات المحلية (IndexedDB) — استعد أي نسخة بضغطة زر.</p>
+    <div id="snapListContainer" class="snap-list"></div>
+    <div class="row wrap-row">
+      <button type="button" class="btn btn-ok btn-sm" onclick="saveManualSnapshot()">📸 حفظ نسخة الآن</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeSnapshotsModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="afDeployOverlay" onclick="if(event.target===this) closeDeployModal()">
+  <div class="af-modal" style="max-width:410px;" role="dialog" aria-modal="true">
+    <h3>🌐 تم النشر على GitHub Pages!</h3>
+    <p id="deployStatusText">تم رفع ملفات التطبيق وتجهيز رابط الإنترنت المباشر.</p>
+    <div style="background:#040812;border:1px solid var(--accent);border-radius:10px;padding:10px;margin-bottom:10px;direction:ltr;text-align:left;overflow-wrap:anywhere;font-family:ui-monospace,monospace;font-size:12px;color:#67e8f9;" id="deployUrlBox">https://...</div>
+    <div class="hint" style="margin-bottom:10px;">⏳ قد يستغرق GitHub Pages من 30 إلى 60 ثانية حتى يظهر الموقع بعد أول نشر.</div>
+    <div class="row wrap-row">
+      <button type="button" class="btn btn-ok btn-sm" onclick="copyDeployedUrl()">📋 نسخ الرابط</button>
+      <a id="deployOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;">🔗 فتح الموقع</a>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeDeployModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="afMultiLangOverlay" onclick="if(event.target===this) closeMultiLangModal()">
+  <div class="af-modal" style="max-width:440px;" role="dialog" aria-modal="true">
+    <h3>🧩 تصدير متعدد اللغات + GitHub Actions</h3>
+    <p>حوّل مشروعك الحالي إلى هيكل جاهز للعمل على سيرفرات GitHub أو أجهزة أندرويد/iOS مع ملف <code>.github/workflows/build.yml</code> مدمج.</p>
+    <div class="snap-list" style="max-height:360px;">
+      <div class="snap-item">
+        <div class="snap-meta">
+          <strong>🐍 Python (FastAPI + pytest)</strong>
+          <small><code>main.py</code> + <code>requirements.txt</code> + <code>test_main.py</code> + <code>static/</code> + Workflow</small>
+        </div>
+        <div class="snap-actions">
+          <button type="button" class="btn btn-ok btn-sm" style="width:auto;" onclick="exportMultiLangZip('python')">📦 ZIP</button>
+          <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="pushMultiLangToGitHub('python')">🐙 GitHub</button>
+        </div>
+      </div>
+      <div class="snap-item">
+        <div class="snap-meta">
+          <strong>💙 Flutter (Android / WebView)</strong>
+          <small><code>pubspec.yaml</code> + <code>lib/main.dart</code> + <code>assets/web/</code> + APK Workflow</small>
+        </div>
+        <div class="snap-actions">
+          <button type="button" class="btn btn-ok btn-sm" style="width:auto;" onclick="exportMultiLangZip('flutter')">📦 ZIP</button>
+          <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="pushMultiLangToGitHub('flutter')">🐙 GitHub</button>
+        </div>
+      </div>
+      <div class="snap-item">
+        <div class="snap-meta">
+          <strong>🤖 Kotlin (Android Gradle)</strong>
+          <small><code>MainActivity.kt</code> + <code>build.gradle.kts</code> + <code>assets/web/</code> + APK Workflow</small>
+        </div>
+        <div class="snap-actions">
+          <button type="button" class="btn btn-ok btn-sm" style="width:auto;" onclick="exportMultiLangZip('kotlin')">📦 ZIP</button>
+          <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="pushMultiLangToGitHub('kotlin')">🐙 GitHub</button>
+        </div>
+      </div>
+    </div>
+    <div class="hint" style="margin-bottom:8px;">💡 لتشغيل GitHub Actions تلقائياً، ضع محتوى المشروع في جذر مستودع مستقل بحيث يكون <code>.github/workflows/build.yml</code> في الجذر.</div>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="closeMultiLangModal()">إغلاق</button>
+  </div>
+</div>
+
+<div id="fsOverlay" class="fs-overlay">
+  <button class="fs-close" onclick="closeFullscreen()" title="إغلاق">✕</button>
+  <iframe id="fsFrame" class="fs-frame" allow="autoplay; microphone" sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads"></iframe>
+</div>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-badge">AF</div>
+      <div>
+        <h1>AppForge V30.3 PRO</h1>
+        <span>GUARDRAILS · OTA · AUTH</span>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="db-pill" id="dbStatus">IndexedDB ●</div>
+      <span class="tag" id="netStatus" style="background:rgba(16,185,129,.15);color:#10b981;border:1px solid rgba(16,185,129,.3);">● متصل</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="vProjects" class="view active">
+      <div class="card">
+        <h2>📁 مشاريعي المحفوظة</h2>
+        <div class="hint">كل مشروع معزول البيانات ويدعم التصدير الفردي أو الكلي و<strong>التحديث الآمن عن بُعد (Safe OTA)</strong>.</div>
+        <div class="row wrap-row">
+          <button class="btn btn-ghost btn-sm" onclick="backupAllProjects()">💾 نسخ الكل</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()">📂 استيراد JSON</button>
+          <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreAllProjects(event)">
+        </div>
+      </div>
+      <input type="search" id="projSearch" placeholder="🔍 ابحث عن مشروع..." oninput="filterProjects()" style="margin:8px 0;width:100%;">
+      <div id="projectsList"></div>
+    </section>
+
+    <section id="vBuilder" class="view">
+      <div class="card">
+        <h2>⚡ قوالب جاهزة للبدء السريع (Templates)</h2>
+        <div class="hint">اضغط على أي قالب لإنشائه فوراً أو تطويره بالذكاء الاصطناعي بدون البدء من الصفر.</div>
+        <div class="tpl-grid">
+          <div class="tpl" onclick="useTemplate('security')">
+            <strong>🛡️ لوحة بلاغات أمنية</strong>
+            <small>توثيق روابط مشبوهة وابتزاز</small>
+          </div>
+          <div class="tpl" onclick="useTemplate('social')">
+            <strong>📸 تواصل ومنشورات</strong>
+            <small>قصص ولايكات وتعليقات</small>
+          </div>
+          <div class="tpl" onclick="useTemplate('store')">
+            <strong>🛒 متجر وسلة</strong>
+            <small>منتجات وسلة شراء</small>
+          </div>
+          <div class="tpl" onclick="useTemplate('medical')">
+            <strong>🏥 عيادة ومواعيد</strong>
+            <small>سجل مرضى وحجوزات</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚡ اصنع تطبيق أو لعبة جديدة</h2>
+        <div class="hint">مُفعّل: عقد النظام الصارم + فلتر الجودة + فحص JavaScript + إعادة المحاولة التلقائية + حفظ المسودة.</div>
+
+        <label style="margin-top:0;">نوع المشروع (قالب البناء السريع)</label>
+        <div class="presets" id="presetGrid">
+          <button type="button" class="preset-card active" data-preset="web" onclick="selectProjectPreset('web')">
+            <strong>🌐 تطبيق ويب عادي</strong>
+            <small>واجهة سريعة وحفظ محلي (localStorage)</small>
+          </button>
+          <button type="button" class="preset-card" data-preset="db" onclick="selectProjectPreset('db')">
+            <strong>🗄️ تطبيق مع قاعدة بيانات</strong>
+            <small>ربط Supabase + SQL/RLS + تسجيل دخول</small>
+          </button>
+          <button type="button" class="preset-card" data-preset="game2d" onclick="selectProjectPreset('game2d')">
+            <strong>🎮 لعبة 2D</strong>
+            <small>Canvas سريع متجاوب باللمس ولوحة المفاتيح</small>
+          </button>
+        </div>
+        <div id="presetHint" class="preset-hint">الوضع الحالي: تطبيق ويب عادي متعدد الملفات (HTML/CSS/JS) مع حفظ محلي.</div>
+
+        <label>1. اسم المشروع</label>
+        <input id="pName" placeholder="مثال: عيادة الشفاء أو كاشف الروابط" oninput="saveDraft()">
+
+        <label>2. نوع التطبيق (يفيدنا بتوليد قاعدة البيانات والقالب)</label>
+        <select id="pDomain" onchange="saveDraft()">
+          <option value="auto">🤖 اكتشف النوع تلقائياً من الوصف</option>
+          <option value="security">🛡️ أمان / بلاغات / كشف احتيال</option>
+          <option value="social">📸 تطبيق تواصل / منشورات</option>
+          <option value="store">🛒 متجر إلكتروني / منتجات وسلة</option>
+          <option value="medical">🏥 عيادة / مواعيد ومرضى</option>
+          <option value="offline">📝 ملاحظات ومهام أوفلاين</option>
+        </select>
+
+        <label>3. اختر المحرك المناسب</label>
+        <div class="engines" id="engineGrid">
+          <div class="eng active" data-engine="web">
+            <strong>⚡ تطبيق ويب / سحابي</strong>
+            <small>أمان، تواصل، متاجر</small>
+          </div>
+          <div class="eng" data-engine="cartoon">
+            <strong>🎨 تفاعل كارتوني</strong>
+            <small>حركة كارتونية ناعمة</small>
+          </div>
+          <div class="eng" data-engine="phaser">
+            <strong>🎮 لعبة 2D</strong>
+            <small>ألعاب حركة ولمس وسرعة</small>
+          </div>
+          <div class="eng" data-engine="three">
+            <strong>🏎️ لعبة / مشهد 3D</strong>
+            <small>ألعاب ومشاهد ثلاثية الأبعاد</small>
+          </div>
+        </div>
+
+        <label>4. خيارات متقدمة (اختياري)</label>
+        <label class="toggle-row">
+          <input type="checkbox" id="optSupabase" onchange="saveDraft()">
+          <span>☁️ ربط بسحابة Supabase تلقائياً (مزامنة بين عدة هواتف)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="optAuth" onchange="saveDraft()">
+          <span>🔐 أضف شاشة تسجيل دخول وصلاحيات</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="optTailwind" checked onchange="saveDraft()">
+          <span>✨ تصميم احترافي تلقائي (Tailwind CSS + أيقونات Lucide)</span>
+        </label>
+<label>4.5 طراز التصميم (اختياري)</label>
+<select id="pStyle" style="margin-bottom:8px;" onchange="saveDraft()">
+  <option value="">تلقائي حسب الفكرة</option>
+  <option value="نيون داكن مع توهج سماوي ووردي (Neon Dark #070b14)">نيون داكن (للألعاب والتقنية)</option>
+  <option value="زجاجي حديث شفاف مع ظلال ناعمة (Glassmorphism)">زجاجي حديث (Glassmorphism)</option>
+  <option value="نظيف وبسيط بألوان هادئة وتباين واضح (Clean Minimal)">نظيف وبسيط (للمتاجر والعيادات)</option>
+  <option value="ملوّن ومرح ببطاقات دائرية وحيوية (Playful Vibrant)">ملوّن ومرح (للأطفال والتعليم)</option>
+</select>
+        <label>5. اشرح فكرتك بالتفصيل <span class="hint" id="draftBadge" style="display:inline;"></span></label>
+        <textarea id="pDesc" placeholder="اشرح التطبيق أو الفكرة بالتفصيل..." oninput="saveDraft()"></textarea>
+
+        <div class="row wrap-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع مباشرةً</button>
+          <button type="button" class="btn btn-ghost" onclick="startArchitectSession()">🧠 المبرمج المستشار (الخطة أولاً)</button>
+        </div>
+
+        <div id="architectPanel" class="arch-panel">
+          <div class="proj-head">
+            <strong style="font-size:13px;color:#c4b5fd;">🧠 المبرمج المستشار — مناقشة الخطة قبل الكود</strong>
+            <button type="button" class="btn btn-ghost btn-sm" style="width:auto;" onclick="closeArchitectPanel()">✖ إغلاق</button>
+          </div>
+          <div class="hint">يناقشك الذكاء الاصطناعي في الشاشات والتبويبات والجداول أولاً، ولا يبدأ كتابة الكود إلا بعد موافقتك.</div>
+          <div id="archMessages" class="arch-msgs"></div>
+          <div class="row wrap-row" style="margin-top:6px;">
+            <input id="archInput" type="text" placeholder="أجب على الأسئلة أو اطلب تعديل الخطة..." style="flex:1 1 170px;min-width:0;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnArchSend" style="flex:0 0 auto;width:auto;" onclick="sendArchitectReply()">📤 إرسال</button>
+          </div>
+          <div class="row wrap-row" style="margin-top:8px;">
+            <button type="button" class="btn btn-ok btn-sm" id="btnArchApprove" onclick="approveArchitectAndBuild()" disabled>✅ اعتماد الخطة وبدء البناء</button>
+          </div>
+        </div>
+      </div>
+              <div id="genProgressWrap" style="display:none;margin-top:10px;background:#091020;border:1px solid rgba(6,182,212,.4);border-radius:12px;padding:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;margin-bottom:6px;">
+            <span id="genProgressText">جارٍ تجهيز المشروع...</span>
+            <strong id="genProgressPct" style="color:var(--accent);flex-shrink:0;">10%</strong>
+          </div>
+          <div style="width:100%;height:9px;background:#1e293b;border-radius:99px;overflow:hidden;">
+            <div id="genProgressBar" class="gen-bar-anim" style="width:10%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s ease;"></div>
+          </div>
+          <div id="genStages" class="gen-stages">
+            <div class="gen-stage" id="genStage1">1. الخطة و SQL</div>
+            <div class="gen-stage" id="genStage2">2. التصميم HTML/CSS</div>
+            <div class="gen-stage" id="genStage3">3. البرمجة app.js</div>
+          </div>
+          <div id="genLiteWarn" class="lite-warn">
+            <span>⚠️ تم استخدام نموذج خفيف (قد تكون النتيجة مبسطة) — أضف مفتاحاً ثانياً أو بدّل المزوّد لنتائج احترافية.</span>
+          </div>
+          <div class="gen-meta">
+            <span id="genMetaModel">model: —</span>
+            <span id="genMetaElapsed">0.0s</span>
+            <span id="genMetaSize">0 chars</span>
+          </div>
+          <div id="genLiveCode" class="gen-live-code"></div>
+          <div class="row wrap-row" style="margin-top:8px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnToggleStreamPreview" onclick="toggleStreamPreview()">👁️ عرض البث الحي</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnCancelGen" onclick="cancelActiveGeneration()">⏹️ إيقاف التوليد</button>
+          </div>
+        </div>
+
+    </section>
+    
+    <section id="vStudio" class="view">
+      <div class="card" style="padding:10px;">
+        <div class="proj-head" style="margin-bottom:8px;">
+          <strong id="studioTitle" class="proj-title">لا يوجد مشروع مفتوح</strong>
+          <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="tag" type="button" onclick="openSnapshotsModal()" style="cursor:pointer;">🕰️ النسخ (<span id="snapCount">0</span>)</button>
+            <button class="tag" type="button" onclick="undoStudioChange()" style="cursor:pointer;">↩️ تراجع</button>
+            <span class="tag" id="studioVer">v1</span>
+            <span class="tag" id="studioSource">—</span>
+            <span class="tag" id="studioEngine">—</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;margin-bottom:8px;flex-wrap:wrap;">
+  <input id="refineInput" type="text" placeholder="اطلب تعديلاً بسيطاً على الكود الحالي (مثلاً: غيّر اللون، أضف مرحلة)..." style="flex:1 1 180px;min-width:0;" />
+  <button class="btn btn-primary" type="button" onclick="refineActiveProject()" style="width:auto;margin-top:0;padding:8px 14px;white-space:nowrap;">تعديل</button>
+</div>
+        <div id="studioStreamStatus" class="dbg-status"></div>
+        <div id="liteModelWarn" class="lite-warn">
+          <span id="liteModelWarnText">⚠️ تم استخدام نموذج خفيف (قد تكون النتيجة مبسطة) — أضف مفتاحاً ثانياً أو بدّل المزوّد لنتائج احترافية.</span>
+          <button type="button" class="btn btn-warn btn-sm" style="width:auto;" onclick="go('vSettings')">⚙️ الإعدادات</button>
+        </div>
+
+        <div class="subtabs">
+          <button class="subtab active" data-sub="preview" onclick="switchSub('preview')">👁️ معاينة</button>
+          <button class="subtab" data-sub="files" onclick="switchSub('files')">📁 الملفات</button>
+          <button class="subtab" data-sub="debug" onclick="switchSub('debug')">🐞 الأخطاء <span id="dbgTabBadge" class="tab-badge zero">0</span></button>
+          <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 الكود</button>
+          <button class="subtab" data-sub="assets" onclick="switchSub('assets')">🖼️ صور</button>
+          <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ Database</button>
+        </div>
+
+        <div id="subPreview">
+          <div class="stats-bar" style="margin-top:0;">
+            <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="autoHealToggle" checked style="width:auto;">
+              <span>🩹 الإصلاح الذاتي (Auto-Heal)</span>
+            </label>
+            <div class="stats-tools">
+              <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="openFullscreen()" title="ملء الشاشة">⛶</button>
+              <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="reloadPreview()" title="إعادة تشغيل">↻</button>
+              <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="switchSub('debug')" title="فتح تبويب الأخطاء والكونسول">🐞 <span id="errCount">0</span></button>
+              <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="clearPreviewData()" title="مسح بيانات التجربة">🧹</button>
+              <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="testStudioAudio()" title="اختبار الصوت والنطق">🔊</button>
+            </div>
+          </div>
+          <div class="row wrap-row" style="margin:0 0 6px;">
+            <button class="btn btn-ghost btn-sm" onclick="setPreviewWidth('100%')">🖥️ كامل</button>
+            <button class="btn btn-ghost btn-sm" onclick="setPreviewWidth('420px')">📲 تابلت</button>
+            <button class="btn btn-ghost btn-sm" onclick="setPreviewWidth('320px')">📱 موبايل</button>
+          </div>
+          <div style="display:flex;gap:4px;margin:6px 0;flex-wrap:wrap;align-items:center;">
+  <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="setPrevHeight('390px')" title="ارتفاع قصير">390px</button>
+  <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="setPrevHeight('520px')" title="ارتفاع متوسط">520px</button>
+  <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="setPrevHeight('640px')" title="ارتفاع طويل">640px</button>
+  <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="togglePrevRotate()" title="تدوير الشاشة">🔄 تدوير</button>
+  <button type="button" id="btnToggleVisualEdit" class="btn btn-ghost btn-sm ve-toggle" style="width:auto;margin-inline-start:auto;" onclick="toggleVisualEditMode()" title="اضغط على أي عنصر في المعاينة لتعديل نصه أو لونه أو مكانه">🎨 تعديل حي</button>
+</div>
+          <div class="preview-wrap">
+            <iframe id="previewFrame" allow="autoplay; microphone" sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads"></iframe>
+          </div>
+          <div id="visualEditorPanel" class="ve-panel" style="display:none;">
+            <div class="ve-head">
+              <div class="ve-head-title">
+                <span>🎨 المحرر المرئي الحي</span>
+                <span id="veSelBadge" class="ve-sel-badge">لم يُحدد عنصر</span>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost btn-sm" style="width:auto;" onclick="veDuplicateSelected()" title="تكرار العنصر">📋 نسخ</button>
+                <button type="button" class="btn btn-danger btn-sm" style="width:auto;" onclick="veDeleteSelected()" title="حذف العنصر">🗑️</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="width:auto;" onclick="toggleVisualEditMode(false)" title="إغلاق الوضع المرئي">✖</button>
+              </div>
+            </div>
+            <div id="veEmptyState" class="ve-empty">اضغط على أي زر أو عنوان أو نص داخل المعاينة بالأعلى لتعديله مباشرةً.</div>
+            <div id="veControls" style="display:none;">
+              <div class="ve-field" style="margin-bottom:8px;">
+                <label><span>النص / المحتوى</span><span id="veTextHint" style="color:var(--accent);font-size:10px;"></span></label>
+                <textarea id="veTextInput" rows="2" placeholder="اكتب النص الجديد هنا..." oninput="veApplyText(this.value)"></textarea>
+              </div>
+              <div class="ve-grid" style="margin-bottom:8px;">
+                <div class="ve-field">
+                  <label><span>لون النص</span></label>
+                  <div class="ve-color-row">
+                    <input type="color" id="veColorPicker" oninput="veApplyColor(this.value)">
+                    <input type="text" id="veColorHex" placeholder="#ffffff" onchange="veApplyColor(this.value)">
+                  </div>
+                </div>
+                <div class="ve-field">
+                  <label><span>لون الخلفية</span><button type="button" class="btn btn-ghost btn-sm" style="width:auto;padding:1px 6px;font-size:9.5px;" onclick="veApplyBg('transparent')">شفاف</button></label>
+                  <div class="ve-color-row">
+                    <input type="color" id="veBgPicker" oninput="veApplyBg(this.value)">
+                    <input type="text" id="veBgHex" placeholder="transparent" onchange="veApplyBg(this.value)">
+                  </div>
+                </div>
+              </div>
+              <div class="ve-grid" style="margin-bottom:8px;">
+                <div class="ve-field">
+                  <label><span>حجم الخط</span><span id="veFontSizeVal">14px</span></label>
+                  <input type="range" id="veFontSize" class="ve-range" min="10" max="56" value="14" oninput="veApplyStyleNum('fontSize', this.value, 'px', 'veFontSizeVal')">
+                </div>
+                <div class="ve-field">
+                  <label><span>انحناء الزوايا</span><span id="veRadiusVal">0px</span></label>
+                  <input type="range" id="veRadius" class="ve-range" min="0" max="40" value="0" oninput="veApplyStyleNum('borderRadius', this.value, 'px', 'veRadiusVal')">
+                </div>
+              </div>
+              <div class="ve-field" style="margin-bottom:8px;">
+                <label><span>تحريك الموقع (إزاحة) وترتيب العنصر</span><span id="veOffsetVal" dir="ltr">0, 0</span></label>
+                <div class="ve-nudge-bar">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veNudge(0,-8)">↑ أعلى</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veNudge(0,8)">↓ أسفل</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veNudge(-8,0)">← يسار</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veNudge(8,0)">→ يمين</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veResetOffset()">↺</button>
+                </div>
+                <div class="ve-nudge-bar" style="margin-top:5px;">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veReorder('prev')">⬆️ تقديم للقبل</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="veReorder('next')">⬇️ تأخير للبعد</button>
+                </div>
+              </div>
+              <div class="row wrap-row" style="margin-top:6px;">
+                <button type="button" id="veSaveBtn" class="btn btn-ok btn-sm" onclick="saveVisualEditsToProject()">💾 حفظ التعديلات في الكود</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="undoCode()">↩️ تراجع</button>
+              </div>
+            </div>
+          </div>
+          <div id="consoleBox" class="console-box">Console ready (no errors).</div>
+          <div class="row wrap-row">
+            <button class="btn btn-ok" onclick="exportZip()">📦 ZIP</button>
+            <button class="btn btn-primary" onclick="publishOTA()">📡 نشر تحديث OTA</button>
+            <button class="btn btn-warn" onclick="pushToGitHub()">🚀 APK</button>
+          </div>
+          <div class="row wrap-row" style="margin-top:6px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="deployToGitHubPages()">🌐 نشر GitHub Pages</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openMultiLangExportModal()">🧩 Python / Flutter / Kotlin</button>
+          </div>
+          <div class="row wrap-row" style="margin-top:6px;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="pushProjectFilesToGitHub()">🐙 رفع المشروع لـ GitHub</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openExportSettings()">⚙️ إعدادات التصدير</button>
+          </div>
+          <div class="hint" style="margin-top:6px;">• المعاينة تحقن جسور فحص الأخطاء والمحرر المرئي فقط أثناء العرض، بينما تُفصل الملفات نظيفة تلقائياً عند تصدير ZIP.</div>
+        </div>
+
+        <div id="subFiles" style="display:none;">
+          <div class="hint">مستكشف ملفات المشروع (Multi-file Architecture): اضغط على أي ملف لفتحه وتعديله. يتم دمج الملفات تلقائياً داخل المعاينة وتصديرها منفصلة داخل ZIP.</div>
+          <div class="row wrap-row">
+            <button class="btn btn-primary btn-sm" onclick="promptCreateProjectFile()">➕ ملف جديد</button>
+            <button class="btn btn-ghost btn-sm" onclick="resplitActiveProject()">🔀 إعادة فصل تلقائي</button>
+          </div>
+          <div id="filesExplorerList" class="fx-list"></div>
+          <div class="row wrap-row" style="margin-top:10px;">
+            <button class="btn btn-ok btn-sm" onclick="exportZip()">📦 تصدير ZIP</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="deployToGitHubPages()">🌐 نشر Pages</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openMultiLangExportModal()">🧩 لغات أخرى</button>
+          </div>
+          <div class="row wrap-row" style="margin-top:6px;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="pushProjectFilesToGitHub()">🐙 رفع لـ GitHub</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openExportSettings()">⚙️ إعدادات</button>
+          </div>
+        </div>
+
+        <div id="subDebug" style="display:none;">
+          <div class="dbg-summary">
+            <div class="dbg-stat"><strong id="dbgErrNum" style="color:var(--danger);">0</strong><span>أخطاء</span></div>
+            <div class="dbg-stat"><strong id="dbgWarnNum" style="color:var(--warn);">0</strong><span>تحذيرات</span></div>
+            <div class="dbg-stat"><strong id="dbgLogNum" style="color:var(--accent);">0</strong><span>سجلات</span></div>
+          </div>
+          <div class="dbg-filters">
+            <button class="dbg-chip active" data-lvl="all" onclick="setDebugFilter('all',this)">الكل</button>
+            <button class="dbg-chip" data-lvl="error" onclick="setDebugFilter('error',this)">❌ أخطاء</button>
+            <button class="dbg-chip" data-lvl="warn" onclick="setDebugFilter('warn',this)">⚠️ تحذيرات</button>
+            <button class="dbg-chip" data-lvl="log" onclick="setDebugFilter('log',this)">📝 سجلات</button>
+          </div>
+          <div id="dbgStatusBar" class="dbg-status"></div>
+          <div class="row wrap-row" style="margin:0 0 8px;">
+            <button class="btn btn-primary btn-sm" onclick="fixErrorsWithAI()">🩹 إصلاح الأخطاء تلقائياً بالذكاء الاصطناعي</button>
+          </div>
+          <div class="row wrap-row" style="margin:0 0 8px;">
+            <button class="btn btn-ghost btn-sm" onclick="reloadPreviewAndDebug()">↻ إعادة تشغيل وفحص</button>
+            <button class="btn btn-ghost btn-sm" onclick="copyDebugReport()">📋 نسخ التقرير</button>
+            <button class="btn btn-danger btn-sm" onclick="clearDebugConsole()">🧹 مسح السجل</button>
+          </div>
+          <div id="dbgList" class="dbg-list">
+            <div class="dbg-empty">لا توجد أخطاء أو سجلات بعد. شغّل المعاينة أو تفاعل مع التطبيق لرصد أي خطأ فوراً.</div>
+          </div>
+        </div>
+
+        <div id="subCode" style="display:none;">
+
+          <div class="tool-strip">
+            <div class="row wrap-row" style="margin-top:0;">
+              <input id="findInp" placeholder="بحث عن كلمة..." style="padding:8px 10px;flex:1 1 120px;min-width:0;">
+              <input id="replaceInp" placeholder="استبدال بـ..." style="padding:8px 10px;flex:1 1 120px;min-width:0;">
+            </div>
+            <div class="row wrap-row" style="margin-top:6px;">
+              <button class="btn btn-ghost btn-sm" onclick="findInCode()">🔍 بحث</button>
+              <button class="btn btn-ghost btn-sm" onclick="replaceAllInCode()">🔁 استبدال الكل</button>
+              <button class="btn btn-ghost btn-sm" onclick="toggleHistoryPanel()">🕒 نقاط الاستعادة (<span id="histCount">0</span>)</button>
+            </div>
+            <div id="historyPanel" style="display:none;margin-top:6px;"></div>
+          </div>
+
+          <div class="filetabs">
+            <button class="filetab active" data-file="index.html" onclick="switchCodeFile('index.html')">index.html</button>
+            <button class="filetab" data-file="style.css" onclick="switchCodeFile('style.css')">style.css</button>
+            <button class="filetab" data-file="app.js" onclick="switchCodeFile('app.js')">app.js</button>
+            <button class="filetab" data-file="bundle" onclick="switchCodeFile('bundle')">مدمج (HTML)</button>
+          </div>
+          <div class="fx-breadcrumb">
+            <span id="codeFileBreadcrumb">📄 index.html</span>
+            <button type="button" class="btn btn-ghost btn-sm" style="width:auto;min-height:28px;padding:3px 8px;" onclick="switchSub('files')">📁 كل الملفات</button>
+          </div>
+          <div class="stats-bar">
+            <span id="codeStats">0 سطر · 0 KB</span>
+            <span id="secStatus" style="color:var(--ok);">🛡️ الفحص: سليم</span>
+          </div>
+          <textarea id="codeEditor" class="code-box" spellcheck="false" oninput="updateCodeStats()"></textarea>
+          <div class="row wrap-row">
+            <button class="btn btn-ok" onclick="saveCodeChanges()">💾 حفظ</button>
+            <button class="btn btn-warn" onclick="undoCode()" id="btnUndo">↩️ تراجع</button>
+            <button class="btn btn-ghost" onclick="copyCode()">📋 نسخ</button>
+            <button class="btn btn-danger" onclick="clearCode()">🗑️</button>
+          </div>
+          <button class="btn btn-ghost" onclick="exportHtml()">⬇️ تحميل كملف HTML واحد</button>
+        </div>
+
+        <div id="subAssets" style="display:none;">
+          <div class="hint">ارفع صورك من الهاتف (تُضغط تلقائياً للحفاظ على سرعة الذاكرة) وتُضاف داخل ملف الـ ZIP.</div>
+          <input type="file" id="assetInput" accept="image/*" multiple style="margin-top:8px;" onchange="addAssets(event)">
+          <div id="assetsGrid" class="asset-grid"></div>
+        </div>
+
+        <div id="subSql" style="display:none;">
+          <div class="db-card">
+            <div class="db-card-head">
+              <strong>☁️ اتصال Supabase وحالة المشروع</strong>
+              <span class="tag" id="dbConnBadge">غير مفحوص</span>
+            </div>
+            <div class="hint" id="dbConnHost">الرابط: —</div>
+            <label class="toggle-row">
+              <input type="checkbox" id="dbProjectToggle" onchange="toggleProjectSupabase(this.checked)">
+              <span>☁️ تفعيل ربط Supabase وحقن <code>window.afDB</code> لهذا المشروع</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="dbAuthToggle" onchange="toggleProjectAuth(this.checked)">
+              <span>🔐 تفعيل تسجيل الدخول و <code>window.afAuth</code> (سياسات RLS للمستخدم)</span>
+            </label>
+            <div class="row wrap-row">
+              <button type="button" class="btn btn-primary btn-sm" onclick="testSupabaseConnection()">🔌 فحص الاتصال</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="go('vSettings')">⚙️ إعدادات Supabase</button>
+            </div>
+            <div id="dbTablesChips" class="db-chips"></div>
+          </div>
+
+          <div class="db-card">
+            <div class="db-card-head">
+              <strong>📄 مخطط قاعدة البيانات (SQL + سياسات RLS)</strong>
+              <span class="tag" id="dbPrimaryTableTag">—</span>
+            </div>
+            <div class="hint" style="margin-bottom:6px;">عدّل الكود أو ولّده بالذكاء الاصطناعي، ثم انسخه وشغّله في <strong>Supabase → SQL Editor</strong>.</div>
+            <textarea id="sqlEditor" class="code-box" style="min-height:190px;" spellcheck="false"></textarea>
+            <div class="row wrap-row">
+              <button type="button" class="btn btn-ok btn-sm" onclick="copySql()">📋 نسخ SQL</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="saveSqlChanges()">💾 حفظ</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="regenerateProjectSql()">↻ إعادة توليد</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="generateSmartSqlWithAI()">✨ توليد SQL + RLS ذكي من كود المشروع</button>
+          </div>
+
+          <div class="db-card">
+            <div class="db-card-head">
+              <strong>📊 مستعرض البيانات الحي (REST API)</strong>
+              <span class="tag" id="dbRowCountTag">0 صف</span>
+            </div>
+            <div class="row wrap-row" style="margin-top:0;">
+              <input id="dbTableInput" dir="ltr" placeholder="اسم الجدول (مثال: app_notes)" style="flex:1 1 150px;min-width:0;padding:8px 10px;">
+              <button type="button" class="btn btn-primary btn-sm" style="flex:0 0 auto;width:auto;" onclick="fetchSupabaseTableRows()">📥 جلب</button>
+            </div>
+            <div class="row wrap-row">
+              <button type="button" class="btn btn-ok btn-sm" onclick="promptInsertSupabaseRow()">➕ إضافة سجل تجريبي (JSON)</button>
+            </div>
+            <div id="dbRowsStatus" class="hint" style="margin-top:6px;">أدخل اسم الجدول واضغط «جلب» لعرض السجلات الحقيقية من Supabase.</div>
+            <div id="dbRowsContainer" class="db-rows"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vSettings" class="view">
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div style="min-width:0;flex:1 1 180px;">
+          <h2 style="margin:0;">⚙️ إعدادات النظام والربط</h2>
+          <div class="hint" id="lockStatus">الحالة: مقفلة للحماية من التعديل بالخطأ 🔒</div>
+        </div>
+        <button class="btn btn-warn" id="btnToggleLock" style="width:auto;margin:0;padding:8px 14px;" onclick="toggleSettingsLock()">🔓 فتح التعديل</button>
+      </div>
+
+      <div class="card">
+        <div class="proj-head">
+          <h2>✨ الذكاء الاصطناعي (Gemini API — Multi-Key)</h2>
+          <span class="tag" id="badgeGem">غير مضاف</span>
+        </div>
+        <div class="hint">تم استبعاد النماذج القديمة/المتوقفة (مثل <code>gemini-2.5-flash</code> و<code>gemini-2.5-pro</code> و<code>2.0</code>/<code>1.5</code>) لمنع أخطاء <strong>HTTP 404</strong>، مع تدوير تلقائي للمفاتيح عند <strong>HTTP 429</strong> وتجاهل النماذج المعطوبة مؤقتاً (Cooldown).</div>
+        <label>المفتاح الأساسي (Gemini API Key)</label>
+        <div class="row" style="margin-top:0;">
+          <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
+          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('geminiKey',this)" title="إظهار/إخفاء">👁️</button>
+        </div>
+        <label>مفاتيح Gemini إضافية للتدوير التلقائي (API Key Rotation)</label>
+        <textarea id="geminiKeysExtra" dir="ltr" placeholder="AIza... (مفتاح في كل سطر أو مفصول بفاصلة)" style="min-height:68px;font-family:ui-monospace,monospace;font-size:13px;" disabled></textarea>
+        <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">أضف أكثر من مفتاح من حسابات/مشاريع مختلفة؛ إذا رجع أحدها 429 ينتقل فوراً للمفتاح التالي.</div>
+        <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 فحص جميع مفاتيح Gemini واكتشاف النماذج النشطة</button>
+      </div>
+
+      <div class="card">
+        <div class="proj-head">
+          <h2>🛟 مزوّدات بديلة مجانية (Auto-Fallback)</h2>
+          <span class="tag" id="badgeFallback">اختياري</span>
+        </div>
+        <div class="hint">تعمل تلقائياً عند نفاد حصة Gemini (429) أو عدم توفر نموذج (404)، كما يمكنك جعلها المزوّد الأساسي.</div>
+        <label>أولوية المزوّدات (Fallback Order)</label>
+        <select id="aiFallbackOrder" disabled>
+          <option value="gemini_openrouter_groq">Gemini (تدوير كل المفاتيح) ← OpenRouter ← Groq</option>
+          <option value="gemini_groq_openrouter">Gemini (تدوير كل المفاتيح) ← Groq ← OpenRouter</option>
+          <option value="openrouter_first">OpenRouter أولاً ← Groq ← Gemini</option>
+          <option value="groq_first">Groq أولاً ← OpenRouter ← Gemini</option>
+        </select>
+
+        <label style="margin-top:10px;">OpenRouter API Key (مجاني — يبدأ بـ sk-or-)</label>
+        <div class="row" style="margin-top:0;">
+          <input id="openrouterKey" type="password" dir="ltr" placeholder="sk-or-v1-..." disabled>
+          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('openrouterKey',this)" title="إظهار/إخفاء">👁️</button>
+        </div>
+        <label>نموذج OpenRouter (الافتراضي: <code>openrouter/free</code>)</label>
+        <input id="openrouterModel" dir="ltr" placeholder="openrouter/free" disabled>
+        <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('openrouter')">🧪 فحص OpenRouter</button>
+
+        <label style="margin-top:10px;">Groq API Key (مجاني وسريع — يبدأ بـ gsk_)</label>
+        <div class="row" style="margin-top:0;">
+          <input id="groqKey" type="password" dir="ltr" placeholder="gsk_..." disabled>
+          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('groqKey',this)" title="إظهار/إخفاء">👁️</button>
+        </div>
+        <label>نموذج Groq (الافتراضي: <code>openai/gpt-oss-120b</code>)</label>
+        <input id="groqModel" dir="ltr" placeholder="openai/gpt-oss-120b" disabled>
+        <div class="hint" style="margin-top:4px;">إذا رجع النموذج 404/429 يتنقل Groq تلقائياً بين: <code>openai/gpt-oss-120b</code>، <code>openai/gpt-oss-20b</code>، <code>qwen/qwen3.8-27b</code> أو النماذج المتاحة من الحساب.</div>
+        <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('groq')">🧪 فحص Groq</button>
+      </div>
+
+      <div class="card">
+        <div class="proj-head">
+          <h2>🚀 بناء APK وتحديثات OTA (GitHub API)</h2>
+          <span class="tag" id="badgeGh">غير مضاف</span>
+        </div>
+        <label>اسم المستودع (Owner/Repo)</label>
+        <input id="ghRepo" dir="ltr" placeholder="zaaz43707-cell/appforge" disabled>
+        <label>GitHub Token (يبدأ بـ ghp_)</label>
+        <div class="row" style="margin-top:0;">
+          <input id="ghToken" type="password" dir="ltr" placeholder="ghp_..." disabled>
+          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('ghToken',this)" title="إظهار/إخفاء">👁️</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="proj-head">
+          <h2>🗄️ Supabase (اختياري للمزامنة السحابية)</h2>
+          <span class="tag" id="badgeSb">افتراضي</span>
+        </div>
+        <label>Project URL</label>
+        <input id="sbUrl" dir="ltr" placeholder="https://xxxx.supabase.co" disabled>
+        <label>Publishable / Anon Key</label>
+        <div class="row" style="margin-top:0;">
+          <input id="sbKey" type="password" dir="ltr" placeholder="sb_publishable_..." disabled>
+          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('sbKey',this)" title="إظهار/إخفاء">👁️</button>
+        </div>
+        <button class="btn btn-ghost" onclick="testSupabaseConnection()">🔌 فحص اتصال Supabase واكتشاف الجداول</button>
+      </div>
+
+      <div class="card" id="exportSettingsCard">
+        <div class="proj-head">
+          <h2>📦 إعدادات التصدير وربط GitHub</h2>
+          <span class="tag" id="badgeExport">جاهز ✓</span>
+        </div>
+        <div class="hint">تحكّم في الملفات المضمّنة عند التصدير كـ ZIP ومسار وفرع رفع المشروع إلى GitHub.</div>
+        <label>الفرع المستهدف في GitHub (Branch)</label>
+        <input id="expTargetBranch" dir="ltr" placeholder="main" disabled>
+        <label>مجلد حفظ المشروع داخل GitHub (للوضع متعدد الملفات)</label>
+        <input id="expGhFolder" dir="ltr" placeholder="projects" disabled>
+        <label class="toggle-row">
+          <input type="checkbox" id="expIncludeReadme" checked disabled>
+          <span>📄 تضمين ملف <code>README.md</code> مع شرح التشغيل وخطوات Supabase</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="expIncludeManifest" checked disabled>
+          <span>📱 تضمين ملف <code>manifest.json</code> لدعم التثبيت كتطبيق ويب (PWA)</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="expIncludeSql" checked disabled>
+          <span>🗄️ تضمين ملف <code>schema.sql</code> عند توفر مخطط قاعدة بيانات</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="expIncludeOta" checked disabled>
+          <span>📡 حقن جسر Safe OTA داخل <code>index.html</code> عند التصدير</span>
+        </label>
+      </div>
+
+      <button class="btn btn-primary" id="btnSaveSet" onclick="saveSettings()" disabled>💾 حفظ وقفل الإعدادات</button>
+
+      <div class="card" style="margin-top:12px;">
+        <h2>🖥️ سجل التشخيص الحي (Logs)</h2>
+        <div class="hint">يعرض آخر العمليات وأحداث الفحص والتصحيح التلقائي وتحديثات OTA.</div>
+        <div id="diagLog" class="diag-box">System ready...</div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="nav-btn active" data-view="vProjects" onclick="go('vProjects',this)">
+      <span class="nav-ico">📁</span><span>مشاريعي</span>
+    </button>
+    <button class="nav-btn" data-view="vBuilder" onclick="go('vBuilder',this)">
+      <span class="nav-ico">⚡</span><span>المهندس</span>
+    </button>
+    <button class="nav-btn" data-view="vStudio" onclick="go('vStudio',this)">
+      <span class="nav-ico">🛠️</span><span>الاستوديو</span>
+    </button>
+    <button class="nav-btn" data-view="vSettings" onclick="go('vSettings',this)">
+      <span class="nav-ico">⚙️</span><span>الإعدادات</span>
+    </button>
+  </nav>
+</div>
