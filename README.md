@@ -2,7 +2,7 @@
 
 تطبيق لبناء وتطوير وتصدير التطبيقات والألعاب بالذكاء الاصطناعي، متوافق مباشرةً مع **GitHub Pages** و **Capacitor APK** و **Safe OTA**.
 
-## الهيكلة المعيارية (Modular Structure — Phase 6A)
+## الهيكلة المعيارية (Modular Structure — Phase 6A & 6B)
 
 ```text
 appforge/
@@ -20,7 +20,11 @@ appforge/
 │   │   ├── settings-supabase.js  # قفل/حفظ الإعدادات + ربط Supabase و REST Explorer
 │   │   └── github-deploy.js      # GitHub API / OTA / ZIP / النشر على GitHub Pages
 │   ├── engine/
-│   │   ├── core.js               # IndexedDB + Time Machine + Visual Editor + Multi-file compiler
+│   │   ├── modals-bridge.js      # المتغيرات الأساسية + النوافذ الداخلية + جسور المعاينة والكونسول
+│   │   ├── storage.js            # IndexedDB + آلة الزمن (10 نسخ) + التنقل والإشعارات
+│   │   ├── visual-editor.js      # المحرر المرئي الحي + القوالب السريعة + حفظ المسودة
+│   │   ├── multifile.js          # المشاريع متعددة الملفات + مستكشف الملفات + التراجع والبحث
+│   │   ├── validator.js          # STRICT_SYSTEM_PROMPT + Tailwind/Lucide + الذاكرة البرمجية + الفاحص
 │   │   ├── debug-heal.js         # Console Debugger + حلقة الإصلاح الذاتي الصامتة (Self-Healing Loop)
 │   │   ├── pipeline.js           # مسار البناء ذو 3 مراحل + وضع المستشار + فتح الاستوديو
 │   │   └── init.js               # التهيئة الأولية والصوت والمشاريع
@@ -28,6 +32,7 @@ appforge/
 │       ├── offline-templates.js  # القوالب الذكية الأوفلاين
 │       └── multilang-export.js   # قوالب Python / Flutter / Kotlin + GitHub Actions
 └── .github/workflows/
+    ├── check-build.yml           # فحص تلقائي لتطابق src/ مع index.html وسلامة الكود
     └── build-apk.yml             # بناء Android APK تلقائياً عبر Capacitor 6
 ```
 

@@ -1,0 +1,182 @@
+// === مهلة زمنية للاتصال (Timeout) ===
+async function fetchWithTimeout(url, options = {}, timeoutMs = 28000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('انتهت مهلة الاتصال (بطء الإنترنت)');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// === تجريد التعليقات والنصوص قبل فحص الكود ===
+function stripStringsAndComments(js) {
+  return (js || '').replace(/`(?:\\[\s\S]|[^`])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (tok) => {
+    if (tok.startsWith('/*') || tok.startsWith('//')) return '';
+    return '""';
+  });
+}
+
+// === برومبت نظام صارم ضد الاختصار والكسل (Strict Anti-Laziness System Prompt) ===
+const STRICT_SYSTEM_PROMPT = [
+  'أنت مهندس برمجيات خبير ومطور Full-Stack محترف لبناء تطبيقات وألعاب عربية كاملة بمستوى إنتاجي (Production-Ready).',
+  'قواعد نظام إلزامية لا يجوز مخالفتها تحت أي ظرف:',
+  '1. يُمنع منعاً باتاً كتابة أي تعليقات اختصار أو تخطٍ مثل: // TODO أو // FIXME أو // ... أو /* ... */ أو // rest of code أو // add more here أو "بقية الكود" أو "اختصاراً".',
+  '2. يُمنع تقليص أو حذف أي تبويب أو قسم أو بطاقة أو نموذج أو قالب أو ميزة طلبها المستخدم — نفّذ كل تفصيل بالكامل.',
+  '3. يُمنع إرجاع واجهة شكلية أو أزرار بدون دوال تفاعلية شغالة 100% — كل زر وأيقونة وتبويب وإعداد يجب أن يؤدي وظيفة حقيقية داخل التطبيق.',
+  '4. يُمنع تماماً استخدام alert() أو prompt() أو confirm() أو كلمة "قريباً" — استبدلها دائماً بنوافذ منبثقة (Modal) وتنبيهات (Toast) داخلية.',
+  '5. التزم بالتجاوب الكامل مع Android وiOS والكمبيوتر (viewport-fit=cover، box-sizing:border-box، min-height:100dvh، env(safe-area-inset-*)، وحقول font-size:16px لمنع تكبير iOS).',
+  '6. عند تفعيل التصميم الحديث استخدم Tailwind CSS (`<script src="https://cdn.tailwindcss.com"><\/script>`) مع أيقونات Lucide (`<script src="https://unpkg.com/lucide@latest"><\/script>` و`lucide.createIcons()`) لبناء واجهة عصرية فاخرة بتدرجات وظلال وتناسق احترافي.',
+  '7. عند الحاجة للصوت استخدم Web Audio API (AudioContext واحد singleton مع resume) وwindow.speechSynthesis بأمان بدون روابط خارجية هشة.',
+  '8. عند عرض أي بيانات نصية من المستخدم داخل HTML استخدم دالة escapeHtml لمنع XSS.',
+  '9. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.'
+].join('\n');
+
+// === تضمين Tailwind CSS و Lucide Icons تلقائياً (Phase 5A) ===
+function ensureModernUiLibs(html, enabled = true) {
+  let out = String(html || '');
+  if (!enabled) return out;
+  const toAdd = [];
+  if (!/cdn\.tailwindcss\.com/i.test(out)) {
+    toAdd.push('<script src="https://cdn.tailwindcss.com"><\/script>');
+  }
+  if (!/unpkg\.com\/lucide|lucide@latest|lucide\.min\.js/i.test(out)) {
+    toAdd.push('<script src="https://unpkg.com/lucide@latest"><\/script>');
+  }
+  if (!toAdd.length) return out;
+  const block = toAdd.join('\n');
+  if (/<\/head>/i.test(out)) return out.replace(/<\/head>/i, () => block + '\n</head>');
+  if (/<head[^>]*>/i.test(out)) return out.replace(/<head[^>]*>/i, m => m + '\n' + block);
+  return block + '\n' + out;
+}
+
+// === الذاكرة البرمجية للمشروع (Project Context Summary - Phase 5A) ===
+function extractJsFunctions(jsCode) {
+  const src = String(jsCode || '');
+  const found = [];
+  const seen = new Set();
+  const re1 = /(?:async\s+)?function\s+([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(/g;
+  const re2 = /(?:const|let|var)\s+([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[a-zA-Z_$][a-zA-Z0-9_$]*)\s*=>/g;
+  let m;
+  while ((m = re1.exec(src)) !== null) {
+    if (!seen.has(m[1])) { seen.add(m[1]); found.push(m[1] + '()'); }
+  }
+  while ((m = re2.exec(src)) !== null) {
+    if (!seen.has(m[1])) { seen.add(m[1]); found.push(m[1] + '()'); }
+  }
+  return found.slice(0, 60);
+}
+
+function extractSqlTablesSummary(sqlText) {
+  const src = String(sqlText || '');
+  const tables = [];
+  const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([\s\S]*?)\);/gi;
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const cols = m[2].split(',').map(c => c.trim().split(/\s+/)[0]).filter(c => c && !/^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT)$/i.test(c));
+    tables.push(m[1] + '(' + cols.slice(0, 12).join(', ') + ')');
+  }
+  return tables;
+}
+
+function buildProjectContextSummary(project) {
+  if (!project) return '';
+  const files = ensureProjectFiles(project);
+  const fileEntries = Object.keys(files).map(name => name + ' (' + String(files[name] || '').length + ' chars)');
+  const tables = extractSqlTablesSummary(project.sql || '');
+  const jsFuncs = extractJsFunctions(files['app.js'] || '');
+  const domC = typeof extractDomContract === 'function' ? extractDomContract(files['index.html'] || '') : { ids: [], handlers: [] };
+  const planSnippet = String(project.plan || files['PLAN.md'] || '').trim().slice(0, 600);
+  const lines = [
+    '=== الذاكرة البرمجية للمشروع (لا تحذف أو تكسر هذه المكونات!) ===',
+    '- المشروع: ' + (project.name || 'بدون اسم') + ' | النوع: ' + (project.domain || 'auto') + ' | المحرك: ' + (project.engine || 'web') + ' | Supabase: ' + (project.useSupabase ? 'مفعّل' : 'غير مفعّل'),
+    '- الملفات الحالية: ' + fileEntries.join(', '),
+    tables.length ? ('- جداول schema.sql: ' + tables.join(' | ')) : '- جداول schema.sql: لا توجد (حفظ محلي localStorage)',
+    jsFuncs.length ? ('- أهم الدوال الموجودة في app.js: ' + jsFuncs.join(', ')) : '',
+    domC.ids.length ? ('- أبرز معرّفات DOM (IDs): ' + domC.ids.slice(0, 40).join(', ')) : '',
+    domC.handlers.length ? ('- معالجات الأحداث المستخدمة: ' + domC.handlers.slice(0, 30).join(', ')) : '',
+    planSnippet ? ('- ملخص الخطة:\n' + planSnippet) : ''
+  ].filter(Boolean);
+  return lines.join('\n');
+}
+
+const LITE_MODEL_WARN_MSG = 'تم استخدام نموذج خفيف (قد تكون النتيجة مبسطة) — أضف مفتاحاً ثانياً أو بدّل المزوّد لنتائج احترافية';
+
+function isLiteModel(modelLabel) {
+  return /(?:^|[/:_\-\s])(lite|flash-lite|nano|mini|tiny|flash-8b|1\.7b|3b|7b|8b)(?:[/:_\-\s()]|$)/i.test(String(modelLabel || ''));
+}
+
+function setLiteModelWarning(show, modelLabel) {
+  const txt = '⚠️ ' + LITE_MODEL_WARN_MSG + (modelLabel ? (' · النموذج: ' + modelLabel) : '');
+  const gEl = document.getElementById('genLiteWarn');
+  if (gEl) {
+    gEl.classList.toggle('show', !!show);
+    const sp = gEl.querySelector('span');
+    if (sp) sp.textContent = txt;
+  }
+  const sEl = document.getElementById('liteModelWarn');
+  const sTxt = document.getElementById('liteModelWarnText');
+  if (sEl) sEl.classList.toggle('show', !!show);
+  if (sTxt) sTxt.textContent = txt;
+}
+
+function setGenStageUI(activeStage, doneStages = []) {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById('genStage' + i);
+    if (!el) continue;
+    el.classList.toggle('done', doneStages.includes(i));
+    el.classList.toggle('active', activeStage === i && !doneStages.includes(i));
+  }
+}
+
+function findLazinessIssues(code) {
+  const src = String(code || '');
+  const issues = [];
+  if (/\/\/\s*(?:todo|fixme|\.\.\.|rest\s+of|add\s+more|implement\s+here|your\s+code|باقي\s+الكود|بقية\s+الكود|أكمل\s+هنا|اختصار)/i.test(src)) {
+    issues.push('يحتوي على تعليقات اختصار/كسل ممنوعة (مثل // TODO أو // ...)');
+  }
+  if (/\/\*\s*(?:\.\.\.|todo|fixme|rest\s+of|same\s+as|باقي\s+الكود|بقية\s+الكود|اختصار)/i.test(src)) {
+    issues.push('يحتوي على تعليق كتلة اختصار ممنوع (مثل /* ... */)');
+  }
+  if (/>\s*(?:قريباً|coming\s+soon)\s*</i.test(src)) {
+    issues.push('يحتوي على عناصر غير مكتملة تحمل نص "قريباً"');
+  }
+  return issues;
+}
+
+// === فلتر الجودة الذكي + فحص صيغة JS + منع الكسل ===
+function validateGeneratedCode(txt, finishReason) {
+  const issues = [];
+  const lower = (txt || '').toLowerCase();
+  if (!lower.includes('<html')) issues.push('الملف لا يحتوي على وسم <html>');
+  if (!lower.includes('</html>') || finishReason === 'MAX_TOKENS') {
+    issues.push('الكود انقطع قبل نهايته </html> بسبب حجمه');
+  }
+  if (/[\u0400-\u04FF]/.test(txt || "")) issues.push('يحتوي على حروف غريبة/روسية غير مسموحة في الكود');
+  if (lower.includes('particlespeeds')) issues.push('استخدام خاصية particleSpeeds غير الموجودة في Phaser 3.60');
+  if (/\]\(https?:\/\//i.test(txt || '') || lower.includes('[https://')) issues.push('يحتوي على روابط Markdown مكسورة داخل الكود');
+
+  findLazinessIssues(txt).forEach(msg => issues.push(msg));
+
+  const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+  let m, hasAlert = false, hasPrompt = false, hasConfirm = false;
+  while ((m = re.exec(txt || '')) !== null) {
+    const rawJs = m[1] || '';
+    const cleaned = stripStringsAndComments(rawJs);
+    if (/\balert\s*\(/i.test(cleaned)) hasAlert = true;
+    if (/\bprompt\s*\(/i.test(cleaned)) hasPrompt = true;
+    if (/\bconfirm\s*\(/i.test(cleaned)) hasConfirm = true;
+    try {
+      new Function(rawJs);
+    } catch (synErr) {
+      issues.push('خطأ في صيغة JavaScript (Syntax): ' + synErr.message);
+    }
+  }
+  if (hasAlert) issues.push('استخدام alert() الممنوعة — استبدلها بنافذة منبثقة (Modal)');
+  if (hasPrompt) issues.push('استخدام prompt() الممنوعة — استبدلها بحقل إدخال داخل Modal');
+  if (hasConfirm) issues.push('استخدام confirm() الممنوعة — استبدلها بنافذة تأكيد Modal');
+  return issues;
+}

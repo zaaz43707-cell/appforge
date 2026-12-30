@@ -7,7 +7,11 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 
 const SCRIPT_MODULES = [
-  'src/engine/core.js',
+  'src/engine/modals-bridge.js',
+  'src/engine/storage.js',
+  'src/engine/visual-editor.js',
+  'src/engine/multifile.js',
+  'src/engine/validator.js',
   'src/api/ai-router.js',
   'src/engine/debug-heal.js',
   'src/api/settings-supabase.js',
