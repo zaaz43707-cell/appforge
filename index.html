@@ -875,16 +875,53 @@
 
       <div class="card">
         <div class="proj-head">
-          <h2>✨ الذكاء الاصطناعي (Gemini API)</h2>
+          <h2>✨ الذكاء الاصطناعي (Gemini API — Multi-Key)</h2>
           <span class="tag" id="badgeGem">غير مضاف</span>
         </div>
-        <div class="hint">يجرّب الموديلات المتاحة تلقائياً (Auto-Fallback) مع مهلة انتظار لمنع التجمّد.</div>
-        <label>Gemini API Key</label>
+        <div class="hint">تم استبعاد النماذج القديمة/المتوقفة (مثل <code>gemini-2.5-flash</code> و<code>gemini-2.5-pro</code> و<code>2.0</code>/<code>1.5</code>) لمنع أخطاء <strong>HTTP 404</strong>، مع تدوير تلقائي للمفاتيح عند <strong>HTTP 429</strong> وتجاهل النماذج المعطوبة مؤقتاً (Cooldown).</div>
+        <label>المفتاح الأساسي (Gemini API Key)</label>
         <div class="row" style="margin-top:0;">
           <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
           <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('geminiKey',this)" title="إظهار/إخفاء">👁️</button>
         </div>
-        <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 اكتشاف موديل النصوص وفحص الاتصال</button>
+        <label>مفاتيح Gemini إضافية للتدوير التلقائي (API Key Rotation)</label>
+        <textarea id="geminiKeysExtra" dir="ltr" placeholder="AIza... (مفتاح في كل سطر أو مفصول بفاصلة)" style="min-height:68px;font-family:ui-monospace,monospace;font-size:13px;" disabled></textarea>
+        <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">أضف أكثر من مفتاح من حسابات/مشاريع مختلفة؛ إذا رجع أحدها 429 ينتقل فوراً للمفتاح التالي.</div>
+        <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 فحص جميع مفاتيح Gemini واكتشاف النماذج النشطة</button>
+      </div>
+
+      <div class="card">
+        <div class="proj-head">
+          <h2>🛟 مزوّدات بديلة مجانية (Auto-Fallback)</h2>
+          <span class="tag" id="badgeFallback">اختياري</span>
+        </div>
+        <div class="hint">تعمل تلقائياً عند نفاد حصة Gemini (429) أو عدم توفر نموذج (404)، كما يمكنك جعلها المزوّد الأساسي.</div>
+        <label>أولوية المزوّدات (Fallback Order)</label>
+        <select id="aiFallbackOrder" disabled>
+          <option value="gemini_openrouter_groq">Gemini (تدوير كل المفاتيح) ← OpenRouter ← Groq</option>
+          <option value="gemini_groq_openrouter">Gemini (تدوير كل المفاتيح) ← Groq ← OpenRouter</option>
+          <option value="openrouter_first">OpenRouter أولاً ← Groq ← Gemini</option>
+          <option value="groq_first">Groq أولاً ← OpenRouter ← Gemini</option>
+        </select>
+
+        <label style="margin-top:10px;">OpenRouter API Key (مجاني — يبدأ بـ sk-or-)</label>
+        <div class="row" style="margin-top:0;">
+          <input id="openrouterKey" type="password" dir="ltr" placeholder="sk-or-v1-..." disabled>
+          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('openrouterKey',this)" title="إظهار/إخفاء">👁️</button>
+        </div>
+        <label>نموذج OpenRouter (الافتراضي: <code>openrouter/free</code>)</label>
+        <input id="openrouterModel" dir="ltr" placeholder="openrouter/free" disabled>
+        <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('openrouter')">🧪 فحص OpenRouter</button>
+
+        <label style="margin-top:10px;">Groq API Key (مجاني وسريع — يبدأ بـ gsk_)</label>
+        <div class="row" style="margin-top:0;">
+          <input id="groqKey" type="password" dir="ltr" placeholder="gsk_..." disabled>
+          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('groqKey',this)" title="إظهار/إخفاء">👁️</button>
+        </div>
+        <label>نموذج Groq (الافتراضي: <code>openai/gpt-oss-120b</code>)</label>
+        <input id="groqModel" dir="ltr" placeholder="openai/gpt-oss-120b" disabled>
+        <div class="hint" style="margin-top:4px;">إذا رجع النموذج 404/429 يتنقل Groq تلقائياً بين: <code>openai/gpt-oss-120b</code>، <code>openai/gpt-oss-20b</code>، <code>qwen/qwen3.8-27b</code> أو النماذج المتاحة من الحساب.</div>
+        <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('groq')">🧪 فحص Groq</button>
       </div>
 
       <div class="card">
@@ -2293,37 +2330,144 @@ if (/\]\(https?:\/\//i.test(txt || '') || lower.includes('[https://')) issues.pu
   return issues;
 }
 
-// === كاشف الموديلات مع ذاكرة مؤقتة (Cache) لتسريع الاستجابة ومنع التأخير ===
-const MODEL_CACHE_KEY = 'af_gemini_models_cache_v1';
+// === كاشف الموديلات الذكي + استبعاد النماذج القديمة (404) + تدوير المفاتيح (429) + OpenRouter / Groq ===
+const MODEL_CACHE_KEY = 'af_gemini_models_cache_v2';
 const MODEL_CACHE_TTL_MS = 30 * 60 * 1000;
-let memModelsCache = { fp: '', models: [], preferred: '', ts: 0 };
+const COOLDOWN_429_MS = 60 * 1000;
+const COOLDOWN_KEY_MS = 120 * 1000;
+const GROQ_FREE_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+const OPENROUTER_DEFAULT_MODEL = 'openrouter/free';
+// يستبعد النماذج المتوقفة/القديمة (مثل gemini-2.5-flash و gemini-2.5-pro و 2.0 و 1.5) والنماذج غير النصية لمنع 404
+const DEPRECATED_GEMINI_RE = /gemini-(?:1\.0|1\.5|2\.0)(?:-|$)|gemini-2\.5-(?:flash(?!-lite)|pro)(?:-|$)|tts|audio|image|imagen|veo|embedding|live|robotics|computer-use|nano-banana|lyria|customtools|aqa|bisect|learnlm|-exp(?:-|$)|exp-/i;
+
+let memModelsCacheMap = {};
+const deadGeminiModels = new Set();
+const cooldownMap = new Map();
 
 function keyFingerprint(key) {
-  const k = String(key || '');
+  const k = String(key || '').trim();
   return k.length + ':' + k.slice(-6);
 }
+
+function parseKeyList(...sources) {
+  const seen = new Set();
+  const out = [];
+  for (const src of sources) {
+    const parts = String(src || '').split(/[\r\n,;]+|\s+/);
+    for (const p of parts) {
+      const k = p.trim();
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        out.push(k);
+      }
+    }
+  }
+  return out;
+}
+
+function getGeminiKeys(explicitKey) {
+  const primary = explicitKey !== undefined ? explicitKey : (document.getElementById('geminiKey')?.value || '');
+  const extra = document.getElementById('geminiKeysExtra')?.value || '';
+  return parseKeyList(primary, extra);
+}
+
+function getProviderKeys(provider) {
+  if (provider === 'openrouter') return parseKeyList(document.getElementById('openrouterKey')?.value || '');
+  if (provider === 'groq') return parseKeyList(document.getElementById('groqKey')?.value || '');
+  return getGeminiKeys();
+}
+
+function hasAnyAiKey() {
+  return getGeminiKeys().length > 0 || getProviderKeys('openrouter').length > 0 || getProviderKeys('groq').length > 0;
+}
+
+function getFallbackProviderOrder() {
+  const mode = document.getElementById('aiFallbackOrder')?.value || 'gemini_openrouter_groq';
+  const map = {
+    gemini_openrouter_groq: ['gemini', 'openrouter', 'groq'],
+    gemini_groq_openrouter: ['gemini', 'groq', 'openrouter'],
+    openrouter_first: ['openrouter', 'groq', 'gemini'],
+    groq_first: ['groq', 'openrouter', 'gemini']
+  };
+  return map[mode] || map.gemini_openrouter_groq;
+}
+
+function isDeprecatedGeminiModel(modelName) {
+  const n = String(modelName || '').replace(/^models\//, '').toLowerCase();
+  return !n || DEPRECATED_GEMINI_RE.test(n) || deadGeminiModels.has(n);
+}
+
+function scoreGeminiModel(modelName) {
+  const s = String(modelName || '').toLowerCase();
+  const isModern = /gemini-(?:3|4)/.test(s);
+  if (isModern && s.includes('flash') && !s.includes('lite') && !s.includes('preview')) return 1;
+  if (isModern && s.includes('flash-lite')) return 2;
+  if (isModern && s.includes('flash')) return 3;
+  if (s.includes('flash') && !s.includes('lite')) return 4;
+  if (s.includes('flash-lite')) return 5;
+  if (isModern && s.includes('pro')) return 6;
+  return 7;
+}
+
+function isOnCooldown(id) {
+  const until = cooldownMap.get(id) || 0;
+  if (until && Date.now() < until) return true;
+  if (until) cooldownMap.delete(id);
+  return false;
+}
+
+function setCooldown(id, ms) {
+  cooldownMap.set(id, Date.now() + ms);
+}
+
+function loadCacheMap() {
+  try {
+    const raw = localStorage.getItem(MODEL_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') memModelsCacheMap = Object.assign({}, parsed, memModelsCacheMap);
+    }
+  } catch (_) {}
+  return memModelsCacheMap;
+}
+
 function loadModelsCache(apiKey) {
   const fp = keyFingerprint(apiKey);
   const now = Date.now();
-  if (memModelsCache.fp === fp && memModelsCache.models.length && (now - memModelsCache.ts) < MODEL_CACHE_TTL_MS) {
-    return memModelsCache;
-  }
-  try {
-    const raw = localStorage.getItem(MODEL_CACHE_KEY);
-    if (!raw) return null;
-    const c = JSON.parse(raw);
-    if (c && c.fp === fp && Array.isArray(c.models) && c.models.length && (now - (c.ts || 0)) < MODEL_CACHE_TTL_MS) {
-      memModelsCache = c;
-      return c;
-    }
-  } catch (_) {}
-  return null;
+  const map = loadCacheMap();
+  const c = map[fp];
+  if (!c || !Array.isArray(c.models) || !c.models.length || (now - (c.ts || 0)) >= MODEL_CACHE_TTL_MS) return null;
+  const filtered = c.models.filter(m => !isDeprecatedGeminiModel(m));
+  if (!filtered.length) return null;
+  const pref = filtered.includes(c.preferred) ? c.preferred : filtered[0];
+  return { fp, models: filtered, preferred: pref, ts: c.ts };
 }
+
 function saveModelsCache(apiKey, models, preferred) {
-  const c = { fp: keyFingerprint(apiKey), models, preferred: preferred || (models && models[0]) || '', ts: Date.now() };
-  memModelsCache = c;
-  try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify(c)); } catch (_) {}
+  const fp = keyFingerprint(apiKey);
+  const clean = (models || []).filter(m => !isDeprecatedGeminiModel(m));
+  if (!clean.length) return;
+  const pref = (preferred && clean.includes(preferred)) ? preferred : clean[0];
+  const map = loadCacheMap();
+  map[fp] = { fp, models: clean, preferred: pref, ts: Date.now() };
+  memModelsCacheMap = map;
+  try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify(map)); } catch (_) {}
 }
+
+function markGeminiModelDead(apiKey, model) {
+  const cleanName = String(model || '').replace(/^models\//, '').toLowerCase();
+  if (!cleanName) return;
+  deadGeminiModels.add(cleanName);
+  const fp = keyFingerprint(apiKey);
+  const map = loadCacheMap();
+  if (map[fp] && Array.isArray(map[fp].models)) {
+    map[fp].models = map[fp].models.filter(m => m.toLowerCase() !== cleanName);
+    if ((map[fp].preferred || '').toLowerCase() === cleanName) map[fp].preferred = map[fp].models[0] || '';
+    memModelsCacheMap = map;
+    try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+}
+
 function prioritizeModel(models, preferred) {
   const arr = (models || []).slice();
   if (preferred && arr.includes(preferred)) {
@@ -2340,19 +2484,19 @@ async function getCandidateModels(apiKey, forceRefresh = false) {
     }
   }
   const res = await fetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey), {}, 10000);
-  if (!res.ok) throw new Error('HTTP ' + res.status + ' (تعذّر جلب الموديلات)');
+  if (!res.ok) {
+    const err = new Error('HTTP ' + res.status + ' (تعذّر جلب الموديلات)');
+    err.status = res.status;
+    throw err;
+  }
   const data = await res.json();
   const list = (data.models || []).filter(m => {
-    const n = (m.name || '').toLowerCase();
+    const name = String(m.name || '').replace(/^models\//, '');
     const okMethod = (m.supportedGenerationMethods || []).includes('generateContent');
-    const isBad = /tts|audio|image|imagen|veo|embedding|live|robotics|computer-use|nano-banana|lyria|customtools/.test(n);
-    return okMethod && !isBad;
+    return okMethod && !isDeprecatedGeminiModel(name);
   }).map(m => m.name.replace(/^models\//, ''));
-  if (!list.length) throw new Error('لا توجد موديلات نصوص متاحة لهذا المفتاح');
-  list.sort((a, b) => {
-    const score = s => (s.includes('2.5-flash') && !s.includes('lite') ? 1 : s.includes('flash') && !s.includes('lite') && !s.includes('preview') ? 2 : s.includes('flash') && !s.includes('lite') ? 3 : s.includes('flash') ? 4 : s.includes('2.5-pro') ? 5 : 6);
-    return score(a) - score(b);
-  });
+  if (!list.length) throw new Error('لا توجد موديلات نصوص حديثة متاحة لهذا المفتاح');
+  list.sort((a, b) => scoreGeminiModel(a) - scoreGeminiModel(b));
   saveModelsCache(apiKey, list, list[0]);
   return list;
 }
@@ -2374,7 +2518,12 @@ function combineSignals(userSignal, timeoutMs) {
   };
 }
 
-// === قراءة البث التدريجي (SSE Streaming) من Gemini مع fallback تلقائي ===
+function extractPromptTextFromBody(bodyObj) {
+  const parts = bodyObj?.contents?.[0]?.parts || [];
+  return parts.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('\n').trim();
+}
+
+// === قراءة البث التدريجي (SSE Streaming) من Gemini ===
 async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(apiKey);
   const sig = combineSignals(opts.signal, 55000);
@@ -2393,7 +2542,7 @@ async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
     if (!res.body || typeof res.body.getReader !== 'function') {
       throw new Error('NO_STREAM_BODY');
     }
-    if (opts.onModel) opts.onModel(model, true);
+    if (opts.onModel) opts.onModel(opts.displayLabel || model, true);
     const reader = res.body.getReader();
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
@@ -2414,18 +2563,15 @@ async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
           const cand = j?.candidates?.[0];
           const parts = cand?.content?.parts || [];
           let added = '';
-          for (const p of parts) {
-            if (p && typeof p.text === 'string') added += p.text;
-          }
+          for (const p of parts) if (p && typeof p.text === 'string') added += p.text;
           if (added) {
             fullText += added;
-            if (opts.onChunk) opts.onChunk(fullText, added, model);
+            if (opts.onChunk) opts.onChunk(fullText, added, opts.displayLabel || model);
           }
           if (cand?.finishReason) finishReason = cand.finishReason;
         } catch (_) {}
       }
     }
-    // Flush trailing buffered line if present
     if (buffer.startsWith('data:')) {
       const payload = buffer.slice(5).trim();
       if (payload && payload !== '[DONE]') {
@@ -2445,22 +2591,33 @@ async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
   }
 }
 
-async function generateWithFallback(apiKey, bodyObj, opts = {}) {
+async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {}) {
+  const fp = keyFingerprint(apiKey);
   const models = await getCandidateModels(apiKey, !!opts.forceRefreshModels);
   const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
+  // Prefer models NOT currently on 429 cooldown
+  const readyModels = models.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
+  const ordered = (readyModels.length ? readyModels : models).slice(0, 6);
   let lastErr = '';
-  for (const model of models.slice(0, 5)) {
+  let saw429Count = 0;
+
+  for (const model of ordered) {
     if (opts.signal && opts.signal.aborted) {
       const abortErr = new Error('تم إيقاف التوليد');
       abortErr.name = 'AbortError';
       throw abortErr;
     }
+    const label = keyLabel ? (model + ' (' + keyLabel + ')') : model;
+    const callOpts = Object.assign({}, opts, { displayLabel: label });
+
     if (useStream) {
       try {
-        const sRes = await streamGeminiRequest(apiKey, model, bodyObj, opts);
+        const sRes = await streamGeminiRequest(apiKey, model, bodyObj, callOpts);
         saveModelsCache(apiKey, models, model);
         return {
-          model: sRes.model,
+          provider: 'gemini',
+          model: label,
+          rawModel: sRes.model,
           text: sRes.text,
           finishReason: sRes.finishReason,
           streamed: true,
@@ -2472,20 +2629,27 @@ async function generateWithFallback(apiKey, bodyObj, opts = {}) {
           abortErr.name = 'AbortError';
           throw abortErr;
         }
-        // Only fall back to non-streaming if stream endpoint itself isn't supported
         if (se.message === 'NO_STREAM_BODY' || se.message === 'EMPTY_STREAM') {
-          logDiag('Stream fallback on ' + model + ': ' + se.message);
+          logDiag('Stream fallback on ' + label + ': ' + se.message);
         } else {
           lastErr = se.message;
-          logDiag('Stream skipped ' + model + ': ' + se.message);
-          if (se.status === 404 || se.status === 429 || se.status === 400 || se.status === 503) continue;
+          logDiag('Stream skipped ' + label + ': ' + se.message);
+          if (se.status === 404) { markGeminiModelDead(apiKey, model); continue; }
+          if (se.status === 429) { saw429Count++; setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS); continue; }
+          if (se.status === 401 || se.status === 403) {
+            setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
+            const authErr = new Error('HTTP ' + se.status + ' (' + label + ')');
+            authErr.status = se.status;
+            throw authErr;
+          }
+          if (se.status === 400 || se.status === 503) continue;
         }
       }
     }
-    // Non-streaming fallback
+
     const sig = combineSignals(opts.signal, 32000);
     try {
-      if (opts.onModel) opts.onModel(model, false);
+      if (opts.onModel) opts.onModel(label, false);
       const res = await fetch(
         'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey),
         { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyObj), signal: sig.signal }
@@ -2495,23 +2659,268 @@ async function generateWithFallback(apiKey, bodyObj, opts = {}) {
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const finishReason = data?.candidates?.[0]?.finishReason || '';
         saveModelsCache(apiKey, models, model);
-        return { model, text, finishReason, streamed: false, data };
+        return { provider: 'gemini', model: label, rawModel: model, text, finishReason, streamed: false, data };
       }
-      lastErr = 'HTTP ' + res.status + ' (' + model + ')';
+      lastErr = 'HTTP ' + res.status + ' (' + label + ')';
       logDiag('Skipped ' + lastErr);
+      if (res.status === 404) markGeminiModelDead(apiKey, model);
+      else if (res.status === 429) { saw429Count++; setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS); }
+      else if (res.status === 401 || res.status === 403) {
+        setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
+        const authErr = new Error(lastErr);
+        authErr.status = res.status;
+        throw authErr;
+      }
     } catch (e) {
       if (opts.signal && opts.signal.aborted) {
         const abortErr = new Error('تم إيقاف التوليد');
         abortErr.name = 'AbortError';
         throw abortErr;
       }
+      if (e.status === 401 || e.status === 403) throw e;
       lastErr = e.message;
-      logDiag('Model ' + model + ' error: ' + e.message);
+      logDiag('Model ' + label + ' error: ' + e.message);
     } finally {
       sig.cleanup();
     }
   }
-  throw new Error(lastErr || 'لم يستجب أي موديل');
+  if (saw429Count > 0 && saw429Count >= ordered.length) {
+    setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
+  }
+  throw new Error(lastErr || ('لم يستجب أي موديل للمفتاح ' + keyLabel));
+}
+
+// === محرك المزوّدات المجانية المتوافقة مع OpenAI (OpenRouter & Groq) ===
+async function discoverGroqModels(apiKey) {
+  try {
+    const res = await fetchWithTimeout('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: 'Bearer ' + apiKey }
+    }, 8000);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.data || [])
+      .map(m => String(m.id || ''))
+      .filter(id => id && !/whisper|tts|audio|guard|embed|vision|orpheus|playai/i.test(id));
+  } catch (_) {
+    return [];
+  }
+}
+
+async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
+  const keys = getProviderKeys(provider);
+  if (!keys.length) throw new Error(provider + ': لا يوجد مفتاح مضاف');
+  const isOR = provider === 'openrouter';
+  const endpoint = isOR
+    ? 'https://openrouter.ai/api/v1/chat/completions'
+    : 'https://api.groq.com/openai/v1/chat/completions';
+  const configuredModel = String(document.getElementById(isOR ? 'openrouterModel' : 'groqModel')?.value || '').trim();
+  let candidateModels = isOR
+    ? Array.from(new Set([configuredModel || OPENROUTER_DEFAULT_MODEL, OPENROUTER_DEFAULT_MODEL]))
+    : Array.from(new Set([configuredModel, ...GROQ_FREE_FALLBACK_MODELS].filter(Boolean)));
+  const promptText = extractPromptTextFromBody(bodyObj);
+  const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
+  const maxTokens = Math.min(isOR ? 16384 : 8192, bodyObj?.generationConfig?.maxOutputTokens || 8192);
+  const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
+
+  let lastErr = '';
+  let fetchedGroqList = false;
+
+  for (let ki = 0; ki < keys.length; ki++) {
+    const apiKey = keys[ki];
+    const fp = keyFingerprint(apiKey);
+    const keyTag = keys.length > 1 ? ('K' + (ki + 1)) : '';
+    const headers = {
+      'Authorization': 'Bearer ' + apiKey,
+      'Content-Type': 'application/json'
+    };
+    if (isOR) {
+      headers['HTTP-Referer'] = (typeof location !== 'undefined' && /^https?:/.test(location.origin)) ? location.origin : 'https://appforge.local';
+      headers['X-Title'] = 'AppForge';
+    }
+
+    for (let mi = 0; mi < candidateModels.length; mi++) {
+      const model = candidateModels[mi];
+      if (isOnCooldown(provider + '::' + fp + '::' + model) && mi < candidateModels.length - 1) continue;
+      if (opts.signal && opts.signal.aborted) {
+        const abortErr = new Error('تم إيقاف التوليد');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
+      const label = (isOR ? 'OR/' : 'Groq/') + model + (keyTag ? ' (' + keyTag + ')' : '');
+      const reqBody = {
+        model,
+        messages: [{ role: 'user', content: promptText }],
+        temperature: temp,
+        max_tokens: maxTokens,
+        stream: useStream
+      };
+
+      if (useStream) {
+        const sig = combineSignals(opts.signal, 55000);
+        try {
+          const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(reqBody), signal: sig.signal });
+          if (!res.ok) {
+            const err = new Error('HTTP ' + res.status + ' (' + label + ')');
+            err.status = res.status;
+            throw err;
+          }
+          if (!res.body || typeof res.body.getReader !== 'function') throw new Error('NO_STREAM_BODY');
+          if (opts.onModel) opts.onModel(label, true);
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buffer = '';
+          let fullText = '';
+          let finishReason = 'STOP';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || '';
+            for (const line of lines) {
+              if (!line.startsWith('data:')) continue;
+              const payload = line.slice(5).trim();
+              if (!payload || payload === '[DONE]') continue;
+              try {
+                const j = JSON.parse(payload);
+                const delta = j?.choices?.[0]?.delta?.content || '';
+                if (delta) {
+                  fullText += delta;
+                  if (opts.onChunk) opts.onChunk(fullText, delta, label);
+                }
+                const fr = j?.choices?.[0]?.finish_reason;
+                if (fr) finishReason = fr === 'length' ? 'MAX_TOKENS' : 'STOP';
+              } catch (_) {}
+            }
+          }
+          if (!fullText) throw new Error('EMPTY_STREAM');
+          return {
+            provider,
+            model: label,
+            rawModel: model,
+            text: fullText,
+            finishReason,
+            streamed: true,
+            data: { candidates: [{ finishReason, content: { parts: [{ text: fullText }] } }] }
+          };
+        } catch (se) {
+          if (opts.signal && opts.signal.aborted) {
+            const abortErr = new Error('تم إيقاف التوليد');
+            abortErr.name = 'AbortError';
+            throw abortErr;
+          }
+          if (se.message !== 'NO_STREAM_BODY' && se.message !== 'EMPTY_STREAM') {
+            lastErr = se.message;
+            logDiag(provider + ' stream skipped ' + label + ': ' + se.message);
+            if (se.status === 429) { setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS); continue; }
+            if (se.status === 401 || se.status === 403) break;
+            if (se.status === 404) {
+              if (!isOR && !fetchedGroqList) {
+                fetchedGroqList = true;
+                const live = await discoverGroqModels(apiKey);
+                live.forEach(lm => { if (!candidateModels.includes(lm)) candidateModels.push(lm); });
+              }
+              continue;
+            }
+            if (se.status === 400 || se.status === 503) continue;
+          }
+        } finally {
+          sig.cleanup();
+        }
+      }
+
+      // Non-streaming fallback
+      const sig = combineSignals(opts.signal, 38000);
+      try {
+        if (opts.onModel) opts.onModel(label, false);
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(Object.assign({}, reqBody, { stream: false })),
+          signal: sig.signal
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const text = data?.choices?.[0]?.message?.content || '';
+          const fr = data?.choices?.[0]?.finish_reason === 'length' ? 'MAX_TOKENS' : 'STOP';
+          if (!text) throw new Error('رد فارغ من ' + label);
+          return {
+            provider,
+            model: label,
+            rawModel: model,
+            text,
+            finishReason: fr,
+            streamed: false,
+            data: { candidates: [{ finishReason: fr, content: { parts: [{ text }] } }] }
+          };
+        }
+        lastErr = 'HTTP ' + res.status + ' (' + label + ')';
+        logDiag(provider + ' skipped ' + lastErr);
+        if (res.status === 429) setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
+        else if (res.status === 401 || res.status === 403) break;
+        else if (res.status === 404 && !isOR && !fetchedGroqList) {
+          fetchedGroqList = true;
+          const live = await discoverGroqModels(apiKey);
+          live.forEach(lm => { if (!candidateModels.includes(lm)) candidateModels.push(lm); });
+        }
+      } catch (e) {
+        if (opts.signal && opts.signal.aborted) {
+          const abortErr = new Error('تم إيقاف التوليد');
+          abortErr.name = 'AbortError';
+          throw abortErr;
+        }
+        lastErr = e.message;
+        logDiag(provider + ' error ' + label + ': ' + e.message);
+      } finally {
+        sig.cleanup();
+      }
+    }
+  }
+  throw new Error(lastErr || ('فشل الاتصال بـ ' + provider));
+}
+
+async function generateWithFallback(apiKey, bodyObj, opts = {}) {
+  const order = opts.providerOnly ? [opts.providerOnly] : getFallbackProviderOrder();
+  const errors = [];
+
+  for (const provider of order) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    if (provider === 'gemini') {
+      const keys = getGeminiKeys(apiKey);
+      if (!keys.length) continue;
+      // Rotate healthy keys first, cooled-down keys last
+      const indexed = keys.map((k, idx) => ({ k, idx, cooling: isOnCooldown('gemkey::' + keyFingerprint(k)) }));
+      indexed.sort((a, b) => Number(a.cooling) - Number(b.cooling));
+      for (const item of indexed) {
+        const keyLabel = keys.length > 1 ? ('K' + (item.idx + 1)) : '';
+        try {
+          return await generateWithSingleGeminiKey(item.k, keyLabel, bodyObj, opts);
+        } catch (ge) {
+          if (ge && ge.name === 'AbortError') throw ge;
+          errors.push('Gemini' + (keyLabel ? '[' + keyLabel + ']' : '') + ': ' + ge.message);
+          logDiag('Key rotation -> next (failed ' + (keyLabel || 'K1') + ': ' + ge.message + ')');
+        }
+      }
+      if (order.length > 1 && !opts.providerOnly) {
+        const nextProv = order.slice(order.indexOf('gemini') + 1).find(p => getProviderKeys(p).length > 0);
+        if (nextProv) toast('⚠️ استُنفدت مفاتيح Gemini — جارٍ التحويل التلقائي إلى ' + (nextProv === 'openrouter' ? 'OpenRouter' : 'Groq') + '...');
+      }
+    } else if (provider === 'openrouter' || provider === 'groq') {
+      if (!getProviderKeys(provider).length) continue;
+      try {
+        return await callOpenAICompatProvider(provider, bodyObj, opts);
+      } catch (pe) {
+        if (pe && pe.name === 'AbortError') throw pe;
+        errors.push(provider + ': ' + pe.message);
+        logDiag('Provider fallback -> next (' + provider + ': ' + pe.message + ')');
+      }
+    }
+  }
+  throw new Error(errors.length ? errors.join(' | ') : 'أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
 }
 
 // === توليد الكود مع إعادة المحاولة والتصحيح التلقائي والبث الحي ===
@@ -2549,17 +2958,46 @@ async function callGemini(apiKey, prompt, opts = {}) {
 }
 
 async function testGeminiKey() {
-  const key = document.getElementById('geminiKey').value.trim();
-  if (!key) return toast('أضف مفتاح Gemini API أولاً ثم اضغط فحص');
-  toast('جارٍ تجربة الموديلات المتاحة تلقائياً...');
-  logDiag('Testing Gemini API key with auto-fallback...');
+  const keys = getGeminiKeys();
+  if (!keys.length) return toast('أضف مفتاح Gemini API واحد على الأقل أولاً ثم اضغط فحص');
+  toast('جارٍ فحص ' + keys.length + ' مفتاح Gemini واستبعاد النماذج القديمة...');
+  logDiag('Testing ' + keys.length + ' Gemini key(s) with deprecated-model filter...');
+  const okList = [];
+  const failList = [];
+  for (let i = 0; i < keys.length; i++) {
+    const label = keys.length > 1 ? ('K' + (i + 1)) : 'K1';
+    try {
+      const { model } = await generateWithSingleGeminiKey(keys[i], label, { contents: [{ parts: [{ text: 'قل: OK' }] }] }, { stream: false, forceRefreshModels: true });
+      okList.push(model);
+      logDiag('Gemini ' + label + ' OK -> ' + model);
+    } catch (e) {
+      failList.push(label + ': ' + e.message);
+      logDiag('Gemini ' + label + ' ERROR -> ' + e.message);
+    }
+  }
+  if (okList.length) {
+    toast('✓ يعمل (' + okList.length + '/' + keys.length + '): ' + okList[0] + (failList.length ? ' · تعثّر: ' + failList.length : ''));
+  } else {
+    toast('فشل كل مفاتيح Gemini: ' + failList.join(' | '));
+  }
+}
+
+async function testFallbackProvider(provider) {
+  const keys = getProviderKeys(provider);
+  const title = provider === 'openrouter' ? 'OpenRouter' : 'Groq';
+  if (!keys.length) return toast('أضف مفتاح ' + title + ' API أولاً');
+  toast('جارٍ فحص ' + title + '...');
+  logDiag('Testing fallback provider: ' + title);
   try {
-    const { model } = await generateWithFallback(key, { contents: [{ parts: [{ text: 'قل: OK' }] }] }, { stream: false, forceRefreshModels: true });
-    logDiag('Gemini OK with ' + model + ' (cached for fast generation)');
-    toast('يعمل بنجاح ✓ الموديل: ' + model);
+    const { model } = await callOpenAICompatProvider(provider, {
+      contents: [{ parts: [{ text: 'قل: OK' }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 64 }
+    }, { stream: false });
+    logDiag(title + ' OK -> ' + model);
+    toast('✓ ' + title + ' يعمل بنجاح: ' + model);
   } catch (e) {
-    logDiag('Gemini ERROR: ' + e.message);
-    toast('فشل الفحص: ' + e.message);
+    logDiag(title + ' ERROR -> ' + e.message);
+    toast('فشل فحص ' + title + ': ' + e.message);
   }
 }
 
@@ -2567,8 +3005,8 @@ async function testGeminiKey() {
 async function fixErrorsWithAI(specificIdx = null) {
   if (!activeProject) return toast('افتح مشروعاً أولاً');
   if (autoHealBusy) return toast('جارٍ إصلاح خطأ آخر حالياً...');
-  const key = document.getElementById('geminiKey')?.value.trim();
-  if (!key) { go('vSettings'); return toast('أضف Gemini API Key في الإعدادات أولاً'); }
+  const key = document.getElementById('geminiKey')?.value.trim() || '';
+  if (!hasAnyAiKey()) { go('vSettings'); return toast('أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً'); }
 
   let targetErrors = [];
   if (typeof specificIdx === 'number' && debugEntries[specificIdx]) {
@@ -2650,8 +3088,7 @@ window.addEventListener('message', async (ev) => {
     logDiag('Preview Error (L' + (d.line || 0) + '): ' + d.msg);
     const enabled = document.getElementById('autoHealToggle')?.checked;
     if (!enabled || autoHealBusy) return;
-    const key = document.getElementById('geminiKey').value.trim();
-    if (!key) return;
+    if (!hasAnyAiKey()) return;
     fixErrorsWithAI(0);
     return;
   }
@@ -2663,15 +3100,14 @@ window.addEventListener('message', async (ev) => {
     logDiag('Preview Error (L' + (d.line || 0) + '): ' + d.msg);
     const enabled = document.getElementById('autoHealToggle')?.checked;
     if (!enabled || autoHealBusy) return;
-    const key = document.getElementById('geminiKey').value.trim();
-    if (!key) return;
+    if (!hasAnyAiKey()) return;
     fixErrorsWithAI(0);
   }
 });
 
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
-  ['geminiKey', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta'].forEach(id => {
+  ['geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = disabled;
   });
@@ -2716,7 +3152,9 @@ function openExportSettings() {
   }, 80);
 }
 function refreshBadges() {
-  const g = document.getElementById('geminiKey').value.trim();
+  const gCount = getGeminiKeys().length;
+  const orCount = getProviderKeys('openrouter').length;
+  const gqCount = getProviderKeys('groq').length;
   const t = document.getElementById('ghToken').value.trim();
   const u = document.getElementById('sbUrl').value.trim();
   const setB = (id, ok, txtOk, txtNo) => {
@@ -2726,7 +3164,17 @@ function refreshBadges() {
     el.style.color = ok ? '#10b981' : '#94a3b8';
     el.style.borderColor = ok ? 'rgba(16,185,129,.4)' : 'rgba(148,163,184,.3)';
   };
-  setB('badgeGem', !!g, 'مضاف ✓', 'غير مضاف');
+  setB('badgeGem', gCount > 0, gCount > 1 ? (gCount + ' مفاتيح ✓') : 'مفتاح واحد ✓', 'غير مضاف');
+  const fbParts = [];
+  if (orCount) fbParts.push('OR');
+  if (gqCount) fbParts.push('Groq');
+  setB('badgeFallback', fbParts.length > 0, fbParts.join(' + ') + ' ✓', 'اختياري');
+  const hint = document.getElementById('gemKeyCountHint');
+  if (hint) {
+    hint.textContent = gCount > 1
+      ? ('✓ تم تفعيل التدوير التلقائي بين ' + gCount + ' مفاتيح Gemini عند 429.')
+      : 'أضف أكثر من مفتاح من حسابات/مشاريع مختلفة؛ إذا رجع أحدها 429 ينتقل فوراً للمفتاح التالي.';
+  }
   setB('badgeGh', !!t, 'مربوط ✓', 'غير مربوط');
   setB('badgeSb', !!u, 'جاهز ✓', 'غير مضاف');
   const expB = document.getElementById('badgeExport');
@@ -2741,6 +3189,12 @@ async function loadSettings() {
   document.getElementById('sbUrl').value = await getV('sbUrl', DEFAULT_SB.url);
   document.getElementById('sbKey').value = await getV('sbKey', DEFAULT_SB.key);
   document.getElementById('geminiKey').value = await getV('geminiKey', '');
+  if (document.getElementById('geminiKeysExtra')) document.getElementById('geminiKeysExtra').value = await getV('geminiKeysExtra', '');
+  if (document.getElementById('aiFallbackOrder')) document.getElementById('aiFallbackOrder').value = await getV('aiFallbackOrder', 'gemini_openrouter_groq');
+  if (document.getElementById('openrouterKey')) document.getElementById('openrouterKey').value = await getV('openrouterKey', '');
+  if (document.getElementById('openrouterModel')) document.getElementById('openrouterModel').value = await getV('openrouterModel', OPENROUTER_DEFAULT_MODEL);
+  if (document.getElementById('groqKey')) document.getElementById('groqKey').value = await getV('groqKey', '');
+  if (document.getElementById('groqModel')) document.getElementById('groqModel').value = await getV('groqModel', GROQ_FREE_FALLBACK_MODELS[0]);
   document.getElementById('ghRepo').value = await getV('ghRepo', 'zaaz43707-cell/appforge');
   document.getElementById('ghToken').value = await getV('ghToken', '');
   if (document.getElementById('expTargetBranch')) document.getElementById('expTargetBranch').value = await getV('expTargetBranch', 'main');
@@ -2756,7 +3210,7 @@ async function loadSettings() {
   setFieldsDisabled(true);
 }
 async function saveSettings() {
-  for (const k of ['sbUrl', 'sbKey', 'geminiKey', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder']) {
+  for (const k of ['sbUrl', 'sbKey', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder']) {
     const el = document.getElementById(k);
     if (el) await idbPut('settings', { k, v: el.value.trim() });
   }
@@ -2766,7 +3220,7 @@ async function saveSettings() {
   }
   refreshBadges();
   setFieldsDisabled(true);
-  logDiag('Settings saved and locked.');
+  logDiag('Settings saved and locked (Gemini keys: ' + getGeminiKeys().length + ', OR: ' + getProviderKeys('openrouter').length + ', Groq: ' + getProviderKeys('groq').length + ').');
   toast('تم الحفظ وقفل الإعدادات بنجاح ✓');
 }
 
@@ -3042,8 +3496,8 @@ async function regenerateProjectSql() {
 
 async function generateSmartSqlWithAI() {
   if (!activeProject) return toast('افتح مشروعاً أولاً');
-  const gemKey = document.getElementById('geminiKey')?.value.trim();
-  if (!gemKey) { go('vSettings'); return toast('أضف Gemini API Key في الإعدادات أولاً'); }
+  const gemKey = document.getElementById('geminiKey')?.value.trim() || '';
+  if (!hasAnyAiKey()) { go('vSettings'); return toast('أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً'); }
   toast('✨ جارٍ تحليل كود المشروع وتوليد SQL + RLS...');
   try {
     const bundle = compileProjectBundle(activeProject).slice(0, 12000);
@@ -3261,10 +3715,10 @@ function setStudioStreamStatus(msg, show = true) {
 async function refineActiveProject() {
   const reqEl = document.getElementById('refineInput');
   const req = reqEl ? reqEl.value.trim() : '';
-  const gemKey = document.getElementById('geminiKey')?.value.trim();
+  const gemKey = document.getElementById('geminiKey')?.value.trim() || '';
   if (!activeProject || !activeProject.code) return toast('افتح مشروعاً أولاً');
   if (!req) return toast('اكتب التعديل المطلوب');
-  if (!gemKey) return toast('أضف مفتاح Gemini API أولاً');
+  if (!hasAnyAiKey()) return toast('أضف مفتاح Gemini أو OpenRouter أو Groq أولاً');
   saveStudioHistory();
   setStudioStreamStatus('⚡ جارٍ تنفيذ التعديل الذكي...');
   toast('جاري تنفيذ التعديل الذكي...');
@@ -3377,7 +3831,7 @@ async function generateProject() {
   let source = 'offline';
   let cancelled = false;
 
-  if (gemKey && desc) {
+  if (hasAnyAiKey() && desc) {
     if (cancelBtn) cancelBtn.style.display = '';
     activeGenController = new AbortController();
     toast('⚡ جارٍ البناء السريع بالبث الحي...');
@@ -3407,8 +3861,10 @@ async function generateProject() {
         ? '9. قالب لعبة 2D: استخدم عنصر <canvas> متجاوب يملأ الشاشة بأمان (مع مراعاة safe-area)، حلقة حركة سلسة عبر requestAnimationFrame، تحكم باللمس والفأرة ولوحة المفاتيح، شاشة نقاط واضحة (Score) وزر إعادة اللعب الفوري (Restart) عند الخسارة.\n'
         : '';
       const prompt = 'أنت مبرمج تطبيقات ويب محترف. اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS) باللغة العربية (dir="rtl") وثيم داكن (#070b14).\nقواعد إلزامية لا يجوز مخالفتها:\n1. ممنوع تماماً استخدام alert() أو prompt() أو confirm() في أي مكان.\n2. ممنوع أي زر شكلي أو مؤقت (placeholder) أو نص مثل "قريباً".\n3. كل زر وأيقونة وتبويب وإعداد يجب أن يفتح نافذة منبثقة (Modal) أو صفحة داخلية حقيقية تعمل فعلياً.\n4. احفظ كل البيانات في localStorage باستخدام البادئة app_' + pid + '_ حتى لا تتداخل بيانات المشاريع.\n5. الصوت والنطق (إلزامي عند الحاجة لأي صوت في أي مجال): لا تعتمد على روابط صوت خارجية قد تفشل. للنطق والكلام بأي لغة استخدم window.speechSynthesis مع اختيار الصوت المناسب عبر getVoices() وانتظار voiceschanged عند الحاجة، وبعد cancel() انتظر 80ms عبر setTimeout قبل speak() مع استدعاء resume() إذا كان متوقفاً مؤقتاً، وللمؤثرات الصوتية استخدم Web Audio API بإنشاء AudioContext واحد يُعاد استخدامه (singleton) مع استدعاء audioCtx.resume() عندما تكون state === "suspended" داخل حدث تفاعل المستخدم، وأضف playsinline لأي وسم audio/video.\n6. التجاوب التام مع كل الأجهزة (Android / iPhone / Tablet): صمّم الواجهة لتعمل على جميع المقاسات بدون تداخل أو قصّ. استخدم viewport-fit=cover و box-sizing:border-box و min-height:100dvh و overflow-y:auto و padding-top/bottom بـ env(safe-area-inset-top/bottom) واجعل البطاقات والأزرار مرنة (max-width:100%, width:100% عند الحاجة) و font-size:16px للحقول لتجنب التكبير التلقائي في iOS.\n7. التنقل والرجوع: كل شاشة أو نافذة داخلية يجب أن تحتوي على زر رجوع/إغلاق واضح داخل التطبيق بالإضافة إلى دعم زر الرجوع في الهاتف.\n' + sbPromptRule + gamePromptRule + 'اسم المشروع: ' + name + '\nالقالب المختار: ' + selectedPreset + '\nالنوع: ' + domain + '\nالمحرك: ' + selectedEngine + '\nالفكرة: ' + desc + '\nأعد ملف HTML الكامل فقط بدون أي شرح.' + (pStyleVal ? ' طراز التصميم: ' + pStyleVal : '');
-      const cached = loadModelsCache(gemKey);
-      setGenProgress(true, 18, cached ? ('الاتصال المباشر بـ ' + (cached.preferred || cached.models[0]) + '...') : 'اكتشاف أسرع موديل متاح...');
+      const firstGemKey = getGeminiKeys(gemKey)[0] || '';
+      const cached = firstGemKey ? loadModelsCache(firstGemKey) : null;
+      const firstProv = getFallbackProviderOrder().find(p => getProviderKeys(p).length > 0) || 'gemini';
+      setGenProgress(true, 18, firstProv === 'gemini' && cached ? ('الاتصال المباشر بـ ' + (cached.preferred || cached.models[0]) + '...') : ('اكتشاف أسرع نموذج متاح (' + firstProv + ')...'));
       code = await callGemini(gemKey, prompt, {
         signal: activeGenController.signal,
         onAttempt: (a) => {
@@ -3489,7 +3945,7 @@ async function modifyCodeWithAI() {
   const req = reqEl ? reqEl.value.trim() : '';
   const gemKey = document.getElementById('geminiKey').value.trim();
   if (!req) return toast('اكتب التعديل المطلوب أولاً');
-  if (!gemKey) { go('vSettings'); return toast('أضف Gemini API Key في الإعدادات أولاً'); }
+  if (!hasAnyAiKey()) { go('vSettings'); return toast('أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً'); }
   toast('جارٍ تطبيق التعديل مع فحص الجودة...');
   setStudioStreamStatus('⚡ جارٍ تطبيق التعديل بالذكاء الاصطناعي...');
   try {
