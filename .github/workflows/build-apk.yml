@@ -81,30 +81,30 @@ jobs:
 
           if [ ! -f "capacitor.config.json" ]; then
             cat << 'EOF' > capacitor.config.json
-            {
-              "appId": "com.appforge.generated",
-              "appName": "AppForge",
-              "webDir": "www",
-              "backgroundColor": "#070b14",
-              "server": {
-                "androidScheme": "https",
-                "hostname": "localhost",
-                "cleartext": false
+          {
+            "appId": "com.appforge.generated",
+            "appName": "AppForge",
+            "webDir": "www",
+            "backgroundColor": "#070b14",
+            "server": {
+              "androidScheme": "https",
+              "hostname": "localhost",
+              "cleartext": false
+            },
+            "plugins": {
+              "SplashScreen": {
+                "backgroundColor": "#070b14",
+                "launchShowDuration": 600,
+                "launchAutoHide": true,
+                "androidScaleType": "CENTER_CROP"
               },
-              "plugins": {
-                "SplashScreen": {
-                  "backgroundColor": "#070b14",
-                  "launchShowDuration": 600,
-                  "launchAutoHide": true,
-                  "androidScaleType": "CENTER_CROP"
-                },
-                "StatusBar": {
-                  "backgroundColor": "#070b14",
-                  "style": "DARK"
-                }
+              "StatusBar": {
+                "backgroundColor": "#070b14",
+                "style": "DARK"
               }
             }
-            EOF
+          }
+          EOF
           fi
 
           npx cap add android
