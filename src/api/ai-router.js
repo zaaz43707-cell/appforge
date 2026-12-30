@@ -12,6 +12,70 @@ let memModelsCacheMap = {};
 const deadGeminiModels = new Set();
 const cooldownMap = new Map();
 
+// === قياسات أداء الذكاء الاصطناعي الحية + وضع حظر النماذج الخفيفة (Phase 9) ===
+const STRICT_STRONG_BLOCK_MSG = 'تم منع النماذج الخفيفة (الوضع الصارم مفعّل) — أضف مفتاح Gemini ثانٍ أو مفتاح Groq (openai/gpt-oss-120b / llama-3.3-70b-versatile) أو أوقف خيار «منع النماذج الخفيفة» من الإعدادات.';
+const afAiMetrics = (typeof window !== 'undefined' && window.__afAiMetrics) ? window.__afAiMetrics : {
+  lastProvider: '',
+  lastModel: '',
+  lastLatencyMs: 0,
+  avgLatencyMs: 0,
+  totalLatencyMs: 0,
+  successCount: 0,
+  errorCount: 0,
+  rateLimit429Count: 0,
+  blockedLiteCount: 0,
+  lastStatus: '',
+  lastError: '',
+  lastAt: 0,
+  history: []
+};
+if (typeof window !== 'undefined') window.__afAiMetrics = afAiMetrics;
+
+function isStrictStrongMode() {
+  if (typeof document === 'undefined') return true;
+  const el = document.getElementById('aiStrictStrongMode');
+  return el ? !!el.checked : true;
+}
+
+function recordAiMetric(entry = {}) {
+  const latencyMs = Math.max(0, Math.round(Number(entry.latencyMs) || 0));
+  const status = entry.status !== undefined ? String(entry.status) : (entry.ok ? '200' : 'ERR');
+  afAiMetrics.lastProvider = String(entry.provider || '');
+  afAiMetrics.lastModel = String(entry.model || '');
+  afAiMetrics.lastLatencyMs = latencyMs;
+  afAiMetrics.lastStatus = status;
+  afAiMetrics.lastAt = Date.now();
+  if (entry.ok) {
+    afAiMetrics.successCount += 1;
+    afAiMetrics.totalLatencyMs += latencyMs;
+    afAiMetrics.avgLatencyMs = Math.round(afAiMetrics.totalLatencyMs / afAiMetrics.successCount);
+    afAiMetrics.lastError = '';
+  } else {
+    afAiMetrics.errorCount += 1;
+    if (String(entry.status) === '429') afAiMetrics.rateLimit429Count += 1;
+    afAiMetrics.lastError = String(entry.error || '').slice(0, 140);
+  }
+  afAiMetrics.history.unshift({
+    provider: afAiMetrics.lastProvider,
+    model: afAiMetrics.lastModel,
+    ok: !!entry.ok,
+    status,
+    latencyMs,
+    ts: afAiMetrics.lastAt
+  });
+  if (afAiMetrics.history.length > 10) afAiMetrics.history.length = 10;
+  if (typeof refreshPerfMonitorMetrics === 'function') {
+    try { refreshPerfMonitorMetrics(true); } catch (_) {}
+  }
+}
+
+function getAiMetricsSummary() {
+  return Object.assign({}, afAiMetrics, {
+    strictMode: isStrictStrongMode(),
+    history: afAiMetrics.history.slice(0, 5)
+  });
+}
+
 function keyFingerprint(key) {
   const k = String(key || '').trim();
   return k.length + ':' + k.slice(-6);
@@ -301,15 +365,24 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
   const fp = keyFingerprint(apiKey);
   const models = await getCandidateModels(apiKey, !!opts.forceRefreshModels);
   const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
-  // Always prefer strong (non-lite) models first; only fall back to flash-lite on 429/failure
+  const strictMode = isStrictStrongMode() && !opts.allowLiteFallback;
+  // Always prefer strong (non-lite) models first; block lite models completely when strict mode is active
   const strongModels = models.filter(m => !isLiteModel(m));
   const liteModels = models.filter(m => isLiteModel(m));
+  if (strictMode && !strongModels.length) {
+    afAiMetrics.blockedLiteCount += liteModels.length || 1;
+    recordAiMetric({ provider: 'gemini', model: liteModels[0] || 'lite-only', ok: false, status: 'BLOCKED_LITE', latencyMs: 0, error: 'strict_strong_mode' });
+    throw new Error(STRICT_STRONG_BLOCK_MSG);
+  }
   const strongReady = strongModels.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
-  const liteReady = liteModels.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
-  const ordered = [
-    ...(strongReady.length ? strongReady : strongModels),
-    ...(liteReady.length ? liteReady : liteModels)
-  ].slice(0, 8);
+  const liteReady = strictMode ? [] : liteModels.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
+  const ordered = (strictMode
+    ? (strongReady.length ? strongReady : strongModels)
+    : [
+        ...(strongReady.length ? strongReady : strongModels),
+        ...(liteReady.length ? liteReady : liteModels)
+      ]
+  ).slice(0, 8);
   let lastErr = '';
   let saw429Count = 0;
 
@@ -324,10 +397,12 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
     let reqBody = buildGeminiRequestBody(bodyObj, opts, null);
 
     if (useStream) {
+      const t0 = Date.now();
       try {
         const sRes = await streamGeminiRequest(apiKey, model, reqBody, callOpts);
         saveModelsCache(apiKey, models, model);
         const isLite = isLiteModel(sRes.model);
+        recordAiMetric({ provider: 'gemini', model: label, ok: true, status: '200', latencyMs: Date.now() - t0 });
         if (opts.onUsedModel) opts.onUsedModel(label, isLite);
         return {
           provider: 'gemini',
@@ -349,6 +424,7 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
           logDiag('Stream fallback on ' + label + ': ' + se.message);
         } else {
           lastErr = se.message;
+          recordAiMetric({ provider: 'gemini', model: label, ok: false, status: se.status || 'ERR', latencyMs: Date.now() - t0, error: se.message });
           logDiag('Stream skipped ' + label + ': ' + se.message);
           if (se.status === 404) { markGeminiModelDead(apiKey, model); continue; }
           if (se.status === 429) { saw429Count++; setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS); continue; }
@@ -369,6 +445,7 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
     }
 
     const sig = combineSignals(opts.signal, 55000);
+    const t1 = Date.now();
     try {
       if (opts.onModel) opts.onModel(label, false);
       const res = await fetch(
@@ -381,10 +458,12 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
         const finishReason = data?.candidates?.[0]?.finishReason || '';
         saveModelsCache(apiKey, models, model);
         const isLite = isLiteModel(model);
+        recordAiMetric({ provider: 'gemini', model: label, ok: true, status: '200', latencyMs: Date.now() - t1 });
         if (opts.onUsedModel) opts.onUsedModel(label, isLite);
         return { provider: 'gemini', model: label, rawModel: model, isLite, text, finishReason, streamed: false, data };
       }
       lastErr = 'HTTP ' + res.status + ' (' + label + ')';
+      recordAiMetric({ provider: 'gemini', model: label, ok: false, status: res.status, latencyMs: Date.now() - t1, error: lastErr });
       logDiag('Skipped ' + lastErr);
       if (res.status === 404) markGeminiModelDead(apiKey, model);
       else if (res.status === 429) { saw429Count++; setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS); }
@@ -402,6 +481,7 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
       }
       if (e.status === 401 || e.status === 403) throw e;
       lastErr = e.message;
+      recordAiMetric({ provider: 'gemini', model: label, ok: false, status: e.status || 'NET', latencyMs: Date.now() - t1, error: e.message });
       logDiag('Model ' + label + ' error: ' + e.message);
     } finally {
       sig.cleanup();
@@ -410,7 +490,7 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
   if (saw429Count > 0 && saw429Count >= ordered.length) {
     setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
   }
-  throw new Error(lastErr || ('لم يستجب أي موديل للمفتاح ' + keyLabel));
+  throw new Error(lastErr || (strictMode ? STRICT_STRONG_BLOCK_MSG : ('لم يستجب أي موديل للمفتاح ' + keyLabel)));
 }
 
 // === محرك المزوّدات المجانية المتوافقة مع OpenAI (OpenRouter & Groq) ===
@@ -434,6 +514,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
   const keys = getProviderKeys(provider);
   if (!keys.length) throw new Error(provider + ': لا يوجد مفتاح مضاف');
   const isOR = provider === 'openrouter';
+  const strictMode = isStrictStrongMode() && !opts.allowLiteFallback;
   const endpoint = isOR
     ? 'https://openrouter.ai/api/v1/chat/completions'
     : 'https://api.groq.com/openai/v1/chat/completions';
@@ -441,6 +522,17 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
   let candidateModels = isOR
     ? Array.from(new Set([configuredModel || OPENROUTER_DEFAULT_MODEL, OPENROUTER_DEFAULT_MODEL]))
     : Array.from(new Set([configuredModel, ...GROQ_FREE_FALLBACK_MODELS].filter(Boolean)));
+  if (strictMode) {
+    const strongOnly = candidateModels.filter(m => !isLiteModel(m));
+    if (strongOnly.length < candidateModels.length) {
+      afAiMetrics.blockedLiteCount += (candidateModels.length - strongOnly.length);
+    }
+    candidateModels = strongOnly;
+    if (!candidateModels.length) {
+      recordAiMetric({ provider, model: configuredModel || 'lite-only', ok: false, status: 'BLOCKED_LITE', latencyMs: 0, error: 'strict_strong_mode' });
+      throw new Error(STRICT_STRONG_BLOCK_MSG);
+    }
+  }
   if (!isOR) {
     // Keep non-lite strongest models ahead unless explicitly overridden by user
     candidateModels.sort((a, b) => {
@@ -472,6 +564,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
 
     for (let mi = 0; mi < candidateModels.length; mi++) {
       const model = candidateModels[mi];
+      if (strictMode && isLiteModel(model)) continue;
       if (isOnCooldown(provider + '::' + fp + '::' + model) && mi < candidateModels.length - 1) continue;
       if (opts.signal && opts.signal.aborted) {
         const abortErr = new Error('تم إيقاف التوليد');
@@ -494,6 +587,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
 
       if (useStream) {
         const sig = combineSignals(opts.signal, 55000);
+        const t0 = Date.now();
         try {
           const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(reqBody), signal: sig.signal });
           if (!res.ok) {
@@ -532,6 +626,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
           }
           if (!fullText) throw new Error('EMPTY_STREAM');
           const isLite = isLiteModel(model);
+          recordAiMetric({ provider, model: label, ok: true, status: '200', latencyMs: Date.now() - t0 });
           if (opts.onUsedModel) opts.onUsedModel(label, isLite);
           return {
             provider,
@@ -551,6 +646,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
           }
           if (se.message !== 'NO_STREAM_BODY' && se.message !== 'EMPTY_STREAM') {
             lastErr = se.message;
+            recordAiMetric({ provider, model: label, ok: false, status: se.status || 'ERR', latencyMs: Date.now() - t0, error: se.message });
             logDiag(provider + ' stream skipped ' + label + ': ' + se.message);
             if (se.status === 429) { setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS); continue; }
             if (se.status === 401 || se.status === 403) break;
@@ -558,7 +654,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
               if (!isOR && !fetchedGroqList) {
                 fetchedGroqList = true;
                 const live = await discoverGroqModels(apiKey);
-                live.forEach(lm => { if (!candidateModels.includes(lm)) candidateModels.push(lm); });
+                live.forEach(lm => { if ((!strictMode || !isLiteModel(lm)) && !candidateModels.includes(lm)) candidateModels.push(lm); });
               }
               continue;
             }
@@ -576,6 +672,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
 
       // Non-streaming fallback
       const sig = combineSignals(opts.signal, 55000);
+      const t1 = Date.now();
       try {
         if (opts.onModel) opts.onModel(label, false);
         const res = await fetch(endpoint, {
@@ -590,6 +687,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
           const fr = data?.choices?.[0]?.finish_reason === 'length' ? 'MAX_TOKENS' : 'STOP';
           if (!text) throw new Error('رد فارغ من ' + label);
           const isLite = isLiteModel(model);
+          recordAiMetric({ provider, model: label, ok: true, status: '200', latencyMs: Date.now() - t1 });
           if (opts.onUsedModel) opts.onUsedModel(label, isLite);
           return {
             provider,
@@ -603,13 +701,14 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
           };
         }
         lastErr = 'HTTP ' + res.status + ' (' + label + ')';
+        recordAiMetric({ provider, model: label, ok: false, status: res.status, latencyMs: Date.now() - t1, error: lastErr });
         logDiag(provider + ' skipped ' + lastErr);
         if (res.status === 429) setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
         else if (res.status === 401 || res.status === 403) break;
         else if (res.status === 404 && !isOR && !fetchedGroqList) {
           fetchedGroqList = true;
           const live = await discoverGroqModels(apiKey);
-          live.forEach(lm => { if (!candidateModels.includes(lm)) candidateModels.push(lm); });
+          live.forEach(lm => { if ((!strictMode || !isLiteModel(lm)) && !candidateModels.includes(lm)) candidateModels.push(lm); });
         }
       } catch (e) {
         if (opts.signal && opts.signal.aborted) {
@@ -618,13 +717,14 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
           throw abortErr;
         }
         lastErr = e.message;
+        recordAiMetric({ provider, model: label, ok: false, status: e.status || 'NET', latencyMs: Date.now() - t1, error: e.message });
         logDiag(provider + ' error ' + label + ': ' + e.message);
       } finally {
         sig.cleanup();
       }
     }
   }
-  throw new Error(lastErr || ('فشل الاتصال بـ ' + provider));
+  throw new Error(lastErr || (strictMode ? STRICT_STRONG_BLOCK_MSG : ('فشل الاتصال بـ ' + provider)));
 }
 
 async function generateWithFallback(apiKey, bodyObj, opts = {}) {
@@ -799,20 +899,23 @@ async function testGeminiKey() {
   toast('جارٍ فحص ' + keys.length + ' مفتاح Gemini واستبعاد النماذج القديمة...');
   logDiag('Testing ' + keys.length + ' Gemini key(s) with deprecated-model filter...');
   const okList = [];
+  const liteOnlyList = [];
   const failList = [];
   for (let i = 0; i < keys.length; i++) {
     const label = keys.length > 1 ? ('K' + (i + 1)) : 'K1';
     try {
-      const { model } = await generateWithSingleGeminiKey(keys[i], label, { contents: [{ parts: [{ text: 'قل: OK' }] }] }, { stream: false, forceRefreshModels: true });
+      const { model, isLite } = await generateWithSingleGeminiKey(keys[i], label, { contents: [{ parts: [{ text: 'قل: OK' }] }] }, { stream: false, forceRefreshModels: true, allowLiteFallback: true });
       okList.push(model);
-      logDiag('Gemini ' + label + ' OK -> ' + model);
+      if (isLite) liteOnlyList.push(label);
+      logDiag('Gemini ' + label + (isLite ? ' LITE-ONLY -> ' : ' OK -> ') + model);
     } catch (e) {
       failList.push(label + ': ' + e.message);
       logDiag('Gemini ' + label + ' ERROR -> ' + e.message);
     }
   }
   if (okList.length) {
-    toast('✓ يعمل (' + okList.length + '/' + keys.length + '): ' + okList[0] + (failList.length ? ' · تعثّر: ' + failList.length : ''));
+    const liteNote = liteOnlyList.length ? ' · ⚠️ خفيف فقط: ' + liteOnlyList.join(',') : '';
+    toast('✓ يعمل (' + okList.length + '/' + keys.length + '): ' + okList[0] + liteNote + (failList.length ? ' · تعثّر: ' + failList.length : ''));
   } else {
     toast('فشل كل مفاتيح Gemini: ' + failList.join(' | '));
   }
@@ -825,12 +928,12 @@ async function testFallbackProvider(provider) {
   toast('جارٍ فحص ' + title + '...');
   logDiag('Testing fallback provider: ' + title);
   try {
-    const { model } = await callOpenAICompatProvider(provider, {
+    const { model, isLite } = await callOpenAICompatProvider(provider, {
       contents: [{ parts: [{ text: 'قل: OK' }] }],
       generationConfig: { temperature: 0, maxOutputTokens: 64 }
-    }, { stream: false });
-    logDiag(title + ' OK -> ' + model);
-    toast('✓ ' + title + ' يعمل بنجاح: ' + model);
+    }, { stream: false, allowLiteFallback: true });
+    logDiag(title + (isLite ? ' LITE-ONLY -> ' : ' OK -> ') + model);
+    toast((isLite ? '⚠️ ' : '✓ ') + title + (isLite ? ' نموذج خفيف: ' : ' يعمل بنجاح: ') + model);
   } catch (e) {
     logDiag(title + ' ERROR -> ' + e.message);
     toast('فشل فحص ' + title + ': ' + e.message);

@@ -7,6 +7,8 @@
 ```text
 appforge/
 ├── index.html                    # الملف المجمّع الجاهز لـ GitHub Pages / Capacitor / OTA
+├── sw.js                         # Service Worker متقدم للعمل بدون إنترنت مع استثناء الـ APIs
+├── manifest.json                 # بيان PWA العربي (RTL) لتثبيت AppForge
 ├── package.json                  # أوامر البناء والفحص (بدون اعتماديات خارجية)
 ├── scripts/
 │   ├── build.mjs                 # مجمّع Node.js بدون اعتماديات يبني index.html من src/
@@ -18,7 +20,7 @@ appforge/
 │   │   ├── styles.css            # التنسيقات الكاملة
 │   │   └── layout.html           # واجهات AppForge والنوافذ المنبثقة
 │   ├── api/
-│   │   ├── ai-router.js          # Gemini rotation + OpenRouter / Groq fallback + Auto-Continue
+│   │   ├── ai-router.js          # حظر النماذج الخفيفة + قياسات الأداء الحية + تدوير المفاتيح + Groq/OpenRouter
 │   │   ├── settings-supabase.js  # قفل الإعدادات + Supabase + جسر الصلاحيات الأصلية (window.afNative)
 │   │   └── github-deploy.js      # GitHub API / OTA / ZIP / النشر على GitHub Pages
 │   ├── engine/
@@ -32,8 +34,9 @@ appforge/
 │   │   ├── pipeline.js           # مسار البناء ذو 3 مراحل + وضع المستشار + فتح الاستوديو
 │   │   ├── multi-agent.js        # استوديو الفريق متعدد الوكلاء (Architect + UI/UX + QA)
 │   │   ├── pyodide-runner.js     # تشغيل Python داخل المتصفح عبر Pyodide / WebAssembly (Lazy Loading)
-│   │   ├── self-edit.js          # وضع التطوير الذاتي (Branch + PR فقط) + إطلاق الوكيل الذكي
-│   │   └── init.js               # التهيئة الأولية والصوت والمشاريع
+│   │   ├── self-edit.js          # وضع التطوير الذاتي الاحترافي متعدد الملفات (Branch + PR فقط)
+│   │   ├── perf-monitor.js       # مراقب الأداء اللحظي (FPS / الذاكرة / الشبكة / AI) وإدارة Service Worker
+│   │   └── init.js               # التهيئة الأولية والصوت والمشاريع وتسجيل Service Worker
 │   └── templates/
 │       ├── offline-templates.js  # القوالب الذكية الأوفلاين
 │       ├── local-templates.js    # مكتبة القوالب الشخصية داخل IndexedDB

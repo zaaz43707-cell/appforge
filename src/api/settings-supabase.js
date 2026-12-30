@@ -1,6 +1,6 @@
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
-  ['geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
+  ['geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'aiStrictStrongMode', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = disabled;
   });
@@ -40,6 +40,8 @@ function getExportSettings() {
 function openExportSettings() {
   go('vSettings');
   setTimeout(() => {
+    const grp = document.getElementById('settingsDevGroup');
+    if (grp) grp.open = true;
     const card = document.getElementById('exportSettingsCard');
     if (card && typeof card.scrollIntoView === 'function') card.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, 80);
@@ -93,7 +95,7 @@ async function loadSettings() {
   if (document.getElementById('expTargetBranch')) document.getElementById('expTargetBranch').value = await getV('expTargetBranch', 'main');
   if (document.getElementById('expGhFolder')) document.getElementById('expGhFolder').value = await getV('expGhFolder', 'projects');
   if (document.getElementById('tgChatId')) document.getElementById('tgChatId').value = await getV('tgChatId', '');
-  for (const ck of ['expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
+  for (const ck of ['aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
     const el = document.getElementById(ck);
     if (el) {
       const saved = await getV(ck, true);
@@ -108,13 +110,14 @@ async function saveSettings() {
     const el = document.getElementById(k);
     if (el) await idbPut('settings', { k, v: el.value.trim() });
   }
-  for (const ck of ['expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
+  for (const ck of ['aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
     const el = document.getElementById(ck);
     if (el) await idbPut('settings', { k: ck, v: !!el.checked });
   }
   refreshBadges();
   setFieldsDisabled(true);
-  logDiag('Settings saved and locked (Gemini keys: ' + getGeminiKeys().length + ', OR: ' + getProviderKeys('openrouter').length + ', Groq: ' + getProviderKeys('groq').length + ').');
+  if (typeof refreshPerfMonitorMetrics === 'function') refreshPerfMonitorMetrics(true);
+  logDiag('Settings saved and locked (StrictStrong: ' + (isStrictStrongMode() ? 'ON' : 'OFF') + ', Gemini keys: ' + getGeminiKeys().length + ', OR: ' + getProviderKeys('openrouter').length + ', Groq: ' + getProviderKeys('groq').length + ').');
   toast('تم الحفظ وقفل الإعدادات بنجاح ✓');
 }
 

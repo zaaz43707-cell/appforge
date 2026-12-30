@@ -24,6 +24,8 @@ function jumpToLocalTemplates() {
   const btn = document.querySelector('.nav-btn[data-view="vBuilder"]');
   go('vBuilder', btn);
   setTimeout(() => {
+    const grp = document.getElementById('builderTemplatesGroup');
+    if (grp) grp.open = true;
     const card = document.getElementById('localTemplatesCard');
     if (card && typeof card.scrollIntoView === 'function') {
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });
