@@ -7044,10 +7044,15 @@ async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
   }
   const parsed = extractJsonObject(res.text);
   const patchText = String(parsed.patch || '').trim();
-  if (!patchText || !/@@\s+-\d+/.test(patchText)) {
-    throw new Error('لم تُرجع الاستجابة مقطع Unified Diff صالحاً');
+  const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
+  let nextContent = '';
+  if (patchText && /@@\s+-\d+/.test(patchText)) {
+    nextContent = applyUnifiedDiffPatch(origContent, patchText);
+  } else if (fullAlt && fullAlt.length > 20) {
+    nextContent = fullAlt;
+  } else {
+    throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو محتوى صالحاً للتعديل — أعد المحاولة.');
   }
-  const nextContent = applyUnifiedDiffPatch(origContent, patchText);
   if (targetFile.endsWith('.js')) {
     if (/<\/script\s*>/i.test(nextContent)) throw new Error('تم رصد وسم إغلاق سكربت غير مهرب');
     new Function(nextContent);
@@ -8582,7 +8587,8 @@ function buildComponentCoreJs(bp, primaryTable, useSupabase) {
     'function afApplyTheme(theme){var isLight=theme==="light";document.body?.classList.toggle("af-light",isLight);document.body?.classList.toggle("af-dark",!isLight);if(window.afState&&window.afState.settings)window.afState.settings.theme=isLight?"light":"dark";}',
     'function toggleAfTheme(){var next=(window.afState&&window.afState.settings&&window.afState.settings.theme==="light")?"dark":"light";afApplyTheme(next);afSave();afToast(next==="light"?"تم تفعيل الوضع النهاري":"تم تفعيل الوضع الليلي");}',
     'function afSave(){try{window.afState.meta.updatedAt=new Date().toISOString();localStorage.setItem(AF_STORAGE_KEY,JSON.stringify(window.afState));' + (useSupabase ? 'if(window.afDB&&window.afDB.table&&Array.isArray(window.afState.items)&&window.afState.items[0]){window.afDB.table(AF_PRIMARY_TABLE).add(window.afState.items[0]).catch(function(){});}' : '') + '}catch(_){}}',
-    'function afLoad(){try{var raw=localStorage.getItem(AF_STORAGE_KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object")window.afState=Object.assign({items:[],settings:{theme:"dark"},meta:{}},p);}}catch(_){}if(!Array.isArray(window.afState.items)||!window.afState.items.length){window.afState.items=[{id:afUid("it"),title:"عنصر تجريبي 1",category:"عام",status:"نشط",amount:120,note:"اضغط لإدارة هذا العنصر أو أضف عناصر جديدة",createdAt:new Date().toLocaleDateString("ar-IQ")},{id:afUid("it"),title:"عنصر تجريبي 2",category:"مهم",status:"مكتمل",amount:250,note:"محفوظ محلياً ويمكن تعديله بحرية",createdAt:new Date().toLocaleDateString("ar-IQ")}];afSave();}afApplyTheme(window.afState.settings&&window.afState.settings.theme);}',
+    'function afFormatDate(v){try{if(!v)return "";var d=new Date(v);if(isNaN(d.getTime()))return String(v);return d.toLocaleDateString("ar-IQ",{year:"numeric",month:"short",day:"numeric"});}catch(_){return String(v||"");}}',
+    'function afLoad(){try{var raw=localStorage.getItem(AF_STORAGE_KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object")window.afState=Object.assign({items:[],settings:{theme:"dark"},meta:{}},p);}}catch(_){}if(!Array.isArray(window.afState.items)||!window.afState.items.length){var nowIso=new Date().toISOString();window.afState.items=[{id:afUid("it"),title:"مسار تجريبي — إشعار طلبات",category:"عام",status:"نشط",amount:120,note:"اضغط لإدارة هذا السجل أو أضف سجلات جديدة",createdAt:nowIso},{id:afUid("it"),title:"مسار تجريبي — تقرير يومي",category:"مهم",status:"مكتمل",amount:250,note:"محفوظ محلياً ويمكن تعديله أو حذفه بحرية",createdAt:nowIso}];afSave();}afApplyTheme(window.afState.settings&&window.afState.settings.theme);}',
     'function afRefreshIcons(){try{if(window.lucide&&typeof window.lucide.createIcons==="function")window.lucide.createIcons();}catch(_){}}',
     'function switchAfScreen(id){var secs=document.querySelectorAll(".af-screen");secs.forEach(function(s){s.classList.toggle("active",s.id==="screen-"+id);});document.querySelectorAll(".af-nav-btn").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-af-screen")===id);});var activeSec=document.getElementById("screen-"+id);var lbl=document.getElementById("afActiveScreenLabel");if(lbl&&activeSec)lbl.textContent=activeSec.getAttribute("data-screen-title")||id;var fn=window["afRender_"+id];if(typeof fn==="function"){try{fn();}catch(e){afToast("خطأ بالشاشة: "+e.message);}}afRefreshIcons();}',
     'function afExportJson(){try{var blob=new Blob([JSON.stringify(window.afState,null,2)],{type:"application/json"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=AF_STORAGE_KEY+".json";a.click();URL.revokeObjectURL(a.href);afToast("تم تصدير البيانات كـ JSON ✓");}catch(_){afToast("تعذّر التصدير");}}'
@@ -8600,14 +8606,14 @@ function buildFallbackScreenJs(sc) {
     '  root.innerHTML = "<div class=\\"af-card\\"><h2>' + escapeHtml(sc.label).replace(/"/g, '\\"') + '</h2><p class=\\"af-muted\\">' + escapeHtml(sc.desc || 'شاشة جاهزة للتطوير').replace(/"/g, '\\"') + '</p>"',
     '    + "<div class=\\"af-grid\\" style=\\"margin-top:10px;\\"><div class=\\"af-stat\\"><small>العناصر</small><strong>" + items.length + "</strong></div><div class=\\"af-stat\\"><small>الإجمالي</small><strong>" + total + "</strong></div></div></div>"',
     '    + "<div class=\\"af-card\\"><div class=\\"af-row\\"><input id=\\"inp_' + sc.id + '\\" placeholder=\\"أضف عنصراً جديداً...\\" style=\\"flex:1 1 160px;\\"><button type=\\"button\\" class=\\"af-btn af-btn-primary\\" onclick=\\"afQuickAdd_' + sc.id + '()\\">إضافة</button></div>"',
-    '    + items.slice(0,12).map(function(x){ return "<div class=\\"af-item\\"><div><strong>" + escapeHtml(x.title) + "</strong><div class=\\"af-muted\\">" + escapeHtml(x.note||"") + "</div></div><span class=\\"af-badge\\">" + escapeHtml(x.status||"نشط") + "</span></div>"; }).join("")',
+    '    + items.slice(0,12).map(function(x){ return "<div class=\\"af-item\\"><div><strong>" + escapeHtml(x.title) + "</strong><div class=\\"af-muted\\">" + escapeHtml(x.note||"") + " · " + escapeHtml(afFormatDate(x.createdAt)) + "</div></div><span class=\\"af-badge\\">" + escapeHtml(x.status||"نشط") + "</span></div>"; }).join("")',
     '    + "</div>";',
     '};',
     'window.afQuickAdd_' + sc.id + ' = function(){',
     '  var inp = document.getElementById("inp_' + sc.id + '");',
     '  var val = inp ? inp.value.trim() : "";',
     '  if (!val) return afToast("أدخل اسماً أولاً");',
-    '  window.afState.items.unshift({ id: afUid("it"), title: val, category: "عام", status: "نشط", amount: 0, note: "أُضيف من شاشة ' + escapeHtml(sc.label).replace(/"/g, '\\"') + '", createdAt: new Date().toLocaleDateString("ar-IQ") });',
+    '  window.afState.items.unshift({ id: afUid("it"), title: val, category: "عام", status: "نشط", amount: 0, note: "أُضيف من شاشة ' + escapeHtml(sc.label).replace(/"/g, '\\"') + '", createdAt: new Date().toISOString() });',
     '  afSave(); afToast("تمت الإضافة ✓"); window.' + fnName + '();',
     '};'
   ].join('\n');
@@ -8729,7 +8735,7 @@ async function runComponentByComponentBuild(gemKey, ctx, cb = {}) {
     const scPrompt = 'التطبيق: ' + bp.title + ' | الفكرة: ' + String(ctx.desc || '').slice(0, 400) + '\n'
       + 'المطلوب بناء ملف screen-' + sc.id + '.js لشاشة «' + sc.label + '» فقط:\n'
       + sc.desc + '\n'
-      + 'الأدوات الجاهزة: window.afState.items (مصفوفة كائنات {id,title,category,status,amount,note,createdAt})، afSave()، escapeHtml(s)، afUid()، afToast(msg)، afModal({title,html,confirmText,onConfirm})، toggleAfTheme()، afExportJson()، switchAfScreen(id).\n'
+      + 'الأدوات الجاهزة: window.afState.items (مصفوفة كائنات {id,title,category,status,amount,note,createdAt ISO})، afSave()، afFormatDate(v)، escapeHtml(s)، afUid()، afToast(msg)، afModal({title,html,confirmText,onConfirm})، toggleAfTheme()، afExportJson()، switchAfScreen(id).\n'
       + 'عرّف window.afRender_' + sc.id + ' = function() { var root = document.getElementById("screen-' + sc.id + '"); ... }.\n'
       + 'استخدم كلاسات .af-card, .af-grid, .af-stat, .af-item, .af-btn, .af-btn-primary, .af-btn-ghost, .af-btn-danger, .af-row, .af-badge, .af-muted.\n'
       + 'لا تستخدم alert/prompt/confirm. كل زر ونموذج يجب أن يعمل فعلياً ويحفظ في afSave().';
@@ -10450,13 +10456,52 @@ function extractJsonObject(rawText) {
     .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '')
     .replace(/<analysis\b[^>]*>[\s\S]*?<\/analysis>/gi, '')
     .trim();
-  s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-  const start = s.indexOf('{');
-  const end = s.lastIndexOf('}');
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error('لم يُرجع الذكاء الاصطناعي كائن JSON صالح.');
+  const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced && fenced[1] && fenced[1].includes('{')) {
+    s = fenced[1].trim();
+  } else {
+    s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
   }
-  return JSON.parse(s.slice(start, end + 1));
+
+  // Balanced string-aware brace scanner: handles trailing text, multiple JSON blocks, and extra braces safely
+  let lastErr = null;
+  let searchFrom = 0;
+  while (searchFrom < s.length) {
+    const start = s.indexOf('{', searchFrom);
+    if (start === -1) break;
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    for (let i = start; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        if (esc) { esc = false; }
+        else if (ch === '\\') { esc = true; }
+        else if (ch === '"') { inStr = false; }
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          const candidate = s.slice(start, i + 1);
+          try {
+            return JSON.parse(candidate);
+          } catch (e) {
+            lastErr = e;
+            // Try fixing raw trailing commas right before } or ]
+            try {
+              return JSON.parse(candidate.replace(/,\s*([}\]])/g, '$1'));
+            } catch (_) {}
+          }
+          break;
+        }
+      }
+    }
+    searchFrom = start + 1;
+  }
+  throw new Error(lastErr ? ('تعذّر قراءة رد الذكاء الاصطناعي كـ JSON صالح — أعد المحاولة.') : 'لم يُرجع الذكاء الاصطناعي كائن JSON صالح.');
 }
 
 function parseUnifiedDiffHunks(patchText) {

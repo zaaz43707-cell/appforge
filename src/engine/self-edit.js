@@ -386,13 +386,52 @@ function extractJsonObject(rawText) {
     .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '')
     .replace(/<analysis\b[^>]*>[\s\S]*?<\/analysis>/gi, '')
     .trim();
-  s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-  const start = s.indexOf('{');
-  const end = s.lastIndexOf('}');
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error('لم يُرجع الذكاء الاصطناعي كائن JSON صالح.');
+  const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced && fenced[1] && fenced[1].includes('{')) {
+    s = fenced[1].trim();
+  } else {
+    s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
   }
-  return JSON.parse(s.slice(start, end + 1));
+
+  // Balanced string-aware brace scanner: handles trailing text, multiple JSON blocks, and extra braces safely
+  let lastErr = null;
+  let searchFrom = 0;
+  while (searchFrom < s.length) {
+    const start = s.indexOf('{', searchFrom);
+    if (start === -1) break;
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    for (let i = start; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        if (esc) { esc = false; }
+        else if (ch === '\\') { esc = true; }
+        else if (ch === '"') { inStr = false; }
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          const candidate = s.slice(start, i + 1);
+          try {
+            return JSON.parse(candidate);
+          } catch (e) {
+            lastErr = e;
+            // Try fixing raw trailing commas right before } or ]
+            try {
+              return JSON.parse(candidate.replace(/,\s*([}\]])/g, '$1'));
+            } catch (_) {}
+          }
+          break;
+        }
+      }
+    }
+    searchFrom = start + 1;
+  }
+  throw new Error(lastErr ? ('تعذّر قراءة رد الذكاء الاصطناعي كـ JSON صالح — أعد المحاولة.') : 'لم يُرجع الذكاء الاصطناعي كائن JSON صالح.');
 }
 
 function parseUnifiedDiffHunks(patchText) {
