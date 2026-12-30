@@ -199,6 +199,12 @@ async function getIdbCountsSummary() {
   }
 }
 
+async function refreshIdbCounterUI() {
+  if (typeof document === 'undefined') return;
+  const idbEl = document.getElementById('pmIdbVal');
+  if (idbEl) idbEl.textContent = await getIdbCountsSummary();
+}
+
 function stopPerfMonitorLoop() {
   if (afFpsRafId && typeof cancelAnimationFrame === 'function') {
     cancelAnimationFrame(afFpsRafId);

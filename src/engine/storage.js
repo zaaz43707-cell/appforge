@@ -21,37 +21,54 @@ function openDB() {
     req.onerror = e => reject(e.target.error);
   });
 }
+function notifyIdbCountChanged(store) {
+  if (store === 'projects' || store === 'snapshots' || store === 'templates' || store === 'ecosystem') {
+    if (typeof refreshIdbCounterUI === 'function') {
+      try { refreshIdbCounterUI(); } catch (_) {}
+    }
+  }
+}
+async function ensureDbReady() {
+  if (!db) await openDB();
+  return db;
+}
 function idbPut(store, val) {
-  return new Promise((res, rej) => {
-    const tx = db.transaction(store, 'readwrite');
+  return ensureDbReady().then((activeDb) => new Promise((res, rej) => {
+    const tx = activeDb.transaction(store, 'readwrite');
     tx.objectStore(store).put(val);
-    tx.oncomplete = () => res(true);
+    tx.oncomplete = () => {
+      notifyIdbCountChanged(store);
+      res(true);
+    };
     tx.onerror = e => rej(e.target.error);
-  });
+  }));
 }
 function idbGetAll(store) {
-  return new Promise((res, rej) => {
-    const tx = db.transaction(store, 'readonly');
+  return ensureDbReady().then((activeDb) => new Promise((res, rej) => {
+    const tx = activeDb.transaction(store, 'readonly');
     const req = tx.objectStore(store).getAll();
     req.onsuccess = () => res(req.result || []);
     req.onerror = e => rej(e.target.error);
-  });
+  }));
 }
 function idbGet(store, key) {
-  return new Promise((res, rej) => {
-    const tx = db.transaction(store, 'readonly');
+  return ensureDbReady().then((activeDb) => new Promise((res, rej) => {
+    const tx = activeDb.transaction(store, 'readonly');
     const req = tx.objectStore(store).get(key);
     req.onsuccess = () => res(req.result);
     req.onerror = e => rej(e.target.error);
-  });
+  }));
 }
 function idbDelete(store, key) {
-  return new Promise((res, rej) => {
-    const tx = db.transaction(store, 'readwrite');
+  return ensureDbReady().then((activeDb) => new Promise((res, rej) => {
+    const tx = activeDb.transaction(store, 'readwrite');
     tx.objectStore(store).delete(key);
-    tx.oncomplete = () => res(true);
+    tx.oncomplete = () => {
+      notifyIdbCountChanged(store);
+      res(true);
+    };
     tx.onerror = e => rej(e.target.error);
-  });
+  }));
 }
 
 // === آلة الزمن وسجل النسخ الدائم داخل IndexedDB (آخر 10 نسخ لكل مشروع) ===

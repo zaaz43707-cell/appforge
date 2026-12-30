@@ -114,14 +114,14 @@ function hasAnyAiKey() {
 }
 
 function getFallbackProviderOrder() {
-  const mode = document.getElementById('aiFallbackOrder')?.value || 'gemini_openrouter_groq';
+  const mode = document.getElementById('aiFallbackOrder')?.value || 'gemini_groq_openrouter';
   const map = {
-    gemini_openrouter_groq: ['gemini', 'openrouter', 'groq'],
     gemini_groq_openrouter: ['gemini', 'groq', 'openrouter'],
+    gemini_openrouter_groq: ['gemini', 'openrouter', 'groq'],
     openrouter_first: ['openrouter', 'groq', 'gemini'],
     groq_first: ['groq', 'openrouter', 'gemini']
   };
-  return map[mode] || map.gemini_openrouter_groq;
+  return map[mode] || map.gemini_groq_openrouter;
 }
 
 function isDeprecatedGeminiModel(modelName) {
@@ -259,21 +259,50 @@ async function getCandidateModels(apiKey, forceRefresh = false) {
   return list;
 }
 
+const AI_FIRST_RESPONSE_TIMEOUT_MS = 35000;
+const AI_STREAM_IDLE_TIMEOUT_MS = 35000;
+
 function combineSignals(userSignal, timeoutMs) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort('timeout'), timeoutMs);
-  const onUserAbort = () => controller.abort('cancelled');
+  let timedOut = false;
+  let timer = null;
+  const startTimer = (ms) => {
+    if (timer) clearTimeout(timer);
+    if (ms > 0) {
+      timer = setTimeout(() => {
+        timedOut = true;
+        try { controller.abort('timeout'); } catch (_) { controller.abort(); }
+      }, ms);
+    }
+  };
+  startTimer(timeoutMs);
+  const onUserAbort = () => {
+    timedOut = false;
+    try { controller.abort('cancelled'); } catch (_) { controller.abort(); }
+  };
   if (userSignal) {
-    if (userSignal.aborted) controller.abort('cancelled');
+    if (userSignal.aborted) onUserAbort();
     else userSignal.addEventListener('abort', onUserAbort, { once: true });
   }
   return {
     signal: controller.signal,
+    controller,
+    didTimeout: () => timedOut,
+    resetTimeout: (ms = AI_STREAM_IDLE_TIMEOUT_MS) => { timedOut = false; startTimer(ms); },
+    clearTimeoutOnly: () => { if (timer) { clearTimeout(timer); timer = null; } },
     cleanup: () => {
-      clearTimeout(timer);
+      if (timer) { clearTimeout(timer); timer = null; }
       if (userSignal) userSignal.removeEventListener('abort', onUserAbort);
     }
   };
+}
+
+function makeFastFailoverError(msg, code, status) {
+  const err = new Error(msg);
+  err.code = code || 'FAILOVER';
+  if (status !== undefined) err.status = status;
+  err.fastFailover = true;
+  return err;
 }
 
 function extractPromptTextFromBody(bodyObj) {
@@ -281,10 +310,12 @@ function extractPromptTextFromBody(bodyObj) {
   return parts.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('\n').trim();
 }
 
-// === قراءة البث التدريجي (SSE Streaming) من Gemini ===
+// === قراءة البث التدريجي (SSE Streaming) من Gemini مع مهلة أول استجابة صارمة (35 ثانية) ===
 async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
+  const firstTimeoutMs = opts.firstResponseTimeoutMs || AI_FIRST_RESPONSE_TIMEOUT_MS;
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(apiKey);
-  const sig = combineSignals(opts.signal, 55000);
+  const sig = combineSignals(opts.signal, firstTimeoutMs);
+  let gotFirstChunk = false;
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -295,6 +326,7 @@ async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
     if (!res.ok) {
       const err = new Error('HTTP ' + res.status + ' (' + model + ')');
       err.status = res.status;
+      if (res.status === 429) { err.code = 'RATE_LIMIT_429'; err.fastFailover = true; }
       throw err;
     }
     if (!res.body || typeof res.body.getReader !== 'function') {
@@ -323,6 +355,12 @@ async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
           let added = '';
           for (const p of parts) if (p && typeof p.text === 'string') added += p.text;
           if (added) {
+            if (!gotFirstChunk) {
+              gotFirstChunk = true;
+              sig.resetTimeout(AI_STREAM_IDLE_TIMEOUT_MS);
+            } else {
+              sig.resetTimeout(AI_STREAM_IDLE_TIMEOUT_MS);
+            }
             fullText += added;
             if (opts.onChunk) opts.onChunk(fullText, added, opts.displayLabel || model);
           }
@@ -342,8 +380,13 @@ async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
         } catch (_) {}
       }
     }
-    if (!fullText) throw new Error('EMPTY_STREAM');
+    if (!fullText) throw makeFastFailoverError('EMPTY_STREAM', 'EMPTY_STREAM', '0CHARS');
     return { model, text: fullText, finishReason, streamed: true };
+  } catch (e) {
+    if (sig.didTimeout() && !(opts.signal && opts.signal.aborted)) {
+      throw makeFastFailoverError('انتهت مهلة الاستجابة (' + Math.round(firstTimeoutMs / 1000) + 's) على ' + (opts.displayLabel || model), 'FIRST_RESPONSE_TIMEOUT', 'TIMEOUT');
+    }
+    throw e;
   } finally {
     sig.cleanup();
   }
@@ -420,14 +463,39 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
           abortErr.name = 'AbortError';
           throw abortErr;
         }
-        if (se.message === 'NO_STREAM_BODY' || se.message === 'EMPTY_STREAM') {
+        if (se.message === 'NO_STREAM_BODY') {
           logDiag('Stream fallback on ' + label + ': ' + se.message);
         } else {
           lastErr = se.message;
-          recordAiMetric({ provider: 'gemini', model: label, ok: false, status: se.status || 'ERR', latencyMs: Date.now() - t0, error: se.message });
+          const isTimeout = se.code === 'FIRST_RESPONSE_TIMEOUT';
+          const isEmpty = se.code === 'EMPTY_STREAM' || se.message === 'EMPTY_STREAM';
+          const is429 = se.status === 429;
+          recordAiMetric({
+            provider: 'gemini',
+            model: label,
+            ok: false,
+            status: isTimeout ? 'TIMEOUT' : (isEmpty ? '0CHARS' : (se.status || 'ERR')),
+            latencyMs: Date.now() - t0,
+            error: se.message
+          });
           logDiag('Stream skipped ' + label + ': ' + se.message);
           if (se.status === 404) { markGeminiModelDead(apiKey, model); continue; }
-          if (se.status === 429) { saw429Count++; setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS); continue; }
+          if (is429) {
+            saw429Count++;
+            setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
+            if (!opts.providerOnly) {
+              throw makeFastFailoverError('HTTP 429 (' + label + ')', 'RATE_LIMIT_429', 429);
+            }
+            continue;
+          }
+          if (isTimeout || isEmpty) {
+            setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
+            throw makeFastFailoverError(
+              isEmpty ? ('أعاد النموذج 0 chars (' + label + ')') : se.message,
+              isEmpty ? 'EMPTY_STREAM' : 'FIRST_RESPONSE_TIMEOUT',
+              isEmpty ? '0CHARS' : 'TIMEOUT'
+            );
+          }
           if (se.status === 401 || se.status === 403) {
             setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
             const authErr = new Error('HTTP ' + se.status + ' (' + label + ')');
@@ -444,7 +512,8 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
       }
     }
 
-    const sig = combineSignals(opts.signal, 55000);
+    const firstTimeoutMs = opts.firstResponseTimeoutMs || AI_FIRST_RESPONSE_TIMEOUT_MS;
+    const sig = combineSignals(opts.signal, firstTimeoutMs);
     const t1 = Date.now();
     try {
       if (opts.onModel) opts.onModel(label, false);
@@ -456,6 +525,11 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
         const data = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const finishReason = data?.candidates?.[0]?.finishReason || '';
+        if (!text || !text.trim()) {
+          recordAiMetric({ provider: 'gemini', model: label, ok: false, status: '0CHARS', latencyMs: Date.now() - t1, error: 'empty_response_0chars' });
+          setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
+          throw makeFastFailoverError('أعاد النموذج 0 chars (' + label + ')', 'EMPTY_STREAM', '0CHARS');
+        }
         saveModelsCache(apiKey, models, model);
         const isLite = isLiteModel(model);
         recordAiMetric({ provider: 'gemini', model: label, ok: true, status: '200', latencyMs: Date.now() - t1 });
@@ -466,8 +540,11 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
       recordAiMetric({ provider: 'gemini', model: label, ok: false, status: res.status, latencyMs: Date.now() - t1, error: lastErr });
       logDiag('Skipped ' + lastErr);
       if (res.status === 404) markGeminiModelDead(apiKey, model);
-      else if (res.status === 429) { saw429Count++; setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS); }
-      else if (res.status === 401 || res.status === 403) {
+      else if (res.status === 429) {
+        saw429Count++;
+        setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
+        if (!opts.providerOnly) throw makeFastFailoverError(lastErr, 'RATE_LIMIT_429', 429);
+      } else if (res.status === 401 || res.status === 403) {
         setCooldown('gemkey::' + fp, COOLDOWN_KEY_MS);
         const authErr = new Error(lastErr);
         authErr.status = res.status;
@@ -479,7 +556,13 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
         abortErr.name = 'AbortError';
         throw abortErr;
       }
-      if (e.status === 401 || e.status === 403) throw e;
+      if (e.status === 401 || e.status === 403 || e.fastFailover) throw e;
+      if (sig.didTimeout()) {
+        const toErr = makeFastFailoverError('انتهت مهلة الاستجابة (' + Math.round(firstTimeoutMs / 1000) + 's) على ' + label, 'FIRST_RESPONSE_TIMEOUT', 'TIMEOUT');
+        recordAiMetric({ provider: 'gemini', model: label, ok: false, status: 'TIMEOUT', latencyMs: Date.now() - t1, error: toErr.message });
+        setCooldown('gem::' + fp + '::' + model, COOLDOWN_429_MS);
+        throw toErr;
+      }
       lastErr = e.message;
       recordAiMetric({ provider: 'gemini', model: label, ok: false, status: e.status || 'NET', latencyMs: Date.now() - t1, error: e.message });
       logDiag('Model ' + label + ' error: ' + e.message);
@@ -534,13 +617,18 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
     }
   }
   if (!isOR) {
-    // Keep non-lite strongest models ahead unless explicitly overridden by user
+    // Keep non-lite strongest models ahead unless explicitly overridden by opts.preferModel or user
+    const pref = opts.preferModel && !isLiteModel(opts.preferModel) ? opts.preferModel : '';
     candidateModels.sort((a, b) => {
+      if (pref && a === pref) return -1;
+      if (pref && b === pref) return 1;
       if (configuredModel && a === configuredModel && !isLiteModel(a)) return -1;
       if (configuredModel && b === configuredModel && !isLiteModel(b)) return 1;
       return scoreGroqModel(a) - scoreGroqModel(b);
     });
+    if (pref && !candidateModels.includes(pref)) candidateModels.unshift(pref);
   }
+  const firstTimeoutMs = opts.firstResponseTimeoutMs || AI_FIRST_RESPONSE_TIMEOUT_MS;
   const promptText = extractPromptTextFromBody(bodyObj);
   const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
   const requestedMax = bodyObj?.generationConfig?.maxOutputTokens || 65536;
@@ -586,13 +674,15 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
       };
 
       if (useStream) {
-        const sig = combineSignals(opts.signal, 55000);
+        const sig = combineSignals(opts.signal, firstTimeoutMs);
         const t0 = Date.now();
+        let gotFirstChunk = false;
         try {
           const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(reqBody), signal: sig.signal });
           if (!res.ok) {
             const err = new Error('HTTP ' + res.status + ' (' + label + ')');
             err.status = res.status;
+            if (res.status === 429) { err.code = 'RATE_LIMIT_429'; err.fastFailover = true; }
             throw err;
           }
           if (!res.body || typeof res.body.getReader !== 'function') throw new Error('NO_STREAM_BODY');
@@ -616,6 +706,8 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
                 const j = JSON.parse(payload);
                 const delta = j?.choices?.[0]?.delta?.content || '';
                 if (delta) {
+                  if (!gotFirstChunk) gotFirstChunk = true;
+                  sig.resetTimeout(AI_STREAM_IDLE_TIMEOUT_MS);
                   fullText += delta;
                   if (opts.onChunk) opts.onChunk(fullText, delta, label);
                 }
@@ -624,7 +716,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
               } catch (_) {}
             }
           }
-          if (!fullText) throw new Error('EMPTY_STREAM');
+          if (!fullText) throw makeFastFailoverError('EMPTY_STREAM', 'EMPTY_STREAM', '0CHARS');
           const isLite = isLiteModel(model);
           recordAiMetric({ provider, model: label, ok: true, status: '200', latencyMs: Date.now() - t0 });
           if (opts.onUsedModel) opts.onUsedModel(label, isLite);
@@ -644,11 +736,16 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
             abortErr.name = 'AbortError';
             throw abortErr;
           }
-          if (se.message !== 'NO_STREAM_BODY' && se.message !== 'EMPTY_STREAM') {
-            lastErr = se.message;
-            recordAiMetric({ provider, model: label, ok: false, status: se.status || 'ERR', latencyMs: Date.now() - t0, error: se.message });
-            logDiag(provider + ' stream skipped ' + label + ': ' + se.message);
-            if (se.status === 429) { setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS); continue; }
+          if (se.message !== 'NO_STREAM_BODY') {
+            const isTimeout = sig.didTimeout() || se.code === 'FIRST_RESPONSE_TIMEOUT';
+            const isEmpty = se.code === 'EMPTY_STREAM' || se.message === 'EMPTY_STREAM';
+            lastErr = isTimeout ? ('انتهت مهلة الاستجابة (' + Math.round(firstTimeoutMs / 1000) + 's) على ' + label) : (isEmpty ? ('أعاد النموذج 0 chars (' + label + ')') : se.message);
+            recordAiMetric({ provider, model: label, ok: false, status: isTimeout ? 'TIMEOUT' : (isEmpty ? '0CHARS' : (se.status || 'ERR')), latencyMs: Date.now() - t0, error: lastErr });
+            logDiag(provider + ' stream skipped ' + label + ': ' + lastErr);
+            if (se.status === 429 || isTimeout || isEmpty) {
+              setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
+              continue;
+            }
             if (se.status === 401 || se.status === 403) break;
             if (se.status === 404) {
               if (!isOR && !fetchedGroqList) {
@@ -670,8 +767,8 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
         }
       }
 
-      // Non-streaming fallback
-      const sig = combineSignals(opts.signal, 55000);
+      // Non-streaming fallback (strict 35s timeout)
+      const sig = combineSignals(opts.signal, firstTimeoutMs);
       const t1 = Date.now();
       try {
         if (opts.onModel) opts.onModel(label, false);
@@ -685,7 +782,12 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
           const data = await res.json();
           const text = data?.choices?.[0]?.message?.content || '';
           const fr = data?.choices?.[0]?.finish_reason === 'length' ? 'MAX_TOKENS' : 'STOP';
-          if (!text) throw new Error('رد فارغ من ' + label);
+          if (!text || !text.trim()) {
+            recordAiMetric({ provider, model: label, ok: false, status: '0CHARS', latencyMs: Date.now() - t1, error: 'empty_response_0chars' });
+            setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
+            lastErr = 'أعاد النموذج 0 chars (' + label + ')';
+            continue;
+          }
           const isLite = isLiteModel(model);
           recordAiMetric({ provider, model: label, ok: true, status: '200', latencyMs: Date.now() - t1 });
           if (opts.onUsedModel) opts.onUsedModel(label, isLite);
@@ -716,9 +818,11 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
           abortErr.name = 'AbortError';
           throw abortErr;
         }
-        lastErr = e.message;
-        recordAiMetric({ provider, model: label, ok: false, status: e.status || 'NET', latencyMs: Date.now() - t1, error: e.message });
-        logDiag(provider + ' error ' + label + ': ' + e.message);
+        const isTimeout = sig.didTimeout();
+        lastErr = isTimeout ? ('انتهت مهلة الاستجابة (' + Math.round(firstTimeoutMs / 1000) + 's) على ' + label) : e.message;
+        recordAiMetric({ provider, model: label, ok: false, status: isTimeout ? 'TIMEOUT' : (e.status || 'NET'), latencyMs: Date.now() - t1, error: lastErr });
+        if (isTimeout) setCooldown(provider + '::' + fp + '::' + model, COOLDOWN_429_MS);
+        logDiag(provider + ' error ' + label + ': ' + lastErr);
       } finally {
         sig.cleanup();
       }
@@ -728,10 +832,31 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
 }
 
 async function generateWithFallback(apiKey, bodyObj, opts = {}) {
-  const order = opts.providerOnly ? [opts.providerOnly] : getFallbackProviderOrder();
+  const queue = opts.providerOnly ? [opts.providerOnly] : getFallbackProviderOrder().slice();
+  const attempted = new Set();
   const errors = [];
 
-  for (const provider of order) {
+  const promoteFastFailover = (reasonLabel) => {
+    if (opts.providerOnly) return;
+    // Immediately prioritize Groq (openai/gpt-oss-120b) then OpenRouter on timeout / 0 chars / 429
+    const priority = [];
+    if (!attempted.has('groq') && getProviderKeys('groq').length > 0) priority.push('groq');
+    if (!attempted.has('openrouter') && getProviderKeys('openrouter').length > 0) priority.push('openrouter');
+    if (priority.length) {
+      const rest = queue.filter(p => !priority.includes(p) && !attempted.has(p));
+      queue.length = 0;
+      queue.push(...priority, ...rest);
+      const nextName = priority[0] === 'groq' ? 'Groq (openai/gpt-oss-120b)' : 'OpenRouter';
+      toast('⚡ ' + reasonLabel + ' — تحويل فوري إلى ' + nextName + '...');
+      logDiag('FAST FAILOVER (' + reasonLabel + ') -> ' + queue.join(' -> '));
+    }
+  };
+
+  while (queue.length > 0) {
+    const provider = queue.shift();
+    if (attempted.has(provider)) continue;
+    attempted.add(provider);
+
     if (opts.signal && opts.signal.aborted) {
       const abortErr = new Error('تم إيقاف التوليد');
       abortErr.name = 'AbortError';
@@ -740,9 +865,11 @@ async function generateWithFallback(apiKey, bodyObj, opts = {}) {
     if (provider === 'gemini') {
       const keys = getGeminiKeys(apiKey);
       if (!keys.length) continue;
+      const hasExternalFallback = !opts.providerOnly && (getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0);
       // Rotate healthy keys first, cooled-down keys last
       const indexed = keys.map((k, idx) => ({ k, idx, cooling: isOnCooldown('gemkey::' + keyFingerprint(k)) }));
       indexed.sort((a, b) => Number(a.cooling) - Number(b.cooling));
+      let fastReason = '';
       for (const item of indexed) {
         const keyLabel = keys.length > 1 ? ('K' + (item.idx + 1)) : '';
         try {
@@ -751,20 +878,36 @@ async function generateWithFallback(apiKey, bodyObj, opts = {}) {
           if (ge && ge.name === 'AbortError') throw ge;
           errors.push('Gemini' + (keyLabel ? '[' + keyLabel + ']' : '') + ': ' + ge.message);
           logDiag('Key rotation -> next (failed ' + (keyLabel || 'K1') + ': ' + ge.message + ')');
+          if (ge && (ge.fastFailover || ge.status === 429 || ge.code === 'FIRST_RESPONSE_TIMEOUT' || ge.code === 'EMPTY_STREAM')) {
+            fastReason = ge.code === 'FIRST_RESPONSE_TIMEOUT'
+              ? 'انتهت مهلة Gemini (35s)'
+              : (ge.code === 'EMPTY_STREAM' ? 'أعاد Gemini استجابة فارغة (0 chars)' : 'خطأ 429 على Gemini');
+            if (hasExternalFallback) break;
+          }
         }
       }
-      if (order.length > 1 && !opts.providerOnly) {
-        const nextProv = order.slice(order.indexOf('gemini') + 1).find(p => getProviderKeys(p).length > 0);
-        if (nextProv) toast('⚠️ استُنفدت مفاتيح Gemini — جارٍ التحويل التلقائي إلى ' + (nextProv === 'openrouter' ? 'OpenRouter' : 'Groq') + '...');
+      if (!opts.providerOnly) {
+        if (fastReason) {
+          promoteFastFailover(fastReason);
+        } else {
+          const nextProv = queue.find(p => !attempted.has(p) && getProviderKeys(p).length > 0);
+          if (nextProv) toast('⚠️ استُنفدت مفاتيح Gemini — جارٍ التحويل التلقائي إلى ' + (nextProv === 'groq' ? 'Groq (openai/gpt-oss-120b)' : 'OpenRouter') + '...');
+        }
       }
     } else if (provider === 'openrouter' || provider === 'groq') {
       if (!getProviderKeys(provider).length) continue;
+      const callOpts = provider === 'groq'
+        ? Object.assign({}, opts, { preferModel: opts.preferModel || 'openai/gpt-oss-120b' })
+        : opts;
       try {
-        return await callOpenAICompatProvider(provider, bodyObj, opts);
+        return await callOpenAICompatProvider(provider, bodyObj, callOpts);
       } catch (pe) {
         if (pe && pe.name === 'AbortError') throw pe;
         errors.push(provider + ': ' + pe.message);
         logDiag('Provider fallback -> next (' + provider + ': ' + pe.message + ')');
+        if (!opts.providerOnly && provider === 'openrouter' && !attempted.has('groq') && getProviderKeys('groq').length > 0) {
+          promoteFastFailover('تعذّر OpenRouter');
+        }
       }
     }
   }

@@ -770,11 +770,12 @@
         <div class="hint">تعمل تلقائياً عند نفاد حصة Gemini (429) أو عدم توفر نموذج (404)، كما يمكنك جعلها المزوّد الأساسي.</div>
         <label>أولوية المزوّدات (Fallback Order)</label>
         <select id="aiFallbackOrder" disabled>
-          <option value="gemini_openrouter_groq">Gemini (تدوير كل المفاتيح) ← OpenRouter ← Groq</option>
-          <option value="gemini_groq_openrouter">Gemini (تدوير كل المفاتيح) ← Groq ← OpenRouter</option>
-          <option value="openrouter_first">OpenRouter أولاً ← Groq ← Gemini</option>
-          <option value="groq_first">Groq أولاً ← OpenRouter ← Gemini</option>
+          <option value="gemini_groq_openrouter">Gemini ← Groq (120B) ← OpenRouter</option>
+          <option value="gemini_openrouter_groq">Gemini ← OpenRouter ← Groq</option>
+          <option value="groq_first">Groq (120B) ← OpenRouter ← Gemini</option>
+          <option value="openrouter_first">OpenRouter ← Groq ← Gemini</option>
         </select>
+        <div class="hint" style="margin-top:4px;">عند انتهاء مهلة 35 ثانية أو <code>0 chars</code> أو خطأ <code>429</code> يحوّل المحرك تلقائياً وفوراً إلى <strong>Groq (openai/gpt-oss-120b)</strong> ثم <strong>OpenRouter</strong>.</div>
 
         <label style="margin-top:10px;">OpenRouter API Key (مجاني — يبدأ بـ sk-or-)</label>
         <div class="row" style="margin-top:0;">

@@ -276,8 +276,15 @@ async function runMultiAgentBuild() {
     }
     project.code = compileProjectBundle(project);
     await idbPut('projects', project);
+    const verified = await idbGet('projects', project.id);
+    if (!verified || verified.id !== project.id) {
+      throw new Error('لم يتم التحقق من حفظ المشروع داخل IndexedDB');
+    }
     await saveProjectSnapshot(project, 'نسخة فريق الوكلاء (Multi-Agent) v1');
     if (useEcosystem) await registerProjectInEcosystem(project);
+    if (typeof renderProjects === 'function') await renderProjects();
+    if (typeof refreshIdbCounterUI === 'function') await refreshIdbCounterUI();
+    logDiag('IDB confirmed: saved & verified Multi-Agent project "' + project.name + '" (' + project.id + ').');
 
     setGenProgress(true, 100, '🎉 اكتمل بناء فريق الوكلاء! جارٍ فتح الاستوديو...');
     logDiag('[Multi-Agent] Built "' + name + '" (agents=3, model=' + usedModel + ', qaOk=' + qaOk + ')');
