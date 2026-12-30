@@ -1,6 +1,6 @@
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
-  ['geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'aiStrictStrongMode', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
+  ['aiProxyEnabled', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'aiStrictStrongMode', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = disabled;
   });
@@ -50,6 +50,7 @@ function refreshBadges() {
   const gCount = getGeminiKeys().length;
   const orCount = getProviderKeys('openrouter').length;
   const gqCount = getProviderKeys('groq').length;
+  const pxOn = typeof isCloudProxyEnabled === 'function' ? isCloudProxyEnabled() : true;
   const t = document.getElementById('ghToken').value.trim();
   const u = document.getElementById('sbUrl').value.trim();
   const setB = (id, ok, txtOk, txtNo) => {
@@ -59,7 +60,8 @@ function refreshBadges() {
     el.style.color = ok ? '#10b981' : '#94a3b8';
     el.style.borderColor = ok ? 'rgba(16,185,129,.4)' : 'rgba(148,163,184,.3)';
   };
-  setB('badgeGem', gCount > 0, gCount > 1 ? (gCount + ' مفاتيح ✓') : 'مفتاح واحد ✓', 'غير مضاف');
+  setB('badgeProxy', pxOn, 'مفعّل افتراضياً ✓', 'معطّل');
+  setB('badgeGem', gCount > 0, gCount > 1 ? (gCount + ' مفاتيح ✓') : 'مفتاح واحد ✓', 'اختياري');
   const fbParts = [];
   if (orCount) fbParts.push('OR');
   if (gqCount) fbParts.push('Groq');
@@ -68,7 +70,7 @@ function refreshBadges() {
   if (hint) {
     hint.textContent = gCount > 1
       ? ('✓ تم تفعيل التدوير التلقائي بين ' + gCount + ' مفاتيح Gemini عند 429.')
-      : 'أضف أكثر من مفتاح من حسابات/مشاريع مختلفة؛ إذا رجع أحدها 429 ينتقل فوراً للمفتاح التالي.';
+      : 'اختياري — التطبيق يعمل فوراً عبر البروكسي السحابي، ويمكنك إضافة مفاتيح Gemini كنسخة احتياطية إضافية.';
   }
   setB('badgeGh', !!t, 'مربوط ✓', 'غير مربوط');
   setB('badgeSb', !!u, 'جاهز ✓', 'غير مضاف');
@@ -83,9 +85,10 @@ async function loadSettings() {
   const getV = async (k, def = '') => { const r = await idbGet('settings', k); return r ? r.v : def; };
   document.getElementById('sbUrl').value = await getV('sbUrl', DEFAULT_SB.url);
   document.getElementById('sbKey').value = await getV('sbKey', DEFAULT_SB.key);
+  if (document.getElementById('aiProxyUrl')) document.getElementById('aiProxyUrl').value = await getV('aiProxyUrl', DEFAULT_CLOUD_PROXY_URL);
   document.getElementById('geminiKey').value = await getV('geminiKey', '');
   if (document.getElementById('geminiKeysExtra')) document.getElementById('geminiKeysExtra').value = await getV('geminiKeysExtra', '');
-  if (document.getElementById('aiFallbackOrder')) document.getElementById('aiFallbackOrder').value = await getV('aiFallbackOrder', 'gemini_groq_openrouter');
+  if (document.getElementById('aiFallbackOrder')) document.getElementById('aiFallbackOrder').value = await getV('aiFallbackOrder', 'proxy_first');
   if (document.getElementById('openrouterKey')) document.getElementById('openrouterKey').value = await getV('openrouterKey', '');
   if (document.getElementById('openrouterModel')) document.getElementById('openrouterModel').value = await getV('openrouterModel', OPENROUTER_DEFAULT_MODEL);
   if (document.getElementById('groqKey')) document.getElementById('groqKey').value = await getV('groqKey', '');
@@ -95,7 +98,7 @@ async function loadSettings() {
   if (document.getElementById('expTargetBranch')) document.getElementById('expTargetBranch').value = await getV('expTargetBranch', 'main');
   if (document.getElementById('expGhFolder')) document.getElementById('expGhFolder').value = await getV('expGhFolder', 'projects');
   if (document.getElementById('tgChatId')) document.getElementById('tgChatId').value = await getV('tgChatId', '');
-  for (const ck of ['aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
+  for (const ck of ['aiProxyEnabled', 'aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
     const el = document.getElementById(ck);
     if (el) {
       const saved = await getV(ck, true);
@@ -106,18 +109,18 @@ async function loadSettings() {
   setFieldsDisabled(true);
 }
 async function saveSettings() {
-  for (const k of ['sbUrl', 'sbKey', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder', 'tgChatId']) {
+  for (const k of ['sbUrl', 'sbKey', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder', 'tgChatId']) {
     const el = document.getElementById(k);
     if (el) await idbPut('settings', { k, v: el.value.trim() });
   }
-  for (const ck of ['aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
+  for (const ck of ['aiProxyEnabled', 'aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
     const el = document.getElementById(ck);
     if (el) await idbPut('settings', { k: ck, v: !!el.checked });
   }
   refreshBadges();
   setFieldsDisabled(true);
   if (typeof refreshPerfMonitorMetrics === 'function') refreshPerfMonitorMetrics(true);
-  logDiag('Settings saved and locked (StrictStrong: ' + (isStrictStrongMode() ? 'ON' : 'OFF') + ', Gemini keys: ' + getGeminiKeys().length + ', OR: ' + getProviderKeys('openrouter').length + ', Groq: ' + getProviderKeys('groq').length + ').');
+  logDiag('Settings saved and locked (CloudProxy: ' + (isCloudProxyEnabled() ? 'ON' : 'OFF') + ', StrictStrong: ' + (isStrictStrongMode() ? 'ON' : 'OFF') + ', Gemini keys: ' + getGeminiKeys().length + ', OR: ' + getProviderKeys('openrouter').length + ', Groq: ' + getProviderKeys('groq').length + ').');
   toast('تم الحفظ وقفل الإعدادات بنجاح ✓');
 }
 

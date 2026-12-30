@@ -20,7 +20,7 @@ appforge/
 │   │   ├── styles.css            # التنسيقات الكاملة
 │   │   └── layout.html           # واجهات AppForge والنوافذ المنبثقة
 │   ├── api/
-│   │   ├── ai-router.js          # حظر النماذج الخفيفة + قياسات الأداء الحية + تدوير المفاتيح + Groq/OpenRouter
+│   │   ├── ai-router.js          # البروكسي السحابي الافتراضي (OpenAI Chat Completions) + طابور 2000ms + تجميد 10 دقائق + Groq/OpenRouter
 │   │   ├── settings-supabase.js  # قفل الإعدادات + Supabase + جسر الصلاحيات الأصلية (window.afNative)
 │   │   └── github-deploy.js      # GitHub API / OTA / ZIP / النشر على GitHub Pages
 │   ├── engine/

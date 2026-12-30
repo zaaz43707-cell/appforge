@@ -1423,10 +1423,25 @@
 
       <div class="af-sec-label">🔑 الربط الأساسي للذكاء الاصطناعي والسحابة</div>
 
+      <div class="card" id="cloudProxyCard">
+        <div class="proj-head">
+          <h2>☁️ البروكسي السحابي الافتراضي (يعمل فوراً بدون مفاتيح)</h2>
+          <span class="tag" id="badgeProxy" style="color:#10b981;border-color:rgba(16,185,129,.4);">مفعّل افتراضياً ✓</span>
+        </div>
+        <div class="hint">يرسل جميع طلبات الذكاء الاصطناعي تلقائياً بصيغة <code>OpenAI Chat Completions</code> (<code>POST</code> مع <code>messages</code> و<code>temperature</code>) دون الحاجة لإدخال أي مفتاح API داخل التطبيق.</div>
+        <label class="toggle-row" style="margin-top:8px;border-color:rgba(6,182,212,.45);background:rgba(6,182,212,.09);">
+          <input type="checkbox" id="aiProxyEnabled" checked disabled>
+          <span>⚡ تفعيل البروكسي السحابي كخيار أساسي وافتراضي</span>
+        </label>
+        <label>رابط البروكسي السحابي (Cloudflare Worker)</label>
+        <input id="aiProxyUrl" type="url" dir="ltr" value="https://appforge-ai.zaaz43707.workers.dev" placeholder="https://appforge-ai.zaaz43707.workers.dev" disabled>
+        <button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="testCloudProxy()">🧪 فحص البروكسي السحابي</button>
+      </div>
+
       <div class="card">
         <div class="proj-head">
-          <h2>✨ الذكاء الاصطناعي (Gemini API — Multi-Key)</h2>
-          <span class="tag" id="badgeGem">غير مضاف</span>
+          <h2>✨ مفاتيح Gemini احتياطية (اختياري — Multi-Key)</h2>
+          <span class="tag" id="badgeGem">اختياري</span>
         </div>
         <div class="hint">تم استبعاد النماذج القديمة/المتوقفة (مثل <code>gemini-2.5-flash</code> و<code>gemini-2.5-pro</code> و<code>2.0</code>/<code>1.5</code>) لمنع أخطاء <strong>HTTP 404</strong>، مع تدوير تلقائي للمفاتيح عند <strong>HTTP 429</strong> وتجاهل النماذج المعطوبة مؤقتاً (Cooldown).</div>
         <label class="toggle-row" style="margin-top:8px;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08);">
@@ -1440,7 +1455,7 @@
         </div>
         <label>مفاتيح Gemini إضافية للتدوير التلقائي (API Key Rotation)</label>
         <textarea id="geminiKeysExtra" dir="ltr" placeholder="AIza... (مفتاح في كل سطر أو مفصول بفاصلة)" style="min-height:68px;font-family:ui-monospace,monospace;font-size:13px;" disabled></textarea>
-        <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">أضف أكثر من مفتاح من حسابات/مشاريع مختلفة؛ إذا رجع أحدها 429 ينتقل فوراً للمفتاح التالي.</div>
+        <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">اختياري — التطبيق يعمل فوراً عبر البروكسي السحابي، ويمكنك إضافة مفاتيح Gemini كنسخة احتياطية إضافية.</div>
         <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 فحص جميع مفاتيح Gemini واكتشاف النماذج النشطة</button>
       </div>
 
@@ -1449,15 +1464,16 @@
           <h2>🛟 مزوّدات بديلة مجانية (Auto-Fallback)</h2>
           <span class="tag" id="badgeFallback">اختياري</span>
         </div>
-        <div class="hint">تعمل تلقائياً عند نفاد حصة Gemini (429) أو عدم توفر نموذج (404)، كما يمكنك جعلها المزوّد الأساسي.</div>
+        <div class="hint">تعمل تلقائياً عند تعذّر البروكسي السحابي أو نفاد حصة Gemini (429)، كما يمكنك تغيير الأولوية من هنا.</div>
         <label>أولوية المزوّدات (Fallback Order)</label>
         <select id="aiFallbackOrder" disabled>
+          <option value="proxy_first" selected>البروكسي السحابي أولاً ← Gemini ← Groq ← OpenRouter</option>
           <option value="gemini_groq_openrouter">Gemini ← Groq (120B) ← OpenRouter</option>
           <option value="gemini_openrouter_groq">Gemini ← OpenRouter ← Groq</option>
           <option value="groq_first">Groq (120B) ← OpenRouter ← Gemini</option>
           <option value="openrouter_first">OpenRouter ← Groq ← Gemini</option>
         </select>
-        <div class="hint" style="margin-top:4px;">عند انتهاء مهلة 35 ثانية أو <code>0 chars</code> أو خطأ <code>429</code> يحوّل المحرك تلقائياً وفوراً إلى <strong>Groq (openai/gpt-oss-120b)</strong> ثم <strong>OpenRouter</strong>.</div>
+        <div class="hint" style="margin-top:4px;">عند انتهاء مهلة 35 ثانية أو <code>0 chars</code> أو خطأ <code>429</code> يحوّل المحرك تلقائياً وفوراً إلى <strong>Groq (openai/gpt-oss-120b)</strong> ثم <strong>OpenRouter</strong> (إن وُجدت مفاتيح احتياطية).</div>
 
         <label style="margin-top:10px;">OpenRouter API Key (مجاني — يبدأ بـ sk-or-)</label>
         <div class="row" style="margin-top:0;">
@@ -3477,6 +3493,7 @@ const COOLDOWN_KEY_MS = 120 * 1000;
 const AI_REQUEST_QUEUE_GAP_MS = 2000; // فاصل زمني 2000ms بين طلبات الوكلاء والذكاء الاصطناعي
 const GROQ_FREE_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
 const OPENROUTER_DEFAULT_MODEL = 'openrouter/free';
+const DEFAULT_CLOUD_PROXY_URL = 'https://appforge-ai.zaaz43707.workers.dev';
 // يستبعد النماذج المتوقفة/القديمة (مثل gemini-2.5-flash و gemini-2.5-pro و 2.0 و 1.5) والنماذج غير النصية لمنع 404
 const DEPRECATED_GEMINI_RE = /gemini-(?:1\.0|1\.5|2\.0)(?:-|$)|gemini-2\.5-(?:flash(?!-lite)|pro)(?:-|$)|tts|audio|image|imagen|veo|embedding|live|robotics|computer-use|nano-banana|lyria|customtools|aqa|bisect|learnlm|-exp(?:-|$)|exp-/i;
 
@@ -3655,19 +3672,38 @@ function getProviderKeys(provider) {
   return getGeminiKeys();
 }
 
+function getCloudProxyUrl() {
+  if (typeof document === 'undefined') return DEFAULT_CLOUD_PROXY_URL;
+  const el = document.getElementById('aiProxyUrl');
+  const raw = el ? String(el.value || '').trim() : '';
+  return (raw || DEFAULT_CLOUD_PROXY_URL).replace(/\/+$/, '');
+}
+
+function isCloudProxyEnabled() {
+  if (typeof document !== 'undefined') {
+    const el = document.getElementById('aiProxyEnabled');
+    if (el && !el.checked) return false;
+  }
+  return /^https?:\/\//i.test(getCloudProxyUrl());
+}
+
 function hasAnyAiKey() {
-  return getGeminiKeys().length > 0 || getProviderKeys('openrouter').length > 0 || getProviderKeys('groq').length > 0;
+  return isCloudProxyEnabled()
+    || getGeminiKeys().length > 0
+    || getProviderKeys('openrouter').length > 0
+    || getProviderKeys('groq').length > 0;
 }
 
 function getFallbackProviderOrder() {
-  const mode = document.getElementById('aiFallbackOrder')?.value || 'gemini_groq_openrouter';
+  const mode = (typeof document !== 'undefined' ? document.getElementById('aiFallbackOrder')?.value : '') || 'proxy_first';
   const map = {
-    gemini_groq_openrouter: ['gemini', 'groq', 'openrouter'],
-    gemini_openrouter_groq: ['gemini', 'openrouter', 'groq'],
-    openrouter_first: ['openrouter', 'groq', 'gemini'],
-    groq_first: ['groq', 'openrouter', 'gemini']
+    proxy_first: ['proxy', 'gemini', 'groq', 'openrouter'],
+    gemini_groq_openrouter: ['gemini', 'groq', 'openrouter', 'proxy'],
+    gemini_openrouter_groq: ['gemini', 'openrouter', 'groq', 'proxy'],
+    openrouter_first: ['openrouter', 'groq', 'gemini', 'proxy'],
+    groq_first: ['groq', 'openrouter', 'gemini', 'proxy']
   };
-  return map[mode] || map.gemini_groq_openrouter;
+  return map[mode] || map.proxy_first;
 }
 
 function isDeprecatedGeminiModel(modelName) {
@@ -4421,6 +4457,167 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
   throw new Error(lastErr || (strictMode ? STRICT_STRONG_BLOCK_MSG : ('فشل الاتصال بـ ' + provider)));
 }
 
+// === البروكسي السحابي الافتراضي (OpenAI Chat Completions POST بدون الحاجة لمفتاح API) ===
+function extractProxyText(data) {
+  if (!data) return { text: '', finishReason: 'STOP', model: '' };
+  if (typeof data === 'string') return { text: data, finishReason: 'STOP', model: '' };
+  const choice = data?.choices?.[0];
+  if (choice) {
+    const t = choice?.message?.content ?? choice?.text ?? choice?.delta?.content ?? '';
+    const fr = choice?.finish_reason === 'length' ? 'MAX_TOKENS' : 'STOP';
+    return { text: String(t || ''), finishReason: fr, model: String(data?.model || '') };
+  }
+  const gemText = data?.candidates?.[0]?.content?.parts?.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('') || '';
+  if (gemText) {
+    return {
+      text: gemText,
+      finishReason: data?.candidates?.[0]?.finishReason || 'STOP',
+      model: String(data?.modelVersion || data?.model || '')
+    };
+  }
+  const fallbackTxt = data?.text ?? data?.response ?? data?.output ?? data?.content ?? '';
+  return { text: String(fallbackTxt || ''), finishReason: 'STOP', model: String(data?.model || '') };
+}
+
+async function callCloudProxyProvider(bodyObj, opts = {}) {
+  const endpoint = getCloudProxyUrl();
+  if (!/^https?:\/\//i.test(endpoint)) {
+    throw new Error('رابط البروكسي السحابي غير صالح');
+  }
+  const promptText = extractPromptTextFromBody(bodyObj);
+  const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
+  const messages = opts.useSystemPrompt !== false
+    ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
+    : [{ role: 'user', content: promptText }];
+  const reqBody = {
+    messages,
+    temperature: temp
+  };
+  const firstTimeoutMs = opts.firstResponseTimeoutMs || AI_FIRST_RESPONSE_TIMEOUT_MS;
+  const sig = combineSignals(opts.signal, firstTimeoutMs);
+  const t0 = Date.now();
+  const baseLabel = 'CloudProxy';
+
+  try {
+    if (opts.onModel) opts.onModel(baseLabel, false);
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(reqBody),
+      signal: sig.signal
+    });
+    if (!res.ok) {
+      let errDetail = '';
+      try { errDetail = (await res.text()).slice(0, 140); } catch (_) {}
+      const msg = 'HTTP ' + res.status + ' (' + baseLabel + ')' + (errDetail ? (': ' + errDetail) : '');
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: res.status, latencyMs: Date.now() - t0, error: msg });
+      logDiag('CloudProxy error: ' + msg);
+      if (res.status === 429) {
+        const hasBackupKeys = getGeminiKeys().length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0;
+        if (hasBackupKeys) setCooldown('model429::proxy::default', COOLDOWN_429_MS);
+        throw makeFastFailoverError(msg, 'RATE_LIMIT_429', 429);
+      }
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+
+    const cType = String(res.headers && res.headers.get ? (res.headers.get('content-type') || '') : '').toLowerCase();
+    let fullText = '';
+    let finishReason = 'STOP';
+    let reportedModel = '';
+    let streamed = false;
+
+    if (cType.includes('text/event-stream') && res.body && typeof res.body.getReader === 'function') {
+      streamed = true;
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const j = JSON.parse(payload);
+            const parsedChunk = extractProxyText(j);
+            if (parsedChunk.model) reportedModel = parsedChunk.model;
+            if (parsedChunk.text) {
+              sig.resetTimeout(AI_STREAM_IDLE_TIMEOUT_MS);
+              fullText += parsedChunk.text;
+              if (opts.onChunk) opts.onChunk(fullText, parsedChunk.text, reportedModel ? ('CloudProxy/' + reportedModel) : baseLabel);
+            }
+            if (parsedChunk.finishReason && parsedChunk.finishReason !== 'STOP') finishReason = parsedChunk.finishReason;
+          } catch (_) {}
+        }
+      }
+    } else {
+      const rawText = await res.text();
+      if (!rawText || !rawText.trim()) {
+        recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: '0CHARS', latencyMs: Date.now() - t0, error: 'empty_response_0chars' });
+        throw makeFastFailoverError('أعاد البروكسي السحابي 0 chars', 'EMPTY_STREAM', '0CHARS');
+      }
+      let parsedJson = null;
+      try { parsedJson = JSON.parse(rawText); } catch (_) {}
+      if (parsedJson && typeof parsedJson === 'object') {
+        if (parsedJson.error) {
+          const eMsg = typeof parsedJson.error === 'string' ? parsedJson.error : (parsedJson.error.message || JSON.stringify(parsedJson.error));
+          throw new Error('CloudProxy: ' + eMsg);
+        }
+        const ext = extractProxyText(parsedJson);
+        fullText = ext.text;
+        finishReason = ext.finishReason;
+        reportedModel = ext.model;
+      } else {
+        fullText = rawText;
+      }
+    }
+
+    if (!fullText || !fullText.trim()) {
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: '0CHARS', latencyMs: Date.now() - t0, error: 'empty_response_0chars' });
+      throw makeFastFailoverError('أعاد البروكسي السحابي 0 chars', 'EMPTY_STREAM', '0CHARS');
+    }
+
+    const label = reportedModel ? ('CloudProxy/' + reportedModel) : baseLabel;
+    const isLite = reportedModel ? isLiteModel(reportedModel) : false;
+    if (!streamed && opts.onChunk) opts.onChunk(fullText, fullText, label);
+    recordAiMetric({ provider: 'proxy', model: label, ok: true, status: '200', latencyMs: Date.now() - t0 });
+    if (opts.onUsedModel) opts.onUsedModel(label, isLite);
+    return {
+      provider: 'proxy',
+      model: label,
+      rawModel: reportedModel || 'proxy-default',
+      isLite,
+      text: fullText,
+      finishReason,
+      streamed,
+      data: { candidates: [{ finishReason, content: { parts: [{ text: fullText }] } }] }
+    };
+  } catch (e) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    if (sig.didTimeout()) {
+      const toErr = makeFastFailoverError('انتهت مهلة البروكسي السحابي (' + Math.round(firstTimeoutMs / 1000) + 's)', 'FIRST_RESPONSE_TIMEOUT', 'TIMEOUT');
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: 'TIMEOUT', latencyMs: Date.now() - t0, error: toErr.message });
+      throw toErr;
+    }
+    if (!e.fastFailover && e.status === undefined) {
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: 'NET', latencyMs: Date.now() - t0, error: e.message });
+    }
+    throw e;
+  } finally {
+    sig.cleanup();
+  }
+}
+
 async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
   const queue = opts.providerOnly ? [opts.providerOnly] : getFallbackProviderOrder().slice();
   const attempted = new Set();
@@ -4454,7 +4651,23 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
       abortErr.name = 'AbortError';
       throw abortErr;
     }
-    if (provider === 'gemini') {
+    if (provider === 'proxy') {
+      if (!isCloudProxyEnabled() && opts.providerOnly !== 'proxy') continue;
+      if (opts.providerOnly !== 'proxy' && isOnCooldown('model429::proxy::default')) {
+        const hasOther = getGeminiKeys(apiKey).length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0;
+        if (hasOther) continue;
+      }
+      try {
+        return await callCloudProxyProvider(bodyObj, opts);
+      } catch (pxErr) {
+        if (pxErr && pxErr.name === 'AbortError') throw pxErr;
+        errors.push('CloudProxy: ' + pxErr.message);
+        logDiag('CloudProxy fallback -> next (' + pxErr.message + ')');
+        if (!opts.providerOnly && (getGeminiKeys(apiKey).length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0)) {
+          toast('⚠️ تعذّر البروكسي السحابي — جارٍ التحويل للمزوّد البديل...');
+        }
+      }
+    } else if (provider === 'gemini') {
       const keys = getGeminiKeys(apiKey);
       if (!keys.length) continue;
       const hasExternalFallback = !opts.providerOnly && (getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0);
@@ -4483,8 +4696,8 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
         if (fastReason) {
           promoteFastFailover(fastReason);
         } else {
-          const nextProv = queue.find(p => !attempted.has(p) && getProviderKeys(p).length > 0);
-          if (nextProv) toast('⚠️ استُنفدت مفاتيح Gemini — جارٍ التحويل التلقائي إلى ' + (nextProv === 'groq' ? 'Groq (openai/gpt-oss-120b)' : 'OpenRouter') + '...');
+          const nextProv = queue.find(p => !attempted.has(p) && (p === 'proxy' ? isCloudProxyEnabled() : getProviderKeys(p).length > 0));
+          if (nextProv) toast('⚠️ استُنفدت مفاتيح Gemini — جارٍ التحويل التلقائي إلى ' + (nextProv === 'groq' ? 'Groq (openai/gpt-oss-120b)' : (nextProv === 'proxy' ? 'البروكسي السحابي' : 'OpenRouter')) + '...');
         }
       }
     } else if (provider === 'openrouter' || provider === 'groq') {
@@ -4512,7 +4725,7 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
       logDiag('Retry Gemini with active unfrozen Flash model after external fallback failure.');
     }
   }
-  throw new Error(errors.length ? errors.join(' | ') : 'أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
+  throw new Error(errors.length ? errors.join(' | ') : 'فعّل البروكسي السحابي أو أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
 }
 
 async function generateWithFallback(apiKey, bodyObj, opts = {}) {
@@ -4691,6 +4904,24 @@ async function testFallbackProvider(provider) {
   } catch (e) {
     logDiag(title + ' ERROR -> ' + e.message);
     toast('فشل فحص ' + title + ': ' + e.message);
+  }
+}
+
+async function testCloudProxy() {
+  const url = getCloudProxyUrl();
+  if (!/^https?:\/\//i.test(url)) return toast('أدخل رابط بروكسي صحيح يبدأ بـ https://');
+  toast('جارٍ فحص البروكسي السحابي...');
+  logDiag('Testing Cloud AI Proxy: ' + url);
+  try {
+    const res = await callCloudProxyProvider({
+      contents: [{ parts: [{ text: 'قل: OK' }] }],
+      generationConfig: { temperature: 0 }
+    }, { useSystemPrompt: false });
+    logDiag('CloudProxy OK -> ' + res.model + ' (' + res.text.slice(0, 40) + ')');
+    toast('✓ البروكسي السحابي يعمل بنجاح (' + res.model + ')');
+  } catch (e) {
+    logDiag('CloudProxy ERROR -> ' + e.message);
+    toast('فشل فحص البروكسي السحابي: ' + e.message);
   }
 }
 
@@ -5180,7 +5411,7 @@ async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
 }
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
-  ['geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'aiStrictStrongMode', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
+  ['aiProxyEnabled', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'aiStrictStrongMode', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = disabled;
   });
@@ -5230,6 +5461,7 @@ function refreshBadges() {
   const gCount = getGeminiKeys().length;
   const orCount = getProviderKeys('openrouter').length;
   const gqCount = getProviderKeys('groq').length;
+  const pxOn = typeof isCloudProxyEnabled === 'function' ? isCloudProxyEnabled() : true;
   const t = document.getElementById('ghToken').value.trim();
   const u = document.getElementById('sbUrl').value.trim();
   const setB = (id, ok, txtOk, txtNo) => {
@@ -5239,7 +5471,8 @@ function refreshBadges() {
     el.style.color = ok ? '#10b981' : '#94a3b8';
     el.style.borderColor = ok ? 'rgba(16,185,129,.4)' : 'rgba(148,163,184,.3)';
   };
-  setB('badgeGem', gCount > 0, gCount > 1 ? (gCount + ' مفاتيح ✓') : 'مفتاح واحد ✓', 'غير مضاف');
+  setB('badgeProxy', pxOn, 'مفعّل افتراضياً ✓', 'معطّل');
+  setB('badgeGem', gCount > 0, gCount > 1 ? (gCount + ' مفاتيح ✓') : 'مفتاح واحد ✓', 'اختياري');
   const fbParts = [];
   if (orCount) fbParts.push('OR');
   if (gqCount) fbParts.push('Groq');
@@ -5248,7 +5481,7 @@ function refreshBadges() {
   if (hint) {
     hint.textContent = gCount > 1
       ? ('✓ تم تفعيل التدوير التلقائي بين ' + gCount + ' مفاتيح Gemini عند 429.')
-      : 'أضف أكثر من مفتاح من حسابات/مشاريع مختلفة؛ إذا رجع أحدها 429 ينتقل فوراً للمفتاح التالي.';
+      : 'اختياري — التطبيق يعمل فوراً عبر البروكسي السحابي، ويمكنك إضافة مفاتيح Gemini كنسخة احتياطية إضافية.';
   }
   setB('badgeGh', !!t, 'مربوط ✓', 'غير مربوط');
   setB('badgeSb', !!u, 'جاهز ✓', 'غير مضاف');
@@ -5263,9 +5496,10 @@ async function loadSettings() {
   const getV = async (k, def = '') => { const r = await idbGet('settings', k); return r ? r.v : def; };
   document.getElementById('sbUrl').value = await getV('sbUrl', DEFAULT_SB.url);
   document.getElementById('sbKey').value = await getV('sbKey', DEFAULT_SB.key);
+  if (document.getElementById('aiProxyUrl')) document.getElementById('aiProxyUrl').value = await getV('aiProxyUrl', DEFAULT_CLOUD_PROXY_URL);
   document.getElementById('geminiKey').value = await getV('geminiKey', '');
   if (document.getElementById('geminiKeysExtra')) document.getElementById('geminiKeysExtra').value = await getV('geminiKeysExtra', '');
-  if (document.getElementById('aiFallbackOrder')) document.getElementById('aiFallbackOrder').value = await getV('aiFallbackOrder', 'gemini_groq_openrouter');
+  if (document.getElementById('aiFallbackOrder')) document.getElementById('aiFallbackOrder').value = await getV('aiFallbackOrder', 'proxy_first');
   if (document.getElementById('openrouterKey')) document.getElementById('openrouterKey').value = await getV('openrouterKey', '');
   if (document.getElementById('openrouterModel')) document.getElementById('openrouterModel').value = await getV('openrouterModel', OPENROUTER_DEFAULT_MODEL);
   if (document.getElementById('groqKey')) document.getElementById('groqKey').value = await getV('groqKey', '');
@@ -5275,7 +5509,7 @@ async function loadSettings() {
   if (document.getElementById('expTargetBranch')) document.getElementById('expTargetBranch').value = await getV('expTargetBranch', 'main');
   if (document.getElementById('expGhFolder')) document.getElementById('expGhFolder').value = await getV('expGhFolder', 'projects');
   if (document.getElementById('tgChatId')) document.getElementById('tgChatId').value = await getV('tgChatId', '');
-  for (const ck of ['aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
+  for (const ck of ['aiProxyEnabled', 'aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
     const el = document.getElementById(ck);
     if (el) {
       const saved = await getV(ck, true);
@@ -5286,18 +5520,18 @@ async function loadSettings() {
   setFieldsDisabled(true);
 }
 async function saveSettings() {
-  for (const k of ['sbUrl', 'sbKey', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder', 'tgChatId']) {
+  for (const k of ['sbUrl', 'sbKey', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder', 'tgChatId']) {
     const el = document.getElementById(k);
     if (el) await idbPut('settings', { k, v: el.value.trim() });
   }
-  for (const ck of ['aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
+  for (const ck of ['aiProxyEnabled', 'aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
     const el = document.getElementById(ck);
     if (el) await idbPut('settings', { k: ck, v: !!el.checked });
   }
   refreshBadges();
   setFieldsDisabled(true);
   if (typeof refreshPerfMonitorMetrics === 'function') refreshPerfMonitorMetrics(true);
-  logDiag('Settings saved and locked (StrictStrong: ' + (isStrictStrongMode() ? 'ON' : 'OFF') + ', Gemini keys: ' + getGeminiKeys().length + ', OR: ' + getProviderKeys('openrouter').length + ', Groq: ' + getProviderKeys('groq').length + ').');
+  logDiag('Settings saved and locked (CloudProxy: ' + (isCloudProxyEnabled() ? 'ON' : 'OFF') + ', StrictStrong: ' + (isStrictStrongMode() ? 'ON' : 'OFF') + ', Gemini keys: ' + getGeminiKeys().length + ', OR: ' + getProviderKeys('openrouter').length + ', Groq: ' + getProviderKeys('groq').length + ').');
   toast('تم الحفظ وقفل الإعدادات بنجاح ✓');
 }
 

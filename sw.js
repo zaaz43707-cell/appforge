@@ -9,6 +9,8 @@ const CORE_SHELL_ASSETS = [
 
 // Never cache live AI, GitHub, Supabase, Telegram, or Discord API traffic
 const BYPASS_HOSTS = [
+  'appforge-ai.zaaz43707.workers.dev',
+  'workers.dev',
   'generativelanguage.googleapis.com',
   'api.groq.com',
   'openrouter.ai',
