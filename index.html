@@ -228,6 +228,108 @@
     .db-pill,.tag{font-size:9.5px;padding:3px 6px;}
     .engines,.tpl-grid{grid-template-columns:1fr;}
   }
+
+  /* === Files Explorer === */
+  .subtabs{padding-bottom:2px;scrollbar-width:none;}
+  .subtabs::-webkit-scrollbar{display:none;}
+  .subtab{flex:0 0 auto;min-width:68px;padding:8px 9px;}
+  .tab-badge{
+    display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
+    padding:0 5px;margin-right:3px;border-radius:99px;font-size:10px;font-weight:800;
+    background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.45);
+  }
+  .tab-badge.zero{display:none;}
+  .fx-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+  .fx-item{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    background:#091020;border:1px solid var(--line);border-radius:11px;padding:9px 10px;
+    cursor:pointer;transition:.15s;
+  }
+  .fx-item.active{border-color:var(--accent);background:rgba(6,182,212,.1);}
+  .fx-info{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 140px;}
+  .fx-ico{font-size:16px;flex-shrink:0;}
+  .fx-name-wrap{min-width:0;}
+  .fx-name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:700;color:#e2e8f0;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fx-meta{font-size:10px;color:var(--muted);margin-top:2px;}
+  .fx-actions{display:flex;gap:4px;flex-shrink:0;}
+  .fx-breadcrumb{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+    background:#040812;border:1px solid var(--line);border-radius:9px;padding:6px 10px;
+    font-size:11px;color:#cbd5e1;margin:8px 0 6px;direction:ltr;font-family:ui-monospace,monospace;
+  }
+
+  /* === Console & Debugger === */
+  .dbg-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;}
+  .dbg-stat{background:#091020;border:1px solid var(--line);border-radius:10px;padding:7px 8px;text-align:center;}
+  .dbg-stat strong{display:block;font-size:16px;line-height:1.1;}
+  .dbg-stat span{font-size:10px;color:var(--muted);}
+  .dbg-filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;}
+  .dbg-chip{
+    padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:#091020;
+    color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;
+  }
+  .dbg-chip.active{background:rgba(6,182,212,.15);color:var(--accent);border-color:var(--accent);}
+  .dbg-status{
+    display:none;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.35);
+    color:#a5f3fc;border-radius:10px;padding:8px 10px;font-size:11.5px;margin-bottom:8px;
+  }
+  .dbg-status.show{display:block;}
+  .dbg-list{
+    display:flex;flex-direction:column;gap:6px;max-height:330px;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .dbg-item{
+    background:#091020;border:1px solid var(--line);border-right:3px solid var(--muted);
+    border-radius:10px;padding:8px 10px;font-size:11.5px;direction:ltr;text-align:left;
+  }
+  .dbg-item.lvl-error{border-right-color:var(--danger);background:#150a0d;border-color:rgba(239,68,68,.35);}
+  .dbg-item.lvl-warn{border-right-color:var(--warn);background:#141007;border-color:rgba(245,158,11,.3);}
+  .dbg-item.lvl-info{border-right-color:var(--accent);}
+  .dbg-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10px;color:var(--muted);margin-bottom:4px;flex-wrap:wrap;}
+  .dbg-msg{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#f1f5f9;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4;}
+  .dbg-item.lvl-error .dbg-msg{color:#fecaca;}
+  .dbg-item.lvl-warn .dbg-msg{color:#fde68a;}
+  .dbg-stack{
+    margin-top:5px;padding:6px;background:#040812;border:1px solid var(--line);border-radius:6px;
+    font-family:ui-monospace,monospace;font-size:10px;color:#94a3b8;white-space:pre-wrap;overflow-wrap:anywhere;
+  }
+  .dbg-empty{
+    background:#091020;border:1px dashed var(--line);border-radius:10px;padding:18px 12px;
+    text-align:center;color:var(--muted);font-size:12px;
+  }
+
+  /* === Live Streaming Progress === */
+  .gen-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:6px;direction:ltr;justify-content:flex-end;}
+  .gen-meta span{background:#040812;border:1px solid var(--line);border-radius:6px;padding:2px 6px;}
+  .gen-live-code{
+    display:none;margin-top:8px;background:#040812;border:1px solid var(--line);border-radius:9px;
+    padding:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;
+    color:#7dd3fc;max-height:110px;overflow-y:auto;direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;
+  }
+  .gen-live-code.show{display:block;}
+  .gen-bar-anim{
+    position:relative;overflow:hidden;
+  }
+  .gen-bar-anim::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+    animation:afShimmer 1.2s infinite;
+  }
+  @keyframes afShimmer{from{transform:translateX(-100%);}to{transform:translateX(100%);}}
+
+  /* === In-App Modal === */
+  #afModalOverlay{
+    position:fixed;inset:0;background:rgba(4,8,18,.78);z-index:12500;display:none;
+    align-items:center;justify-content:center;
+    padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+  #afModalOverlay.show{display:flex;}
+  .af-modal{
+    width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);
+    border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.6);
+  }
+  .af-modal h3{margin:0 0 6px;font-size:15px;color:#f8fafc;}
+  .af-modal p{margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.5;}
 </style>
 </head>
 <body style="background:#070b14;color:#f8fafc;margin:0;">
@@ -239,6 +341,18 @@
 </div>
 
 <div id="toast"></div>
+
+<div id="afModalOverlay" onclick="if(event.target===this) closeAppModal()">
+  <div class="af-modal" role="dialog" aria-modal="true">
+    <h3 id="afModalTitle">نافذة</h3>
+    <p id="afModalDesc" style="display:none;"></p>
+    <input id="afModalInput" type="text" dir="ltr" style="display:none;margin-bottom:10px;" placeholder="">
+    <div class="row wrap-row">
+      <button type="button" class="btn btn-primary" id="afModalConfirm">تأكيد</button>
+      <button type="button" class="btn btn-ghost" onclick="closeAppModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
 
 <div id="fsOverlay" class="fs-overlay">
   <button class="fs-close" onclick="closeFullscreen()" title="إغلاق">✕</button>
@@ -358,13 +472,23 @@
 
         <button class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع وفتحه في الاستوديو</button>
       </div>
-              <div id="genProgressWrap" style="display:none;margin-top:10px;background:#091020;border:1px solid var(--line);border-radius:10px;padding:10px;">
-          <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:6px;">
+              <div id="genProgressWrap" style="display:none;margin-top:10px;background:#091020;border:1px solid rgba(6,182,212,.4);border-radius:12px;padding:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;margin-bottom:6px;">
             <span id="genProgressText">جارٍ تجهيز المشروع...</span>
-            <strong id="genProgressPct" style="color:var(--accent);">10%</strong>
+            <strong id="genProgressPct" style="color:var(--accent);flex-shrink:0;">10%</strong>
           </div>
-          <div style="width:100%;height:8px;background:#1e293b;border-radius:99px;overflow:hidden;">
-            <div id="genProgressBar" style="width:10%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .35s ease;"></div>
+          <div style="width:100%;height:9px;background:#1e293b;border-radius:99px;overflow:hidden;">
+            <div id="genProgressBar" class="gen-bar-anim" style="width:10%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s ease;"></div>
+          </div>
+          <div class="gen-meta">
+            <span id="genMetaModel">model: —</span>
+            <span id="genMetaElapsed">0.0s</span>
+            <span id="genMetaSize">0 chars</span>
+          </div>
+          <div id="genLiveCode" class="gen-live-code"></div>
+          <div class="row wrap-row" style="margin-top:8px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnToggleStreamPreview" onclick="toggleStreamPreview()">👁️ عرض البث الحي</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnCancelGen" onclick="cancelActiveGeneration()">⏹️ إيقاف التوليد</button>
           </div>
         </div>
 
@@ -385,9 +509,12 @@
   <input id="refineInput" type="text" placeholder="اطلب تعديلاً بسيطاً على الكود الحالي (مثلاً: غيّر اللون، أضف مرحلة)..." style="flex:1 1 180px;min-width:0;" />
   <button class="btn btn-primary" type="button" onclick="refineActiveProject()" style="width:auto;margin-top:0;padding:8px 14px;white-space:nowrap;">تعديل</button>
 </div>
+        <div id="studioStreamStatus" class="dbg-status"></div>
 
         <div class="subtabs">
           <button class="subtab active" data-sub="preview" onclick="switchSub('preview')">👁️ معاينة</button>
+          <button class="subtab" data-sub="files" onclick="switchSub('files')">📁 الملفات</button>
+          <button class="subtab" data-sub="debug" onclick="switchSub('debug')">🐞 الأخطاء <span id="dbgTabBadge" class="tab-badge zero">0</span></button>
           <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 الكود</button>
           <button class="subtab" data-sub="assets" onclick="switchSub('assets')">🖼️ صور</button>
           <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ SQL</button>
@@ -402,7 +529,7 @@
             <div class="stats-tools">
               <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="openFullscreen()" title="ملء الشاشة">⛶</button>
               <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="reloadPreview()" title="إعادة تشغيل">↻</button>
-              <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="toggleConsole()" title="أخطاء المعاينة">🐞 <span id="errCount">0</span></button>
+              <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="switchSub('debug')" title="فتح تبويب الأخطاء والكونسول">🐞 <span id="errCount">0</span></button>
               <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="clearPreviewData()" title="مسح بيانات التجربة">🧹</button>
               <button class="btn btn-ghost btn-sm" style="width:auto;" onclick="testStudioAudio()" title="اختبار الصوت والنطق">🔊</button>
             </div>
@@ -427,7 +554,45 @@
             <button class="btn btn-primary" onclick="publishOTA()">📡 نشر تحديث OTA</button>
             <button class="btn btn-warn" onclick="pushToGitHub()">🚀 APK</button>
           </div>
-          <div class="hint" style="margin-top:6px;">• المعاينة معزولة ونظيفة بدون OTA، ويُحقن OTA الآمن تلقائياً عند التصدير والنشر فقط.</div>
+          <div class="hint" style="margin-top:6px;">• المعاينة تحقن جسر فحص أخطاء فقط لعرضها في تبويب <strong>🐞 الأخطاء</strong>، بينما تُفصل الملفات تلقائياً عند تصدير ZIP.</div>
+        </div>
+
+        <div id="subFiles" style="display:none;">
+          <div class="hint">مستكشف ملفات المشروع (Multi-file Architecture): اضغط على أي ملف لفتحه وتعديله. يتم دمج الملفات تلقائياً داخل المعاينة وتصديرها منفصلة داخل ZIP.</div>
+          <div class="row wrap-row">
+            <button class="btn btn-primary btn-sm" onclick="promptCreateProjectFile()">➕ ملف جديد</button>
+            <button class="btn btn-ghost btn-sm" onclick="resplitActiveProject()">🔀 إعادة فصل تلقائي</button>
+          </div>
+          <div id="filesExplorerList" class="fx-list"></div>
+          <div class="row wrap-row" style="margin-top:10px;">
+            <button class="btn btn-ok btn-sm" onclick="exportZip()">📦 تصدير المشروع متعدد الملفات (ZIP)</button>
+          </div>
+        </div>
+
+        <div id="subDebug" style="display:none;">
+          <div class="dbg-summary">
+            <div class="dbg-stat"><strong id="dbgErrNum" style="color:var(--danger);">0</strong><span>أخطاء</span></div>
+            <div class="dbg-stat"><strong id="dbgWarnNum" style="color:var(--warn);">0</strong><span>تحذيرات</span></div>
+            <div class="dbg-stat"><strong id="dbgLogNum" style="color:var(--accent);">0</strong><span>سجلات</span></div>
+          </div>
+          <div class="dbg-filters">
+            <button class="dbg-chip active" data-lvl="all" onclick="setDebugFilter('all',this)">الكل</button>
+            <button class="dbg-chip" data-lvl="error" onclick="setDebugFilter('error',this)">❌ أخطاء</button>
+            <button class="dbg-chip" data-lvl="warn" onclick="setDebugFilter('warn',this)">⚠️ تحذيرات</button>
+            <button class="dbg-chip" data-lvl="log" onclick="setDebugFilter('log',this)">📝 سجلات</button>
+          </div>
+          <div id="dbgStatusBar" class="dbg-status"></div>
+          <div class="row wrap-row" style="margin:0 0 8px;">
+            <button class="btn btn-primary btn-sm" onclick="fixErrorsWithAI()">🩹 إصلاح الأخطاء تلقائياً بالذكاء الاصطناعي</button>
+          </div>
+          <div class="row wrap-row" style="margin:0 0 8px;">
+            <button class="btn btn-ghost btn-sm" onclick="reloadPreviewAndDebug()">↻ إعادة تشغيل وفحص</button>
+            <button class="btn btn-ghost btn-sm" onclick="copyDebugReport()">📋 نسخ التقرير</button>
+            <button class="btn btn-danger btn-sm" onclick="clearDebugConsole()">🧹 مسح السجل</button>
+          </div>
+          <div id="dbgList" class="dbg-list">
+            <div class="dbg-empty">لا توجد أخطاء أو سجلات بعد. شغّل المعاينة أو تفاعل مع التطبيق لرصد أي خطأ فوراً.</div>
+          </div>
         </div>
 
         <div id="subCode" style="display:none;">
@@ -446,9 +611,14 @@
           </div>
 
           <div class="filetabs">
-            <button class="filetab active" data-file="html" onclick="switchCodeFile('html')">HTML الكامل</button>
-            <button class="filetab" data-file="css" onclick="switchCodeFile('css')">CSS</button>
-            <button class="filetab" data-file="js" onclick="switchCodeFile('js')">JS</button>
+            <button class="filetab active" data-file="index.html" onclick="switchCodeFile('index.html')">index.html</button>
+            <button class="filetab" data-file="style.css" onclick="switchCodeFile('style.css')">style.css</button>
+            <button class="filetab" data-file="app.js" onclick="switchCodeFile('app.js')">app.js</button>
+            <button class="filetab" data-file="bundle" onclick="switchCodeFile('bundle')">مدمج (HTML)</button>
+          </div>
+          <div class="fx-breadcrumb">
+            <span id="codeFileBreadcrumb">📄 index.html</span>
+            <button type="button" class="btn btn-ghost btn-sm" style="width:auto;min-height:28px;padding:3px 8px;" onclick="switchSub('files')">📁 كل الملفات</button>
           </div>
           <div class="stats-bar">
             <span id="codeStats">0 سطر · 0 KB</span>
@@ -566,13 +736,53 @@ const DRAFT_KEY = 'af_builder_draft_v303';
 let db = null;
 let selectedEngine = 'web';
 let activeProject = null;
-let activeCodeTab = 'html';
+let activeCodeTab = 'index.html';
 let settingsUnlocked = false;
 let codeHistory = [];
 let autoHealBusy = false;
 let previewErrors = [];
+let debugEntries = [];
+let debugFilter = 'all';
 let findCursor = 0;
 let toastTimer = null;
+let activeGenController = null;
+let streamPreviewOpen = false;
+let modalConfirmCb = null;
+
+// === نافذة منبثقة داخلية بدل prompt/confirm/alert ===
+function openAppModal({ title, desc = '', inputValue = null, inputPlaceholder = '', confirmText = 'تأكيد', confirmClass = 'btn-primary', onConfirm }) {
+  const ov = document.getElementById('afModalOverlay');
+  if (!ov) return;
+  document.getElementById('afModalTitle').textContent = title || '';
+  const descEl = document.getElementById('afModalDesc');
+  if (desc) { descEl.textContent = desc; descEl.style.display = 'block'; }
+  else descEl.style.display = 'none';
+  const inp = document.getElementById('afModalInput');
+  if (inputValue !== null) {
+    inp.style.display = 'block';
+    inp.value = inputValue;
+    inp.placeholder = inputPlaceholder;
+    setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  } else {
+    inp.style.display = 'none';
+  }
+  const btn = document.getElementById('afModalConfirm');
+  btn.textContent = confirmText;
+  btn.className = 'btn ' + confirmClass;
+  modalConfirmCb = onConfirm;
+  btn.onclick = () => {
+    const val = inputValue !== null ? inp.value.trim() : true;
+    const cb = modalConfirmCb;
+    closeAppModal();
+    if (cb) cb(val);
+  };
+  ov.classList.add('show');
+}
+function closeAppModal() {
+  const ov = document.getElementById('afModalOverlay');
+  if (ov) ov.classList.remove('show');
+  modalConfirmCb = null;
+}
 
 function logDiag(msg) {
   const box = document.getElementById('diagLog');
@@ -581,22 +791,117 @@ function logDiag(msg) {
   box.innerHTML = '[' + t + '] ' + escapeHtml(msg) + '<br>' + box.innerHTML;
 }
 
-function addConsoleError(msg, line) {
+// === جسر الفحص والكونسول (يُحقن فقط داخل المعاينة ولا يُصدّر مع الكود النهائي) ===
+function buildPreviewDebugBridge() {
+  return '\n<script data-af-debug-bridge="1">(function(){if(window.__AF_DBG_BRIDGE__)return;window.__AF_DBG_BRIDGE__=true;function ser(v){if(v===null)return"null";if(v===undefined)return"undefined";if(typeof v==="string")return v;if(v instanceof Error)return v.name+": "+v.message;try{var seen=[];return JSON.stringify(v,function(k,val){if(val&&typeof val==="object"){if(seen.indexOf(val)!==-1)return"[Circular]";seen.push(val);}return val;});}catch(_){return String(v);}}function send(lvl,msg,line,col,source,stack){try{parent.postMessage({type:"AF_DEBUG",level:lvl,msg:String(msg||""),line:line||0,col:col||0,source:source||"",stack:stack||""},"*");if(lvl==="error"){parent.postMessage({type:"AF_ERROR",msg:String(msg||"Error"),line:line||0,col:col||0,stack:stack||""},"*");}}catch(_){}}window.addEventListener("error",function(e){if(e&&e.target&&e.target!==window&&e.target.tagName){send("error","Resource failed to load: <"+e.target.tagName.toLowerCase()+"> "+(e.target.src||e.target.href||""),0,0,"resource","");return;}send("error",(e&&e.message)||"Runtime Error",e&&e.lineno||0,e&&e.colno||0,e&&e.filename||"",e&&e.error&&e.error.stack||"");},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;send("error","Unhandled Promise Rejection: "+ser(r),0,0,"promise",(r&&r.stack)||"");});["error","warn","log","info"].forEach(function(lvl){var orig=console[lvl];console[lvl]=function(){try{var args=Array.prototype.slice.call(arguments).map(ser).join(" ");send(lvl==="info"?"log":lvl,args,0,0,"console."+lvl,"");}catch(_){}if(orig)return orig.apply(console,arguments);};});})();<\/script>';
+}
+
+function injectPreviewDebug(html) {
+  const clean = String(html || '').replace(/<script\s+data-af-debug-bridge="1"[\s\S]*?<\/script>/gi, '');
+  const bridge = buildPreviewDebugBridge();
+  if (/<head[^>]*>/i.test(clean)) return clean.replace(/<head[^>]*>/i, (m) => m + bridge);
+  if (/<html[^>]*>/i.test(clean)) return clean.replace(/<html[^>]*>/i, (m) => m + bridge);
+  return bridge + clean;
+}
+
+function updateDebugCounters() {
+  const errCount = debugEntries.filter(e => e.level === 'error').length;
+  const warnCount = debugEntries.filter(e => e.level === 'warn').length;
+  const logCount = debugEntries.filter(e => e.level === 'log' || e.level === 'info').length;
+  const c1 = document.getElementById('errCount');
+  if (c1) c1.textContent = String(errCount);
+  const badge = document.getElementById('dbgTabBadge');
+  if (badge) {
+    badge.textContent = String(errCount);
+    badge.classList.toggle('zero', errCount === 0);
+  }
+  const eEl = document.getElementById('dbgErrNum');
+  const wEl = document.getElementById('dbgWarnNum');
+  const lEl = document.getElementById('dbgLogNum');
+  if (eEl) eEl.textContent = String(errCount);
+  if (wEl) wEl.textContent = String(warnCount);
+  if (lEl) lEl.textContent = String(logCount);
+}
+
+function setDebugFilter(lvl, btn) {
+  debugFilter = lvl || 'all';
+  document.querySelectorAll('.dbg-chip').forEach(b => b.classList.toggle('active', b === btn || b.dataset.lvl === debugFilter));
+  renderDebugConsole();
+}
+
+function renderDebugConsole() {
+  updateDebugCounters();
+  const listEl = document.getElementById('dbgList');
+  if (!listEl) return;
+  const filtered = debugEntries.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+    if (debugFilter === 'all') return true;
+    if (debugFilter === 'log') return item.level === 'log' || item.level === 'info';
+    return item.level === debugFilter;
+  });
+  if (!filtered.length) {
+    listEl.innerHTML = '<div class="dbg-empty">' + (debugEntries.length ? 'لا توجد عناصر ضمن هذا الفلتر.' : 'لا توجد أخطاء أو سجلات بعد. شغّل المعاينة أو تفاعل مع التطبيق لرصد أي خطأ فوراً.') + '</div>';
+    return;
+  }
+  listEl.innerHTML = filtered.map(({ item, idx }) => {
+    const lvl = item.level === 'error' ? 'error' : (item.level === 'warn' ? 'warn' : 'log');
+    const icon = lvl === 'error' ? '❌' : (lvl === 'warn' ? '⚠️' : '📝');
+    const loc = item.line ? ('L' + item.line + (item.col ? ':' + item.col : '')) : (item.source || 'runtime');
+    const fixBtn = (lvl === 'error' || lvl === 'warn')
+      ? '<button type="button" class="btn btn-primary btn-sm" style="width:auto;min-height:28px;padding:3px 9px;margin-top:6px;" onclick="fixErrorsWithAI(' + idx + ')">🪄 إصلاح هذا الخطأ بالذكاء</button>'
+      : '';
+    const stackHtml = item.stack ? '<details style="margin-top:5px;"><summary style="font-size:10px;color:var(--muted);cursor:pointer;">تفاصيل Stack Trace</summary><div class="dbg-stack">' + escapeHtml(item.stack) + '</div></details>' : '';
+    return '<div class="dbg-item lvl-' + lvl + '"><div class="dbg-head"><span>' + icon + ' ' + escapeHtml(loc) + '</span><span>' + escapeHtml(item.time) + '</span></div><div class="dbg-msg">' + escapeHtml(item.msg) + '</div>' + stackHtml + fixBtn + '</div>';
+  }).join('');
+}
+
+function addDebugEntry({ level = 'log', msg = '', line = 0, col = 0, source = '', stack = '' }) {
   const t = new Date().toLocaleTimeString('en-GB', { hour12: false });
-  previewErrors.unshift('[' + t + '] Line ' + (line || '?') + ': ' + msg);
-  if (previewErrors.length > 30) previewErrors.pop();
-  const c = document.getElementById('errCount');
-  if (c) c.textContent = String(previewErrors.length);
-  const box = document.getElementById('consoleBox');
-  if (box) box.innerHTML = previewErrors.map(e => '<div>' + escapeHtml(e) + '</div>').join('');
+  const entry = { level, msg: String(msg || ''), line: Number(line || 0), col: Number(col || 0), source: String(source || ''), stack: String(stack || ''), time: t };
+  debugEntries.unshift(entry);
+  if (debugEntries.length > 100) debugEntries.pop();
+  if (level === 'error') {
+    previewErrors.unshift('[' + t + '] Line ' + (line || '?') + ': ' + entry.msg);
+    if (previewErrors.length > 30) previewErrors.pop();
+    const box = document.getElementById('consoleBox');
+    if (box) box.innerHTML = previewErrors.map(e => '<div>' + escapeHtml(e) + '</div>').join('');
+  }
+  renderDebugConsole();
+}
+
+function addConsoleError(msg, line, col, stack) {
+  addDebugEntry({ level: 'error', msg, line, col, source: 'runtime', stack });
 }
 
 function resetConsole() {
   previewErrors = [];
-  const c = document.getElementById('errCount');
-  if (c) c.textContent = '0';
+  debugEntries = [];
   const box = document.getElementById('consoleBox');
   if (box) box.textContent = 'Console ready (no errors).';
+  renderDebugConsole();
+}
+
+function clearDebugConsole() {
+  resetConsole();
+  toast('تم مسح سجل الأخطاء والكونسول 🧹');
+}
+
+function reloadPreviewAndDebug() {
+  reloadPreview();
+  switchSub('debug');
+}
+
+async function copyDebugReport() {
+  if (!debugEntries.length) return toast('لا توجد سجلات لنسخها');
+  const report = debugEntries.map(e => '[' + e.time + '] [' + e.level.toUpperCase() + ']' + (e.line ? ' L' + e.line : '') + ' ' + e.msg + (e.stack ? '\n' + e.stack : '')).join('\n\n');
+  try { await navigator.clipboard.writeText(report); toast('تم نسخ تقرير الأخطاء ✓'); }
+  catch { toast('تعذّر النسخ التلقائي'); }
+}
+
+function setDbgStatus(msg, show = true) {
+  const el = document.getElementById('dbgStatusBar');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('show', !!show && !!msg);
 }
 
 function toggleConsole() {
@@ -684,17 +989,27 @@ function go(viewId, btn) {
 function switchSub(tab) {
   document.querySelectorAll('.subtab').forEach(t => t.classList.toggle('active', t.dataset.sub === tab));
   document.getElementById('subPreview').style.display = tab === 'preview' ? 'block' : 'none';
+  document.getElementById('subFiles').style.display = tab === 'files' ? 'block' : 'none';
+  document.getElementById('subDebug').style.display = tab === 'debug' ? 'block' : 'none';
   document.getElementById('subCode').style.display = tab === 'code' ? 'block' : 'none';
   document.getElementById('subAssets').style.display = tab === 'assets' ? 'block' : 'none';
   document.getElementById('subSql').style.display = tab === 'sql' ? 'block' : 'none';
+  if (tab === 'files') renderFilesExplorer();
+  if (tab === 'debug') renderDebugConsole();
 }
 
 function setPreviewWidth(w) { document.getElementById('previewFrame').style.width = w; }
 
+function getPreviewSrcdoc(project) {
+  if (!project) return '';
+  const compiled = compileProjectBundle(project);
+  return injectPreviewDebug(compiled);
+}
+
 function openFullscreen() {
   if (!activeProject) return toast('افتح مشروعاً أولاً');
   const frame = document.getElementById('fsFrame');
-  frame.srcdoc = activeProject.code;
+  frame.srcdoc = getPreviewSrcdoc(activeProject);
   document.getElementById('fsOverlay').classList.add('show');
 }
 function closeFullscreen() {
@@ -706,7 +1021,7 @@ function reloadPreview() {
   resetConsole();
   const f = document.getElementById('previewFrame');
   f.srcdoc = '';
-  setTimeout(() => { f.srcdoc = activeProject.code; }, 40);
+  setTimeout(() => { f.srcdoc = getPreviewSrcdoc(activeProject); }, 40);
   toast('تمت إعادة تشغيل المعاينة ↻');
 }
 function clearPreviewData() {
@@ -770,7 +1085,7 @@ function loadDraft() {
   } catch (_) {}
 }
 
-// === فصل الكود (HTML / CSS / JS) بشكل آمن ===
+// === معمارية المشاريع متعددة الملفات (Multi-file Projects + Files Explorer) ===
 function getLastInlineScriptMatch(html) {
   const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
   let m, last = null;
@@ -782,34 +1097,320 @@ function splitParts(html) {
   const jsM = getLastInlineScriptMatch(html);
   return { html: html || '', css: cssM ? cssM[1].trim() : '', js: jsM ? jsM.body.trim() : '' };
 }
+function escapeRegex(s) {
+  return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function stripInjectedScripts(html) {
+  return String(html || '')
+    .replace(/<script\s+data-af-debug-bridge="1"[\s\S]*?<\/script>/gi, '')
+    .replace(/<!-- APPFORGE_RUNTIME_START -->[\s\S]*?<!-- APPFORGE_RUNTIME_END -->/g, '');
+}
+function splitHtmlIntoFiles(rawHtml) {
+  let html = stripInjectedScripts(rawHtml).trim();
+  const cssChunks = [];
+  let replacedCss = false;
+  html = html.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, (m, body) => {
+    const trimmed = String(body || '').trim();
+    if (trimmed) cssChunks.push(trimmed);
+    if (!replacedCss) {
+      replacedCss = true;
+      return '<link rel="stylesheet" href="style.css">';
+    }
+    return '';
+  });
+  const styleCss = cssChunks.join('\n\n').trim();
+  if (!replacedCss && !/<link[^>]*href=["'](?:\.\/)?style\.css["'][^>]*>/i.test(html)) {
+    if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, () => '  <link rel="stylesheet" href="style.css">\n</head>');
+  }
+
+  let appJs = '';
+  const lastJs = getLastInlineScriptMatch(html);
+  if (lastJs) {
+    appJs = String(lastJs.body || '').trim();
+    html = html.slice(0, lastJs.index) + '<script src="app.js"><\/script>' + html.slice(lastJs.index + lastJs.len);
+  } else if (!/<script[^>]*src=["'](?:\.\/)?app\.js["'][^>]*>/i.test(html)) {
+    if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, () => '  <script src="app.js"><\/script>\n</body>');
+  }
+
+  return {
+    'index.html': html || '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="style.css"></head><body><script src="app.js"><\/script></body></html>',
+    'style.css': styleCss,
+    'app.js': appJs
+  };
+}
+function ensureProjectFiles(project) {
+  if (!project) return null;
+  if (!project.files || typeof project.files !== 'object' || !project.files['index.html']) {
+    project.files = splitHtmlIntoFiles(project.code || '');
+  }
+  if (typeof project.files['style.css'] !== 'string') project.files['style.css'] = '';
+  if (typeof project.files['app.js'] !== 'string') project.files['app.js'] = '';
+  return project.files;
+}
+function syncProjectFromBundle(project, fullHtml) {
+  if (!project) return;
+  const existing = (project.files && typeof project.files === 'object') ? project.files : {};
+  const preservedExtras = {};
+  let cleanedHtml = String(fullHtml || '');
+  Object.keys(existing).forEach(k => {
+    if (k !== 'index.html' && k !== 'style.css' && k !== 'app.js') {
+      preservedExtras[k] = existing[k];
+      const safeAttr = escapeRegex(escapeHtml(k));
+      const styleRe = new RegExp('<style\\s+data-file="' + safeAttr + '"[^>]*>[\\s\\S]*?<\\/style>\\n?', 'gi');
+      const scriptRe = new RegExp('<script\\s+data-file="' + safeAttr + '"[^>]*>[\\s\\S]*?<\\/script>\\n?', 'gi');
+      cleanedHtml = cleanedHtml.replace(styleRe, '').replace(scriptRe, '');
+    }
+  });
+  const fresh = splitHtmlIntoFiles(cleanedHtml);
+  project.files = Object.assign(fresh, preservedExtras);
+  project.code = compileProjectBundle(project);
+}
+function compileProjectBundle(project) {
+  if (!project) return '';
+  const files = ensureProjectFiles(project);
+  let html = String(files['index.html'] || project.code || '');
+  const names = Object.keys(files);
+  const cssFiles = names.filter(n => n.toLowerCase().endsWith('.css'));
+  const jsFiles = names.filter(n => n.toLowerCase().endsWith('.js'));
+
+  const inlinedCss = new Set();
+  cssFiles.forEach(name => {
+    const content = String(files[name] || '');
+    const re = new RegExp('<link[^>]*href=["\'](?:\\.\\/)?' + escapeRegex(name) + '["\'][^>]*>', 'gi');
+    if (re.test(html)) {
+      re.lastIndex = 0;
+      html = html.replace(re, () => content.trim() ? ('<style data-file="' + escapeHtml(name) + '">\n' + content + '\n</style>') : '');
+      inlinedCss.add(name);
+    }
+  });
+  const extraCss = cssFiles.filter(n => !inlinedCss.has(n) && String(files[n] || '').trim());
+  if (extraCss.length && /<\/head>/i.test(html)) {
+    const cssBlock = extraCss.map(n => '<style data-file="' + escapeHtml(n) + '">\n' + files[n] + '\n</style>').join('\n');
+    html = html.replace(/<\/head>/i, () => cssBlock + '\n</head>');
+  }
+
+  const inlinedJs = new Set();
+  jsFiles.forEach(name => {
+    const content = String(files[name] || '');
+    const re = new RegExp('<script[^>]*src=["\'](?:\\.\\/)?' + escapeRegex(name) + '["\'][^>]*>\\s*<\\/script>', 'gi');
+    if (re.test(html)) {
+      re.lastIndex = 0;
+      html = html.replace(re, () => content.trim() ? ('<script data-file="' + escapeHtml(name) + '">\n' + content + '\n<\/script>') : '');
+      inlinedJs.add(name);
+    }
+  });
+  // Insert unlinked extra JS helpers before app.js (or before </body>)
+  const extraHelperJs = jsFiles.filter(n => n !== 'app.js' && !inlinedJs.has(n) && String(files[n] || '').trim());
+  const extraAppJs = (jsFiles.includes('app.js') && !inlinedJs.has('app.js') && String(files['app.js'] || '').trim()) ? ['app.js'] : [];
+  const allExtraJs = extraHelperJs.concat(extraAppJs);
+  if (allExtraJs.length) {
+    const jsBlock = allExtraJs.map(n => '<script data-file="' + escapeHtml(n) + '">\n' + files[n] + '\n<\/script>').join('\n');
+    if (/<script\s+data-file="app\.js"/i.test(html)) {
+      html = html.replace(/<script\s+data-file="app\.js"/i, () => jsBlock + '\n<script data-file="app.js"');
+    } else if (/<\/body>/i.test(html)) {
+      html = html.replace(/<\/body>/i, () => jsBlock + '\n</body>');
+    } else {
+      html += '\n' + jsBlock;
+    }
+  }
+  return html;
+}
+function getFileIcon(name) {
+  const n = String(name || '').toLowerCase();
+  if (n.endsWith('.html') || n.endsWith('.htm')) return '🌐';
+  if (n.endsWith('.css')) return '🎨';
+  if (n.endsWith('.js') || n.endsWith('.mjs')) return '⚡';
+  if (n.endsWith('.json')) return '🧾';
+  if (n.endsWith('.sql')) return '🗄️';
+  if (n.endsWith('.md') || n.endsWith('.txt')) return '📝';
+  return '📄';
+}
+function isValidProjectFileName(name) {
+  return /^[a-zA-Z0-9._-]{1,48}$/.test(name) && !name.includes('..') && !name.startsWith('.');
+}
+function normalizeCodeTab(tab) {
+  if (tab === 'html') return 'bundle';
+  if (tab === 'css') return 'style.css';
+  if (tab === 'js') return 'app.js';
+  return tab || 'index.html';
+}
+function updateCodeBreadcrumb() {
+  const bc = document.getElementById('codeFileBreadcrumb');
+  if (!bc) return;
+  if (activeCodeTab === 'bundle') bc.textContent = '📦 bundle (HTML + CSS + JS مدمج)';
+  else bc.textContent = getFileIcon(activeCodeTab) + ' ' + activeCodeTab;
+}
+function renderFilesExplorer() {
+  const list = document.getElementById('filesExplorerList');
+  if (!list) return;
+  if (!activeProject) {
+    list.innerHTML = '<div class="dbg-empty">افتح مشروعاً أولاً لعرض ملفاته.</div>';
+    return;
+  }
+  const files = ensureProjectFiles(activeProject);
+  const coreOrder = ['index.html', 'style.css', 'app.js'];
+  const keys = Object.keys(files).sort((a, b) => {
+    const ia = coreOrder.indexOf(a), ib = coreOrder.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+  list.innerHTML = keys.map(name => {
+    const content = String(files[name] || '');
+    const lines = content ? content.split('\n').length : 0;
+    const kb = (new Blob([content]).size / 1024).toFixed(1);
+    const isActive = activeCodeTab === name;
+    const isCore = name === 'index.html';
+    const safeName = escapeHtml(name);
+    return '<div class="fx-item' + (isActive ? ' active' : '') + '" data-fname="' + safeName + '" onclick="openProjectFile(this.dataset.fname)">'
+      + '<div class="fx-info"><span class="fx-ico">' + getFileIcon(name) + '</span>'
+      + '<div class="fx-name-wrap"><div class="fx-name">' + safeName + '</div>'
+      + '<div class="fx-meta">' + lines + ' سطر · ' + kb + ' KB' + (coreOrder.includes(name) ? ' · أساسي' : '') + '</div></div></div>'
+      + '<div class="fx-actions" onclick="event.stopPropagation()">'
+      + '<button type="button" class="btn btn-ghost btn-sm" style="width:auto;min-height:30px;padding:3px 8px;" data-fname="' + safeName + '" onclick="openProjectFile(this.dataset.fname)" title="فتح وتعديل">✏️</button>'
+      + (!isCore ? '<button type="button" class="btn btn-ghost btn-sm" style="width:auto;min-height:30px;padding:3px 8px;" data-fname="' + safeName + '" onclick="promptRenameProjectFile(this.dataset.fname)" title="إعادة تسمية">🏷️</button>'
+      + '<button type="button" class="btn btn-danger btn-sm" style="width:auto;min-height:30px;padding:3px 8px;" data-fname="' + safeName + '" onclick="promptDeleteProjectFile(this.dataset.fname)" title="حذف">🗑️</button>' : '')
+      + '</div></div>';
+  }).join('');
+}
+function openProjectFile(name) {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  const files = ensureProjectFiles(activeProject);
+  if (!(name in files)) return toast('الملف غير موجود');
+  applyEditorToProject();
+  activeCodeTab = name;
+  findCursor = 0;
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === name));
+  document.getElementById('codeEditor').value = files[name];
+  updateCodeBreadcrumb();
+  updateCodeStats();
+  switchSub('code');
+}
+function promptCreateProjectFile() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  openAppModal({
+    title: '➕ إنشاء ملف جديد داخل المشروع',
+    desc: 'أدخل اسم الملف مع الامتداد (مثال: utils.js أو theme.css أو data.json):',
+    inputValue: '',
+    inputPlaceholder: 'utils.js',
+    confirmText: 'إنشاء وفتح',
+    onConfirm: async (val) => {
+      const name = (val || '').trim();
+      if (!isValidProjectFileName(name)) return toast('اسم ملف غير صالح (استخدم حروف إنجليزية وأرقام ونقطة/شرطة فقط)');
+      const files = ensureProjectFiles(activeProject);
+      if (name in files) return toast('هذا الملف موجود مسبقاً');
+      files[name] = name.endsWith('.css') ? '/* ' + name + ' */\n' : (name.endsWith('.js') ? '// ' + name + '\n' : (name.endsWith('.json') ? '{}\n' : ''));
+      activeProject.code = compileProjectBundle(activeProject);
+      activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+      await idbPut('projects', activeProject);
+      renderFilesExplorer();
+      openProjectFile(name);
+      toast('تم إنشاء الملف ' + name + ' ✓');
+    }
+  });
+}
+function promptRenameProjectFile(oldName) {
+  if (!activeProject || oldName === 'index.html') return;
+  openAppModal({
+    title: '🏷️ إعادة تسمية الملف',
+    desc: 'الاسم الحالي: ' + oldName,
+    inputValue: oldName,
+    inputPlaceholder: oldName,
+    confirmText: 'حفظ الاسم',
+    onConfirm: async (val) => {
+      const newName = (val || '').trim();
+      if (!newName || newName === oldName) return;
+      if (!isValidProjectFileName(newName)) return toast('اسم ملف غير صالح');
+      const files = ensureProjectFiles(activeProject);
+      if (newName in files) return toast('يوجد ملف بنفس هذا الاسم');
+      files[newName] = files[oldName];
+      delete files[oldName];
+      if (files['index.html']) {
+        files['index.html'] = files['index.html']
+          .replace(new RegExp('href=(["\'])(?:\\.\\/)?' + escapeRegex(oldName) + '\\1', 'gi'), 'href=$1' + newName + '$1')
+          .replace(new RegExp('src=(["\'])(?:\\.\\/)?' + escapeRegex(oldName) + '\\1', 'gi'), 'src=$1' + newName + '$1');
+      }
+      if (activeCodeTab === oldName) activeCodeTab = newName;
+      activeProject.code = compileProjectBundle(activeProject);
+      activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+      await idbPut('projects', activeProject);
+      renderFilesExplorer();
+      updateCodeBreadcrumb();
+      toast('تمت إعادة التسمية إلى ' + newName + ' ✓');
+    }
+  });
+}
+function promptDeleteProjectFile(name) {
+  if (!activeProject || name === 'index.html') return toast('لا يمكن حذف index.html');
+  openAppModal({
+    title: '🗑️ حذف الملف',
+    desc: 'هل أنت متأكد من حذف الملف "' + name + '" من المشروع؟',
+    confirmText: 'نعم، احذف',
+    confirmClass: 'btn-danger',
+    onConfirm: async () => {
+      const files = ensureProjectFiles(activeProject);
+      delete files[name];
+      if (activeCodeTab === name) {
+        activeCodeTab = 'index.html';
+        document.getElementById('codeEditor').value = files['index.html'] || '';
+        updateCodeBreadcrumb();
+      }
+      activeProject.code = compileProjectBundle(activeProject);
+      activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+      await idbPut('projects', activeProject);
+      document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
+      renderFilesExplorer();
+      toast('تم حذف ' + name);
+    }
+  });
+}
+async function resplitActiveProject() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  pushHistory(activeProject.code, 'قبل إعادة فصل الملفات');
+  const sourceHtml = (activeCodeTab === 'bundle') ? document.getElementById('codeEditor').value : compileProjectBundle(activeProject);
+  syncProjectFromBundle(activeProject, sourceHtml);
+  activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+  await idbPut('projects', activeProject);
+  activeCodeTab = 'index.html';
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+  document.getElementById('codeEditor').value = activeProject.files['index.html'];
+  updateCodeBreadcrumb();
+  updateCodeStats();
+  renderFilesExplorer();
+  toast('تم فصل الملفات إلى index.html و style.css و app.js ✓');
+}
 function switchCodeFile(tab) {
   if (!activeProject) return;
+  const target = normalizeCodeTab(tab);
   applyEditorToProject();
-  activeCodeTab = tab;
+  const files = ensureProjectFiles(activeProject);
+  activeCodeTab = target;
   findCursor = 0;
-  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === tab));
-  const parts = splitParts(activeProject.code);
-  document.getElementById('codeEditor').value = tab === 'html' ? activeProject.code : (tab === 'css' ? parts.css : parts.js);
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === target));
+  if (target === 'bundle') {
+    document.getElementById('codeEditor').value = compileProjectBundle(activeProject);
+  } else {
+    document.getElementById('codeEditor').value = files[target] || '';
+  }
+  updateCodeBreadcrumb();
   updateCodeStats();
 }
 function applyEditorToProject() {
   if (!activeProject) return;
   const val = document.getElementById('codeEditor').value;
-  if (activeCodeTab === 'html') {
-    activeProject.code = val;
+  const files = ensureProjectFiles(activeProject);
+  if (activeCodeTab === 'bundle' || activeCodeTab === 'html') {
+    syncProjectFromBundle(activeProject, val);
   } else if (activeCodeTab === 'css') {
-    if (/<style[^>]*>[\s\S]*?<\/style>/i.test(activeProject.code)) {
-      activeProject.code = activeProject.code.replace(/<style[^>]*>[\s\S]*?<\/style>/i, () => '<style>\n' + val + '\n</style>');
-    } else if (activeProject.code.includes('</head>')) {
-      activeProject.code = activeProject.code.replace('</head>', () => '<style>\n' + val + '\n</style>\n</head>');
-    }
+    files['style.css'] = val;
+    activeProject.code = compileProjectBundle(activeProject);
   } else if (activeCodeTab === 'js') {
-    const last = getLastInlineScriptMatch(activeProject.code);
-    if (last) {
-      activeProject.code = activeProject.code.slice(0, last.index) + '<script>\n' + val + '\n<\/script>' + activeProject.code.slice(last.index + last.len);
-    } else if (activeProject.code.includes('</body>')) {
-      activeProject.code = activeProject.code.replace('</body>', () => '<script>\n' + val + '\n<\/script>\n</body>');
-    }
+    files['app.js'] = val;
+    activeProject.code = compileProjectBundle(activeProject);
+  } else {
+    files[activeCodeTab] = val;
+    activeProject.code = compileProjectBundle(activeProject);
   }
 }
 
@@ -840,10 +1441,11 @@ function renderHistoryPanel() {
 }
 async function restoreHistory(idx) {
   if (!activeProject || !codeHistory[idx]) return;
-  activeProject.code = codeHistory[idx].code;
-  activeCodeTab = 'html';
-  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'html'));
-  document.getElementById('codeEditor').value = activeProject.code;
+  syncProjectFromBundle(activeProject, codeHistory[idx].code);
+  activeCodeTab = 'index.html';
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+  document.getElementById('codeEditor').value = activeProject.files['index.html'] || '';
+  updateCodeBreadcrumb();
   await saveCodeChanges(true);
   toast('تمت استعادة النسخة السابقة ↩️');
 }
@@ -945,9 +1547,53 @@ if (/\]\(https?:\/\//i.test(txt || '') || lower.includes('[https://')) issues.pu
   return issues;
 }
 
-// === كاشف الموديلات مع Auto-Fallback تلقائي ===
-async function getCandidateModels(apiKey) {
-  const res = await fetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey), {}, 15000);
+// === كاشف الموديلات مع ذاكرة مؤقتة (Cache) لتسريع الاستجابة ومنع التأخير ===
+const MODEL_CACHE_KEY = 'af_gemini_models_cache_v1';
+const MODEL_CACHE_TTL_MS = 30 * 60 * 1000;
+let memModelsCache = { fp: '', models: [], preferred: '', ts: 0 };
+
+function keyFingerprint(key) {
+  const k = String(key || '');
+  return k.length + ':' + k.slice(-6);
+}
+function loadModelsCache(apiKey) {
+  const fp = keyFingerprint(apiKey);
+  const now = Date.now();
+  if (memModelsCache.fp === fp && memModelsCache.models.length && (now - memModelsCache.ts) < MODEL_CACHE_TTL_MS) {
+    return memModelsCache;
+  }
+  try {
+    const raw = localStorage.getItem(MODEL_CACHE_KEY);
+    if (!raw) return null;
+    const c = JSON.parse(raw);
+    if (c && c.fp === fp && Array.isArray(c.models) && c.models.length && (now - (c.ts || 0)) < MODEL_CACHE_TTL_MS) {
+      memModelsCache = c;
+      return c;
+    }
+  } catch (_) {}
+  return null;
+}
+function saveModelsCache(apiKey, models, preferred) {
+  const c = { fp: keyFingerprint(apiKey), models, preferred: preferred || (models && models[0]) || '', ts: Date.now() };
+  memModelsCache = c;
+  try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify(c)); } catch (_) {}
+}
+function prioritizeModel(models, preferred) {
+  const arr = (models || []).slice();
+  if (preferred && arr.includes(preferred)) {
+    return [preferred].concat(arr.filter(m => m !== preferred));
+  }
+  return arr;
+}
+
+async function getCandidateModels(apiKey, forceRefresh = false) {
+  if (!forceRefresh) {
+    const cached = loadModelsCache(apiKey);
+    if (cached && cached.models.length) {
+      return prioritizeModel(cached.models, cached.preferred);
+    }
+  }
+  const res = await fetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey), {}, 10000);
   if (!res.ok) throw new Error('HTTP ' + res.status + ' (تعذّر جلب الموديلات)');
   const data = await res.json();
   const list = (data.models || []).filter(m => {
@@ -961,46 +1607,186 @@ async function getCandidateModels(apiKey) {
     const score = s => (s.includes('2.5-flash') && !s.includes('lite') ? 1 : s.includes('flash') && !s.includes('lite') && !s.includes('preview') ? 2 : s.includes('flash') && !s.includes('lite') ? 3 : s.includes('flash') ? 4 : s.includes('2.5-pro') ? 5 : 6);
     return score(a) - score(b);
   });
+  saveModelsCache(apiKey, list, list[0]);
   return list;
 }
 
-async function generateWithFallback(apiKey, bodyObj) {
-  const models = await getCandidateModels(apiKey);
+function combineSignals(userSignal, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort('timeout'), timeoutMs);
+  const onUserAbort = () => controller.abort('cancelled');
+  if (userSignal) {
+    if (userSignal.aborted) controller.abort('cancelled');
+    else userSignal.addEventListener('abort', onUserAbort, { once: true });
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      if (userSignal) userSignal.removeEventListener('abort', onUserAbort);
+    }
+  };
+}
+
+// === قراءة البث التدريجي (SSE Streaming) من Gemini مع fallback تلقائي ===
+async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(apiKey);
+  const sig = combineSignals(opts.signal, 55000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyObj),
+      signal: sig.signal
+    });
+    if (!res.ok) {
+      const err = new Error('HTTP ' + res.status + ' (' + model + ')');
+      err.status = res.status;
+      throw err;
+    }
+    if (!res.body || typeof res.body.getReader !== 'function') {
+      throw new Error('NO_STREAM_BODY');
+    }
+    if (opts.onModel) opts.onModel(model, true);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let fullText = '';
+    let finishReason = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const j = JSON.parse(payload);
+          const cand = j?.candidates?.[0];
+          const parts = cand?.content?.parts || [];
+          let added = '';
+          for (const p of parts) {
+            if (p && typeof p.text === 'string') added += p.text;
+          }
+          if (added) {
+            fullText += added;
+            if (opts.onChunk) opts.onChunk(fullText, added, model);
+          }
+          if (cand?.finishReason) finishReason = cand.finishReason;
+        } catch (_) {}
+      }
+    }
+    // Flush trailing buffered line if present
+    if (buffer.startsWith('data:')) {
+      const payload = buffer.slice(5).trim();
+      if (payload && payload !== '[DONE]') {
+        try {
+          const j = JSON.parse(payload);
+          const cand = j?.candidates?.[0];
+          const parts = cand?.content?.parts || [];
+          for (const p of parts) if (p && typeof p.text === 'string') fullText += p.text;
+          if (cand?.finishReason) finishReason = cand.finishReason;
+        } catch (_) {}
+      }
+    }
+    if (!fullText) throw new Error('EMPTY_STREAM');
+    return { model, text: fullText, finishReason, streamed: true };
+  } finally {
+    sig.cleanup();
+  }
+}
+
+async function generateWithFallback(apiKey, bodyObj, opts = {}) {
+  const models = await getCandidateModels(apiKey, !!opts.forceRefreshModels);
+  const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
   let lastErr = '';
-  for (const model of models.slice(0, 10)) {
+  for (const model of models.slice(0, 5)) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    if (useStream) {
+      try {
+        const sRes = await streamGeminiRequest(apiKey, model, bodyObj, opts);
+        saveModelsCache(apiKey, models, model);
+        return {
+          model: sRes.model,
+          text: sRes.text,
+          finishReason: sRes.finishReason,
+          streamed: true,
+          data: { candidates: [{ finishReason: sRes.finishReason, content: { parts: [{ text: sRes.text }] } }] }
+        };
+      } catch (se) {
+        if (opts.signal && opts.signal.aborted) {
+          const abortErr = new Error('تم إيقاف التوليد');
+          abortErr.name = 'AbortError';
+          throw abortErr;
+        }
+        // Only fall back to non-streaming if stream endpoint itself isn't supported
+        if (se.message === 'NO_STREAM_BODY' || se.message === 'EMPTY_STREAM') {
+          logDiag('Stream fallback on ' + model + ': ' + se.message);
+        } else {
+          lastErr = se.message;
+          logDiag('Stream skipped ' + model + ': ' + se.message);
+          if (se.status === 404 || se.status === 429 || se.status === 400 || se.status === 503) continue;
+        }
+      }
+    }
+    // Non-streaming fallback
+    const sig = combineSignals(opts.signal, 32000);
     try {
-      const res = await fetchWithTimeout(
+      if (opts.onModel) opts.onModel(model, false);
+      const res = await fetch(
         'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey),
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyObj) },
-        35000
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyObj), signal: sig.signal }
       );
       if (res.ok) {
         const data = await res.json();
-        return { model, data };
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const finishReason = data?.candidates?.[0]?.finishReason || '';
+        saveModelsCache(apiKey, models, model);
+        return { model, text, finishReason, streamed: false, data };
       }
       lastErr = 'HTTP ' + res.status + ' (' + model + ')';
       logDiag('Skipped ' + lastErr);
     } catch (e) {
+      if (opts.signal && opts.signal.aborted) {
+        const abortErr = new Error('تم إيقاف التوليد');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
       lastErr = e.message;
       logDiag('Model ' + model + ' error: ' + e.message);
+    } finally {
+      sig.cleanup();
     }
   }
   throw new Error(lastErr || 'لم يستجب أي موديل');
 }
 
-// === توليد الكود مع إعادة المحاولة والتصحيح التلقائي (Auto-Retry) ===
-async function callGemini(apiKey, prompt) {
+// === توليد الكود مع إعادة المحاولة والتصحيح التلقائي والبث الحي ===
+async function callGemini(apiKey, prompt, opts = {}) {
   let currentPrompt = prompt;
   let lastErr = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const { model, data } = await generateWithFallback(apiKey, {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    if (opts.onAttempt) opts.onAttempt(attempt);
+    const { model, text, finishReason, streamed } = await generateWithFallback(apiKey, {
       contents: [{ parts: [{ text: currentPrompt }] }],
       generationConfig: { temperature: attempt === 1 ? 0.3 : 0.15, maxOutputTokens: 16384 }
-    });
-    logDiag('Attempt ' + attempt + ' generated with ' + model);
-    let txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }, opts);
+    logDiag('Attempt ' + attempt + ' generated with ' + model + (streamed ? ' (SSE stream)' : ''));
+    let txt = String(text || '');
     txt = txt.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-    const finish = data?.candidates?.[0]?.finishReason || '';
+    const finish = finishReason || '';
     const issues = validateGeneratedCode(txt, finish);
     if (issues.length === 0) {
       logDiag('Auto-Validator & Syntax PASSED (attempt ' + attempt + ')');
@@ -1022,8 +1808,8 @@ async function testGeminiKey() {
   toast('جارٍ تجربة الموديلات المتاحة تلقائياً...');
   logDiag('Testing Gemini API key with auto-fallback...');
   try {
-    const { model } = await generateWithFallback(key, { contents: [{ parts: [{ text: 'قل: OK' }] }] });
-    logDiag('Gemini OK with ' + model);
+    const { model } = await generateWithFallback(key, { contents: [{ parts: [{ text: 'قل: OK' }] }] }, { stream: false, forceRefreshModels: true });
+    logDiag('Gemini OK with ' + model + ' (cached for fast generation)');
     toast('يعمل بنجاح ✓ الموديل: ' + model);
   } catch (e) {
     logDiag('Gemini ERROR: ' + e.message);
@@ -1031,33 +1817,106 @@ async function testGeminiKey() {
   }
 }
 
-// === استقبال أخطاء المعاينة (Console + Auto-Heal) ===
+// === إصلاح أخطاء الكونسول يدوياً أو تلقائياً بالذكاء الاصطناعي ===
+async function fixErrorsWithAI(specificIdx = null) {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  if (autoHealBusy) return toast('جارٍ إصلاح خطأ آخر حالياً...');
+  const key = document.getElementById('geminiKey')?.value.trim();
+  if (!key) { go('vSettings'); return toast('أضف Gemini API Key في الإعدادات أولاً'); }
+
+  let targetErrors = [];
+  if (typeof specificIdx === 'number' && debugEntries[specificIdx]) {
+    targetErrors = [debugEntries[specificIdx]];
+  } else {
+    targetErrors = debugEntries.filter(e => e.level === 'error').slice(0, 8);
+    if (!targetErrors.length) targetErrors = debugEntries.filter(e => e.level === 'warn').slice(0, 5);
+  }
+  if (!targetErrors.length) return toast('لا توجد أخطاء أو تحذيرات مسجلة لإصلاحها ✓');
+
+  autoHealBusy = true;
+  const errSummary = targetErrors.map((e, i) => (i + 1) + '. [' + e.level.toUpperCase() + ']' + (e.line ? ' Line ' + e.line : '') + ': ' + e.msg + (e.stack ? '\n   Stack: ' + e.stack.split('\n').slice(0, 3).join(' | ') : '')).join('\n');
+  setDbgStatus('🩹 جارٍ تحليل وإصلاح ' + targetErrors.length + ' خطأ بالذكاء الاصطناعي...');
+  toast('🩹 جارٍ إصلاح الأخطاء بالذكاء الاصطناعي...');
+  let rafId = null;
+  let lastChars = 0;
+  try {
+    const bundle = compileProjectBundle(activeProject);
+    saveStudioHistory();
+    pushHistory(bundle, 'قبل إصلاح الأخطاء بالذكاء');
+    const prompt = 'لديك كود تطبيق HTML/CSS/JS كامل ظهرت فيه الأخطاء التالية وقت التشغيل:\n' + errSummary + '\n\nالكود الحالي:\n' + bundle + '\n\nالمطلوب: أصلح كل هذه الأخطاء بدقة بدون حذف أو تعطيل أي ميزة، وممنوع alert/prompt/confirm. أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح.';
+    const fixed = await callGemini(key, prompt, {
+      onModel: (m, isStream) => setDbgStatus('🩹 ' + (isStream ? 'بث حي' : 'جارٍ الإصلاح') + ' عبر ' + m + '...'),
+      onChunk: (fullTxt) => {
+        lastChars = fullTxt.length;
+        if (!rafId) {
+          rafId = requestAnimationFrame(() => {
+            rafId = null;
+            setDbgStatus('🩹 جارٍ كتابة الإصلاح... (' + (lastChars / 1024).toFixed(1) + ' KB)');
+          });
+        }
+      }
+    });
+    syncProjectFromBundle(activeProject, fixed);
+    activeProject.source = 'gemini';
+    activeProject.version = (activeProject.version || 1) + 1;
+    activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+    await idbPut('projects', activeProject);
+    activeCodeTab = 'index.html';
+    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+    document.getElementById('codeEditor').value = activeProject.files['index.html'] || '';
+    document.getElementById('studioVer').textContent = 'v' + activeProject.version;
+    document.getElementById('studioSource').textContent = '🤖 Gemini AI';
+    updateCodeBreadcrumb();
+    updateCodeStats();
+    renderFilesExplorer();
+    resetConsole();
+    document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
+    setDbgStatus('✓ تم إصلاح الأخطاء وحفظ نسخة جديدة (v' + activeProject.version + ') — تمت إعادة تشغيل المعاينة للفحص.');
+    logDiag('AI Debugger fixed ' + targetErrors.length + ' error(s).');
+    toast('✓ تم إصلاح الأخطاء بنجاح وتحديث المعاينة');
+  } catch (e) {
+    setDbgStatus('❌ فشل الإصلاح: ' + e.message);
+    logDiag('AI Debugger fix failed: ' + e.message);
+    toast('فشل الإصلاح: ' + e.message);
+  } finally {
+    if (rafId) cancelAnimationFrame(rafId);
+    autoHealBusy = false;
+  }
+}
+
+// === استقبال رسائل الكونسول والأخطاء من المعاينة (Debug Bridge + Auto-Heal) ===
 window.addEventListener('message', async (ev) => {
   const d = ev.data || {};
-  if (d.type !== 'AF_ERROR' || !activeProject) return;
-  addConsoleError(d.msg || 'Error', d.line || 0);
-  logDiag('Preview Error (L' + (d.line || 0) + '): ' + d.msg);
-  const enabled = document.getElementById('autoHealToggle')?.checked;
-  if (!enabled || autoHealBusy) return;
-  const key = document.getElementById('geminiKey').value.trim();
-  if (!key) return;
-  autoHealBusy = true;
-  toast('🩹 تم اكتشاف خطأ — جارٍ الإصلاح الذاتي...');
-  try {
-    pushHistory(activeProject.code, 'قبل الإصلاح الذاتي');
-    const prompt = 'حدث هذا الخطأ وقت التشغيل في كود HTML التالي:\nالخطأ: ' + d.msg + ' (السطر: ' + d.line + ')\n\nالكود:\n' + activeProject.code + '\n\nأعد ملف HTML الكامل بعد إصلاح الخطأ فقط بدون alert/prompt/confirm أو أي شرح.';
-    const fixed = await callGemini(key, prompt);
-    activeProject.code = fixed;
-    activeCodeTab = 'html';
-    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'html'));
-    document.getElementById('codeEditor').value = fixed;
-    await saveCodeChanges(true);
-    logDiag('Auto-Heal applied successfully.');
-    toast('✓ تم إصلاح الخطأ تلقائياً وحفظ نقطة استعادة');
-  } catch (e) {
-    logDiag('Auto-Heal failed: ' + e.message);
-  } finally {
-    autoHealBusy = false;
+  if (!activeProject) return;
+  if (d.type === 'AF_DEBUG') {
+    addDebugEntry({
+      level: d.level || 'log',
+      msg: d.msg || '',
+      line: d.line || 0,
+      col: d.col || 0,
+      source: d.source || '',
+      stack: d.stack || ''
+    });
+    if (d.level !== 'error') return;
+    logDiag('Preview Error (L' + (d.line || 0) + '): ' + d.msg);
+    const enabled = document.getElementById('autoHealToggle')?.checked;
+    if (!enabled || autoHealBusy) return;
+    const key = document.getElementById('geminiKey').value.trim();
+    if (!key) return;
+    fixErrorsWithAI(0);
+    return;
+  }
+  if (d.type === 'AF_ERROR') {
+    // Avoid duplicate when bridge already sent AF_DEBUG
+    const recentSame = debugEntries[0] && debugEntries[0].level === 'error' && debugEntries[0].msg === String(d.msg || 'Error');
+    if (recentSame) return;
+    addConsoleError(d.msg || 'Error', d.line || 0, d.col || 0, d.stack || '');
+    logDiag('Preview Error (L' + (d.line || 0) + '): ' + d.msg);
+    const enabled = document.getElementById('autoHealToggle')?.checked;
+    if (!enabled || autoHealBusy) return;
+    const key = document.getElementById('geminiKey').value.trim();
+    if (!key) return;
+    fixErrorsWithAI(0);
   }
 });
 
@@ -1225,6 +2084,7 @@ async function useTemplate(domain) {
     medical: 'نظام عيادة ومواعيد'
   };
   const pid = 'p_' + Date.now();
+  const tplCode = buildSmartOfflineCode(names[domain] || 'قالب جديد', '', domain, 'web', pid);
   const project = {
     id: pid,
     name: names[domain] || 'قالب جديد',
@@ -1235,30 +2095,38 @@ async function useTemplate(domain) {
     useSupabase: false,
     useAuth: false,
     engine: 'web',
-    code: buildSmartOfflineCode(names[domain] || 'قالب جديد', '', domain, 'web', pid),
+    code: tplCode,
+    files: splitHtmlIntoFiles(tplCode),
     sql: buildSQL(domain, names[domain] || 'app'),
     assets: [],
     updatedAt: new Date().toLocaleString('ar-IQ')
   };
   await idbPut('projects', project);
   openInStudio(project);
-  toast('تم إنشاء القالب بنجاح — يمكنك تطويره بالذكاء الاصطناعي ✓');
+  toast('تم إنشاء القالب متعدد الملفات بنجاح ✓');
 }
 const studioHistory = [];
 function saveStudioHistory() {
   if (!activeProject || !activeProject.code) return;
-  if (studioHistory[studioHistory.length - 1] !== activeProject.code) {
-    studioHistory.push(activeProject.code);
+  const bundle = compileProjectBundle(activeProject);
+  if (studioHistory[studioHistory.length - 1] !== bundle) {
+    studioHistory.push(bundle);
     if (studioHistory.length > 5) studioHistory.shift();
   }
 }
 async function undoStudioChange() {
   if (!activeProject || !studioHistory.length) return toast('لا توجد نسخة سابقة للتراجع');
-  activeProject.code = studioHistory.pop();
+  syncProjectFromBundle(activeProject, studioHistory.pop());
   activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
   await idbPut('projects', activeProject);
   if (typeof openInStudio === 'function') openInStudio(activeProject);
   toast('✓ تم التراجع للنسخة السابقة');
+}
+function setStudioStreamStatus(msg, show = true) {
+  const el = document.getElementById('studioStreamStatus');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('show', !!show && !!msg);
 }
 async function refineActiveProject() {
   const reqEl = document.getElementById('refineInput');
@@ -1268,24 +2136,47 @@ async function refineActiveProject() {
   if (!req) return toast('اكتب التعديل المطلوب');
   if (!gemKey) return toast('أضف مفتاح Gemini API أولاً');
   saveStudioHistory();
+  setStudioStreamStatus('⚡ جارٍ تنفيذ التعديل الذكي...');
   toast('جاري تنفيذ التعديل الذكي...');
+  let rafId = null;
+  let lastLen = 0;
+  let curModel = '';
   try {
-    const refinePrompt = 'لديك كود HTML كامل يعمل حالياً. نفّذ هذا التعديل فقط بدون حذف أو تعطيل أي ميزة موجودة، وأعد الكود الكامل فقط بدون شرح:\n' + req + '\n\nالكود الحالي:\n' + activeProject.code;
-    const updated = await callGemini(gemKey, refinePrompt);
-    activeProject.code = updated;
+    const bundle = compileProjectBundle(activeProject);
+    const refinePrompt = 'لديك كود HTML كامل يعمل حالياً. نفّذ هذا التعديل فقط بدون حذف أو تعطيل أي ميزة موجودة، وأعد الكود الكامل فقط بدون شرح:\n' + req + '\n\nالكود الحالي:\n' + bundle;
+    const updated = await callGemini(gemKey, refinePrompt, {
+      onModel: (m, isStream) => {
+        curModel = m;
+        setStudioStreamStatus((isStream ? '⚡ بث حي عبر ' : '⏳ جارٍ التعديل عبر ') + m + '...');
+      },
+      onChunk: (fullTxt) => {
+        lastLen = fullTxt.length;
+        if (!rafId) {
+          rafId = requestAnimationFrame(() => {
+            rafId = null;
+            setStudioStreamStatus('⚡ بث حي (' + curModel + ') · ' + (lastLen / 1024).toFixed(1) + ' KB');
+          });
+        }
+      }
+    });
+    syncProjectFromBundle(activeProject, updated);
     activeProject.source = 'gemini';
     activeProject.version = (activeProject.version || 1) + 1;
     activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
     await idbPut('projects', activeProject);
     if (reqEl) reqEl.value = '';
     if (typeof openInStudio === 'function') openInStudio(activeProject);
-    toast('✓ تم التعديل الذكي بنجاح');
+    setStudioStreamStatus('', false);
+    toast('✓ تم التعديل الذكي وفصل الملفات بنجاح');
   } catch (e) {
+    setStudioStreamStatus('❌ تعذّر التعديل: ' + e.message, true);
     toast('تعذّر التعديل: ' + e.message);
+  } finally {
+    if (rafId) cancelAnimationFrame(rafId);
   }
 }
 
-// === توليد المشروع مع عقد النظام الصارم وعزل localStorage ===
+// === توليد المشروع مع مؤشر تقدم حي وبث تدريجي (SSE Streaming) ===
 function setGenProgress(show, pct, text) {
   const wrap = document.getElementById('genProgressWrap');
   const bar = document.getElementById('genProgressBar');
@@ -1293,13 +2184,37 @@ function setGenProgress(show, pct, text) {
   const num = document.getElementById('genProgressPct');
   if (!wrap) return;
   wrap.style.display = show ? 'block' : 'none';
-  if (bar && typeof pct === 'number') bar.style.width = pct + '%';
-  if (num && typeof pct === 'number') num.textContent = pct + '%';
+  if (bar && typeof pct === 'number') {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    bar.style.width = clamped + '%';
+    if (num) num.textContent = clamped + '%';
+  }
   if (txt && text) txt.textContent = text;
+  if (!show) {
+    const live = document.getElementById('genLiveCode');
+    if (live) { live.textContent = ''; live.classList.remove('show'); }
+    streamPreviewOpen = false;
+    const tBtn = document.getElementById('btnToggleStreamPreview');
+    if (tBtn) tBtn.textContent = '👁️ عرض البث الحي';
+  }
+}
+function toggleStreamPreview() {
+  streamPreviewOpen = !streamPreviewOpen;
+  const live = document.getElementById('genLiveCode');
+  const btn = document.getElementById('btnToggleStreamPreview');
+  if (live) live.classList.toggle('show', streamPreviewOpen);
+  if (btn) btn.textContent = streamPreviewOpen ? '🙈 إخفاء البث الحي' : '👁️ عرض البث الحي';
+}
+function cancelActiveGeneration() {
+  if (activeGenController) {
+    activeGenController.abort();
+    activeGenController = null;
+    toast('تم إيقاف التوليد ⏹️');
+  }
 }
 
-// === توليد المشروع مع عقد النظام الصارم وعزل localStorage ===
 async function generateProject() {
+  if (activeGenController) return toast('يوجد توليد جارٍ حالياً — انتظر أو اضغط إيقاف');
   const name = document.getElementById('pName').value.trim() || 'مشروع جديد';
   const rawDomain = document.getElementById('pDomain').value;
   const desc = document.getElementById('pDesc').value.trim();
@@ -1310,67 +2225,122 @@ async function generateProject() {
   const gemKey = document.getElementById('geminiKey').value.trim();
   const pid = 'p_' + Date.now();
 
-  setGenProgress(true, 15, 'جارٍ تحليل الفكرة وتجهيز الهيكل...');
+  const metaModel = document.getElementById('genMetaModel');
+  const metaElapsed = document.getElementById('genMetaElapsed');
+  const metaSize = document.getElementById('genMetaSize');
+  const liveEl = document.getElementById('genLiveCode');
+  const cancelBtn = document.getElementById('btnCancelGen');
+  const startMs = performance.now();
+  const elapsedTimer = setInterval(() => {
+    if (metaElapsed) metaElapsed.textContent = ((performance.now() - startMs) / 1000).toFixed(1) + 's';
+  }, 150);
+
+  if (metaModel) metaModel.textContent = 'model: —';
+  if (metaElapsed) metaElapsed.textContent = '0.0s';
+  if (metaSize) metaSize.textContent = '0 chars';
+  if (liveEl) liveEl.textContent = '';
+
+  setGenProgress(true, 10, 'جارٍ تحليل الفكرة وتجهيز الهيكل...');
   let code = '';
   let source = 'offline';
+  let cancelled = false;
+
   if (gemKey && desc) {
-    toast('جارٍ البناء بالذكاء الاصطناعي مع فحص الجودة...');
+    if (cancelBtn) cancelBtn.style.display = '';
+    activeGenController = new AbortController();
+    toast('⚡ جارٍ البناء السريع بالبث الحي...');
+    let rafId = null;
+    let latestText = '';
+    let activeModel = '';
+    const flushStreamUI = () => {
+      rafId = null;
+      const len = latestText.length;
+      const lines = len ? (latestText.match(/\n/g) || []).length + 1 : 0;
+      const kb = (len / 1024).toFixed(1);
+      // Smooth asymptotic progress from 25% -> 90% based on real streamed volume
+      const pct = Math.min(90, 25 + Math.round(65 * (1 - Math.exp(-len / 5500))));
+      setGenProgress(true, pct, 'جارٍ كتابة الكود مباشرةً (' + lines + ' سطر)...');
+      if (metaSize) metaSize.textContent = kb + ' KB · ' + len + ' chars';
+      if (metaModel && activeModel) metaModel.textContent = 'model: ' + activeModel;
+      if (liveEl && streamPreviewOpen) {
+        liveEl.textContent = latestText.slice(-1400);
+        liveEl.scrollTop = liveEl.scrollHeight;
+      }
+    };
     try {
       const prompt = 'أنت مبرمج تطبيقات ويب محترف. اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS) باللغة العربية (dir="rtl") وثيم داكن (#070b14).\nقواعد إلزامية لا يجوز مخالفتها:\n1. ممنوع تماماً استخدام alert() أو prompt() أو confirm() في أي مكان.\n2. ممنوع أي زر شكلي أو مؤقت (placeholder) أو نص مثل "قريباً".\n3. كل زر وأيقونة وتبويب وإعداد يجب أن يفتح نافذة منبثقة (Modal) أو صفحة داخلية حقيقية تعمل فعلياً.\n4. احفظ كل البيانات في localStorage باستخدام البادئة app_' + pid + '_ حتى لا تتداخل بيانات المشاريع.\n5. الصوت والنطق (إلزامي عند الحاجة لأي صوت في أي مجال): لا تعتمد على روابط صوت خارجية قد تفشل. للنطق والكلام بأي لغة استخدم window.speechSynthesis مع اختيار الصوت المناسب عبر getVoices() وانتظار voiceschanged عند الحاجة، وبعد cancel() انتظر 80ms عبر setTimeout قبل speak() مع استدعاء resume() إذا كان متوقفاً مؤقتاً، وللمؤثرات الصوتية استخدم Web Audio API بإنشاء AudioContext واحد يُعاد استخدامه (singleton) مع استدعاء audioCtx.resume() عندما تكون state === "suspended" داخل حدث تفاعل المستخدم، وأضف playsinline لأي وسم audio/video.\n6. التجاوب التام مع كل الأجهزة (Android / iPhone / Tablet): صمّم الواجهة لتعمل على جميع المقاسات بدون تداخل أو قصّ. استخدم viewport-fit=cover و box-sizing:border-box و min-height:100dvh و overflow-y:auto و padding-top/bottom بـ env(safe-area-inset-top/bottom) واجعل البطاقات والأزرار مرنة (max-width:100%, width:100% عند الحاجة) و font-size:16px للحقول لتجنب التكبير التلقائي في iOS.\n7. التنقل والرجوع: كل شاشة أو نافذة داخلية يجب أن تحتوي على زر رجوع/إغلاق واضح داخل التطبيق بالإضافة إلى دعم زر الرجوع في الهاتف.\n' + (useSupabase ? 'اجعل الكود يدعم window.afSB للمزامنة مع Supabase عند توفره.\n' : '') + 'اسم المشروع: ' + name + '\nالنوع: ' + domain + '\nالمحرك: ' + selectedEngine + '\nالفكرة: ' + desc + '\nأعد ملف HTML الكامل فقط بدون أي شرح.' + (pStyleVal ? ' طراز التصميم: ' + pStyleVal : '');
-      let _pVal = 45;
-const _pMsgs = [
-  'جارٍ تصميم الهيكل والواجهات...',
-  'جارٍ كتابة أكواد HTML و CSS...',
-  'جارٍ برمجة الوظائف التفاعلية (JS)...',
-  'جارٍ ضبط التنسيق العربي (RTL)...',
-  'جارٍ مراجعة الكود وتحسين الأداء...'
-];
-let _pIdx = 0;
-setGenProgress(true, 45, 'جارٍ البناء عبر الذكاء الاصطناعي...');
-const _pTimer = setInterval(() => {
-  if (_pVal < 82) {
-    _pVal += Math.floor(Math.random() * 4) + 2;
-    if (_pVal > 82) _pVal = 82;
-    const msg = _pMsgs[Math.min(_pIdx, _pMsgs.length - 1)];
-    if (_pVal % 2 === 0) _pIdx++;
-    setGenProgress(true, _pVal, msg);
-  }
-}, 1400);
-try {
-  code = await callGemini(gemKey, prompt);
-} finally {
-  clearInterval(_pTimer);
-}
-      setGenProgress(true, 85, 'تم اجتياز فحص الجودة — جارٍ الحفظ...');
+      const cached = loadModelsCache(gemKey);
+      setGenProgress(true, 18, cached ? ('الاتصال المباشر بـ ' + (cached.preferred || cached.models[0]) + '...') : 'اكتشاف أسرع موديل متاح...');
+      code = await callGemini(gemKey, prompt, {
+        signal: activeGenController.signal,
+        onAttempt: (a) => {
+          if (a > 1) setGenProgress(true, 30, '🔄 تصحيح تلقائي لضمان خلو الكود من الأخطاء...');
+        },
+        onModel: (m, isStream) => {
+          activeModel = m;
+          if (metaModel) metaModel.textContent = 'model: ' + m + (isStream ? ' ⚡' : '');
+          setGenProgress(true, 24, isStream ? ('بث مباشر من ' + m + '...') : ('انتظار رد ' + m + '...'));
+        },
+        onChunk: (fullTxt) => {
+          latestText = fullTxt;
+          if (!rafId) rafId = requestAnimationFrame(flushStreamUI);
+        }
+      });
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      setGenProgress(true, 92, 'تم اجتياز فحص الجودة — جارٍ فصل الملفات...');
       source = 'gemini';
-      toast('تم البناء واجتياز فحص الجودة بنجاح ✓');
+      toast('تم البناء وفصل الملفات بنجاح ✓');
     } catch (e) {
-      setGenProgress(true, 75, 'تعذّر الاتصال — جارٍ بناء قالب محلي بديل...');
-      logDiag('Fallback to offline: ' + e.message);
-      toast('تعذّر Gemini (' + e.message + ') — تم بناء قالب محلي');
-      code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (e && e.name === 'AbortError') {
+        cancelled = true;
+      } else {
+        setGenProgress(true, 75, 'تعذّر الاتصال — جارٍ بناء قالب محلي بديل...');
+        logDiag('Fallback to offline: ' + e.message);
+        toast('تعذّر Gemini (' + e.message + ') — تم بناء قالب محلي');
+        code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
+      }
+    } finally {
+      activeGenController = null;
+      if (cancelBtn) cancelBtn.style.display = 'none';
     }
   } else {
-    setGenProgress(true, 70, 'جارٍ بناء قالب ذكي أوفلاين...');
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    if (metaModel) metaModel.textContent = 'model: offline-template';
+    setGenProgress(true, 70, 'جارٍ بناء قالب ذكي متعدد الملفات أوفلاين...');
     code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
-    toast('تم بناء قالب ذكي أوفلاين ✓');
+    toast('تم بناء قالب ذكي متعدد الملفات ✓');
   }
 
+  if (cancelled) {
+    clearInterval(elapsedTimer);
+    setGenProgress(false, 0, '');
+    return;
+  }
+
+  const files = splitHtmlIntoFiles(code);
   const project = {
     id: pid, name, domain, desc, source, version: 1,
-    useSupabase, useAuth, engine: selectedEngine, code,
+    useSupabase, useAuth, engine: selectedEngine,
+    code,
+    files,
     sql: buildSQL(domain, name), assets: [],
     updatedAt: new Date().toLocaleString('ar-IQ')
   };
+  project.code = compileProjectBundle(project);
   try {
     await idbPut('projects', project);
   } catch (dbErr) {
+    clearInterval(elapsedTimer);
     setGenProgress(false, 0, '');
     logDiag('IDB save error: ' + dbErr.message);
     return toast('تعذّر حفظ المشروع محلياً: ' + dbErr.message);
   }
-  setGenProgress(true, 100, 'اكتمل البناء! جارٍ فتح الاستوديو...');
-  setTimeout(() => { setGenProgress(false, 0, ''); openInStudio(project); }, 250);
+  clearInterval(elapsedTimer);
+  setGenProgress(true, 100, 'اكتمل البناء (' + Object.keys(project.files).length + ' ملفات)! جارٍ فتح الاستوديو...');
+  requestAnimationFrame(() => {
+    setTimeout(() => { setGenProgress(false, 0, ''); openInStudio(project); }, 200);
+  });
 }
 
 
@@ -1383,48 +2353,62 @@ async function modifyCodeWithAI() {
   if (!req) return toast('اكتب التعديل المطلوب أولاً');
   if (!gemKey) { go('vSettings'); return toast('أضف Gemini API Key في الإعدادات أولاً'); }
   toast('جارٍ تطبيق التعديل مع فحص الجودة...');
+  setStudioStreamStatus('⚡ جارٍ تطبيق التعديل بالذكاء الاصطناعي...');
   try {
+    const bundle = compileProjectBundle(activeProject);
     saveStudioHistory();
-    pushHistory(activeProject.code, 'قبل تعديل AI');
-    const prompt = 'هذا كود HTML حالي:\n' + activeProject.code + '\n\nالمطلوب تعديله أو إضافته:\n' + req + '\n\nقواعد إلزامية: ممنوع استخدام alert() أو prompt() أو confirm() أو أزرار شكلية. كل زر وميزة يجب أن تعمل فعلياً عبر نوافذ (Modal) أو صفحات داخلية مع حفظ البيانات في localStorage.\nأعد ملف HTML الكامل بعد التعديل فقط بدون أي شرح.';
-    const newCode = await callGemini(gemKey, prompt);
-    activeProject.code = newCode;
+    pushHistory(bundle, 'قبل تعديل AI');
+    const prompt = 'هذا كود HTML حالي:\n' + bundle + '\n\nالمطلوب تعديله أو إضافته:\n' + req + '\n\nقواعد إلزامية: ممنوع استخدام alert() أو prompt() أو confirm() أو أزرار شكلية. كل زر وميزة يجب أن تعمل فعلياً عبر نوافذ (Modal) أو صفحات داخلية مع حفظ البيانات في localStorage.\nأعد ملف HTML الكامل بعد التعديل فقط بدون أي شرح.';
+    const newCode = await callGemini(gemKey, prompt, {
+      onModel: (m, isStream) => setStudioStreamStatus((isStream ? '⚡ بث حي عبر ' : '⏳ تعديل عبر ') + m + '...')
+    });
+    syncProjectFromBundle(activeProject, newCode);
     activeProject.source = 'gemini';
     activeProject.version = (activeProject.version || 1) + 1;
-    activeCodeTab = 'html';
-    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'html'));
-    document.getElementById('codeEditor').value = newCode;
+    activeCodeTab = 'index.html';
+    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+    document.getElementById('codeEditor').value = activeProject.files['index.html'];
     await saveCodeChanges(true);
     if (reqEl) reqEl.value = '';
     const srcEl = document.getElementById('studioSource');
     if (srcEl) srcEl.textContent = '🤖 Gemini AI';
     const verEl = document.getElementById('studioVer');
     if (verEl) verEl.textContent = 'v' + activeProject.version;
+    updateCodeBreadcrumb();
+    renderFilesExplorer();
+    setStudioStreamStatus('', false);
     toast('تم تعديل الكود واجتياز فحص الجودة ✓');
   } catch (e) {
+    setStudioStreamStatus('❌ فشل التعديل: ' + e.message, true);
     toast('فشل التعديل: ' + e.message);
   }
 }
 
 function openInStudio(p) {
   activeProject = p;
-  activeCodeTab = 'html';
+  ensureProjectFiles(activeProject);
+  activeProject.code = compileProjectBundle(activeProject);
+  activeCodeTab = 'index.html';
   if (!activeProject.version) activeProject.version = 1;
   codeHistory = [];
   const cnt = document.getElementById('histCount');
   if (cnt) cnt.textContent = '0';
   if (!activeProject.assets) activeProject.assets = [];
   resetConsole();
+  setDbgStatus('', false);
+  setStudioStreamStatus('', false);
   document.getElementById('studioTitle').textContent = p.name;
   document.getElementById('studioVer').textContent = 'v' + p.version;
   document.getElementById('studioEngine').textContent = (p.engine || 'web').toUpperCase();
   const srcEl = document.getElementById('studioSource');
   if (srcEl) srcEl.textContent = p.source === 'gemini' ? '🤖 Gemini AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي');
-  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'html'));
-  document.getElementById('codeEditor').value = p.code;
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+  document.getElementById('codeEditor').value = activeProject.files['index.html'] || '';
+  updateCodeBreadcrumb();
   updateCodeStats();
   document.getElementById('sqlEditor').value = p.sql || '';
-  document.getElementById('previewFrame').srcdoc = activeProject.code;
+  document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
+  renderFilesExplorer();
   renderAssets();
   go('vStudio');
   switchSub('preview');
@@ -1432,12 +2416,15 @@ function openInStudio(p) {
 
 async function saveCodeChanges(skipHistory = false) {
   if (!activeProject) return toast('اختر مشروعاً أولاً');
-  if (!skipHistory) pushHistory(activeProject.code, 'حفظ يدوي');
+  if (!skipHistory) pushHistory(compileProjectBundle(activeProject), 'حفظ يدوي');
   applyEditorToProject();
+  activeProject.code = compileProjectBundle(activeProject);
   activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
   await idbPut('projects', activeProject);
-  document.getElementById('previewFrame').srcdoc = activeProject.code;
+  resetConsole();
+  document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
   updateCodeStats();
+  renderFilesExplorer();
   toast('تم الحفظ وتحديث المعاينة ✓');
 }
 async function undoCode() {
@@ -1445,10 +2432,11 @@ async function undoCode() {
   const prev = codeHistory.shift();
   const cnt = document.getElementById('histCount');
   if (cnt) cnt.textContent = String(codeHistory.length);
-  activeProject.code = prev.code;
-  activeCodeTab = 'html';
-  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'html'));
-  document.getElementById('codeEditor').value = activeProject.code;
+  syncProjectFromBundle(activeProject, prev.code);
+  activeCodeTab = 'index.html';
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+  document.getElementById('codeEditor').value = activeProject.files['index.html'] || '';
+  updateCodeBreadcrumb();
   await saveCodeChanges(true);
   toast('تم التراجع للنسخة السابقة ↩️');
 }
@@ -1509,7 +2497,7 @@ async function publishOTA() {
   if (!repo || !token) { go('vSettings'); return toast('أضف اسم المستودع وGitHub Token أولاً'); }
   const nextVer = (activeProject.version || 1) + 1;
   activeProject.version = nextVer;
-  const finalHtml = injectRuntime(activeProject.code, activeProject);
+  const finalHtml = injectRuntime(compileProjectBundle(activeProject), activeProject);
   toast('جارٍ نشر التحديث v' + nextVer + ' عن بُعد...');
   try {
     const codePath = 'ota/' + activeProject.id + '/index.html';
@@ -1621,14 +2609,23 @@ async function delAsset(i) {
 
 function exportHtml() {
   if (!activeProject) return toast('اختر مشروعاً أولاً');
-  downloadBlob(new Blob([injectRuntime(activeProject.code, activeProject)], { type: 'text/html;charset=utf-8' }), (activeProject.name || 'app') + '.html');
-  toast('تم تحميل ملف HTML مع نظام Safe OTA ✓');
+  downloadBlob(new Blob([injectRuntime(compileProjectBundle(activeProject), activeProject)], { type: 'text/html;charset=utf-8' }), (activeProject.name || 'app') + '.html');
+  toast('تم تحميل ملف HTML واحد مع نظام Safe OTA ✓');
 }
 async function exportZip() {
   if (!activeProject) return toast('اختر مشروعاً أولاً');
   if (typeof JSZip === 'undefined') return toast('تعذّر تحميل JSZip — استخدم تحميل HTML');
+  applyEditorToProject();
+  const files = ensureProjectFiles(activeProject);
   const zip = new JSZip();
-  zip.file('index.html', injectRuntime(activeProject.code, activeProject));
+  const names = Object.keys(files);
+  names.forEach(fname => {
+    if (fname === 'index.html') {
+      zip.file('index.html', injectRuntime(files['index.html'], activeProject));
+    } else {
+      zip.file(fname, String(files[fname] || ''));
+    }
+  });
   if (activeProject.sql) zip.file('schema.sql', activeProject.sql);
   if (activeProject.assets && activeProject.assets.length) {
     const folder = zip.folder('assets');
@@ -1639,7 +2636,7 @@ async function exportZip() {
     });
   }
   downloadBlob(await zip.generateAsync({ type: 'blob' }), (activeProject.name || 'app') + '.zip');
-  toast('تم تصدير حزمة ZIP ✓');
+  toast('تم تصدير مشروع متعدد الملفات (' + names.length + ' ملفات) داخل ZIP ✓');
 }
 
 async function pushToGitHub() {
@@ -1649,7 +2646,7 @@ async function pushToGitHub() {
   if (!repo || !token) { go('vSettings'); return toast('أضف اسم المستودع وGitHub Token أولاً'); }
   toast('جارٍ رفع الكود لبناء APK...');
   try {
-    await ghPutFile(repo, token, 'www/index.html', injectRuntime(activeProject.code, activeProject), 'AppForge V30.3 APK: ' + activeProject.name);
+    await ghPutFile(repo, token, 'www/index.html', injectRuntime(compileProjectBundle(activeProject), activeProject), 'AppForge V30.3 APK: ' + activeProject.name);
     logDiag('GitHub APK push OK: ' + activeProject.name);
     toast('تم الرفع! بدأ بناء APK في GitHub Actions ✓');
   } catch (e) {
@@ -1680,7 +2677,8 @@ async function renderProjects() {
   }
   box.innerHTML = list.map(p => {
     const safeId = escapeHtml(p.id);
-    return '<div class="proj-item"><div class="proj-head"><div class="proj-title">' + escapeHtml(p.name) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;"><span class="tag">v' + (p.version || 1) + '</span>' + (p.useSupabase ? '<span class="tag">☁️</span>' : '') + (p.useAuth ? '<span class="tag">🔐</span>' : '') + '<span class="tag">' + (p.source === 'gemini' ? '🤖 AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي')) + '</span></div></div><div class="hint" style="margin:4px 0 8px;">' + escapeHtml(p.desc || 'بدون وصف') + ' · ' + escapeHtml(p.updatedAt || '') + '</div><div class="row wrap-row"><button class="btn btn-primary btn-sm" style="flex:1 1 130px;" data-id="' + safeId + '" onclick="openById(this.dataset.id)">فتح في الاستوديو</button><button class="btn btn-ghost btn-sm" style="flex:0 0 auto;min-width:44px;" data-id="' + safeId + '" onclick="dupProj(this.dataset.id)" title="نسخ المشروع">📋</button><button class="btn btn-ghost btn-sm" style="flex:0 0 auto;min-width:44px;" data-id="' + safeId + '" onclick="exportSingleProject(this.dataset.id)" title="تصدير المشروع">📤</button><button class="btn btn-danger btn-sm" style="flex:0 0 auto;min-width:52px;" data-id="' + safeId + '" onclick="delProj(this.dataset.id)">حذف</button></div></div>';
+    const fileCount = (p.files && typeof p.files === 'object') ? Object.keys(p.files).length : 3;
+    return '<div class="proj-item"><div class="proj-head"><div class="proj-title">' + escapeHtml(p.name) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;"><span class="tag">v' + (p.version || 1) + '</span><span class="tag">📁 ' + fileCount + '</span>' + (p.useSupabase ? '<span class="tag">☁️</span>' : '') + (p.useAuth ? '<span class="tag">🔐</span>' : '') + '<span class="tag">' + (p.source === 'gemini' ? '🤖 AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي')) + '</span></div></div><div class="hint" style="margin:4px 0 8px;">' + escapeHtml(p.desc || 'بدون وصف') + ' · ' + escapeHtml(p.updatedAt || '') + '</div><div class="row wrap-row"><button class="btn btn-primary btn-sm" style="flex:1 1 130px;" data-id="' + safeId + '" onclick="openById(this.dataset.id)">فتح في الاستوديو</button><button class="btn btn-ghost btn-sm" style="flex:0 0 auto;min-width:44px;" data-id="' + safeId + '" onclick="dupProj(this.dataset.id)" title="نسخ المشروع">📋</button><button class="btn btn-ghost btn-sm" style="flex:0 0 auto;min-width:44px;" data-id="' + safeId + '" onclick="exportSingleProject(this.dataset.id)" title="تصدير المشروع">📤</button><button class="btn btn-danger btn-sm" style="flex:0 0 auto;min-width:52px;" data-id="' + safeId + '" onclick="delProj(this.dataset.id)">حذف</button></div></div>';
   }).join('');
 }
 async function openById(id) { const p = await idbGet('projects', id); if (p) openInStudio(p); }
@@ -1696,7 +2694,12 @@ async function delProj(id) {
     document.getElementById('codeEditor').value = '';
     document.getElementById('sqlEditor').value = '';
     document.getElementById('previewFrame').srcdoc = '';
+    resetConsole();
+    setDbgStatus('', false);
+    setStudioStreamStatus('', false);
+    updateCodeBreadcrumb();
     updateCodeStats();
+    renderFilesExplorer();
     renderAssets();
   }
   renderProjects();
@@ -1720,6 +2723,7 @@ async function dupProj(id) {
   const copy = Object.assign({}, p, {
     id: 'p_' + Date.now(),
     name: (p.name || 'مشروع') + ' (نسخة)',
+    files: p.files ? Object.assign({}, p.files) : splitHtmlIntoFiles(p.code || ''),
     assets: (p.assets || []).map(a => ({ ...a })),
     updatedAt: new Date().toLocaleString('ar-IQ')
   });
