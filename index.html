@@ -318,12 +318,12 @@
   @keyframes afShimmer{from{transform:translateX(-100%);}to{transform:translateX(100%);}}
 
   /* === In-App Modal === */
-  #afModalOverlay{
+  #afModalOverlay,#afSnapOverlay{
     position:fixed;inset:0;background:rgba(4,8,18,.78);z-index:12500;display:none;
     align-items:center;justify-content:center;
     padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   }
-  #afModalOverlay.show{display:flex;}
+  #afModalOverlay.show,#afSnapOverlay.show{display:flex;}
   .af-modal{
     width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);
     border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.6);
@@ -428,6 +428,37 @@
   .lite-warn.show{display:flex;}
   .lite-warn strong{color:#fcd34d;}
   #vStudio > .card:last-child{margin-bottom:20px;}
+
+  /* === Phase 5A: Architect Mode & Version Snapshots === */
+  .arch-panel{
+    display:none;margin-top:10px;background:#091020;border:1px solid rgba(139,92,246,.45);
+    border-radius:14px;padding:12px;
+  }
+  .arch-panel.show{display:block;}
+  .arch-msgs{
+    max-height:290px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    display:flex;flex-direction:column;gap:8px;margin:8px 0;padding:8px;
+    background:#040812;border:1px solid var(--line);border-radius:10px;
+  }
+  .arch-msg{
+    padding:9px 11px;border-radius:11px;font-size:12px;line-height:1.55;
+    white-space:pre-wrap;overflow-wrap:anywhere;max-width:92%;
+  }
+  .arch-msg.ai{
+    align-self:flex-start;background:#0f172a;border:1px solid rgba(6,182,212,.3);color:#e2e8f0;
+  }
+  .arch-msg.user{
+    align-self:flex-end;background:rgba(139,92,246,.2);border:1px solid rgba(139,92,246,.45);color:#f5f3ff;
+  }
+  .snap-list{display:flex;flex-direction:column;gap:7px;max-height:310px;overflow-y:auto;margin:8px 0;}
+  .snap-item{
+    background:#091020;border:1px solid var(--line);border-radius:10px;padding:9px 10px;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .snap-meta{min-width:0;flex:1 1 160px;}
+  .snap-meta strong{display:block;font-size:12px;color:#f8fafc;overflow-wrap:anywhere;}
+  .snap-meta small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;}
+  .snap-actions{display:flex;gap:5px;flex-shrink:0;}
 </style>
 </head>
 <body style="background:#070b14;color:#f8fafc;margin:0;">
@@ -448,6 +479,18 @@
     <div class="row wrap-row">
       <button type="button" class="btn btn-primary" id="afModalConfirm">تأكيد</button>
       <button type="button" class="btn btn-ghost" onclick="closeAppModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="afSnapOverlay" onclick="if(event.target===this) closeSnapshotsModal()">
+  <div class="af-modal" style="max-width:430px;" role="dialog" aria-modal="true">
+    <h3>🕰️ سجل النسخ (آلة الزمن)</h3>
+    <p>يحفظ آخر 10 نسخ كاملة من المشروع داخل قاعدة البيانات المحلية (IndexedDB) — استعد أي نسخة بضغطة زر.</p>
+    <div id="snapListContainer" class="snap-list"></div>
+    <div class="row wrap-row">
+      <button type="button" class="btn btn-ok btn-sm" onclick="saveManualSnapshot()">📸 حفظ نسخة الآن</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeSnapshotsModal()">إغلاق</button>
     </div>
   </div>
 </div>
@@ -574,6 +617,10 @@
           <input type="checkbox" id="optAuth" onchange="saveDraft()">
           <span>🔐 أضف شاشة تسجيل دخول وصلاحيات</span>
         </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="optTailwind" checked onchange="saveDraft()">
+          <span>✨ تصميم احترافي تلقائي (Tailwind CSS + أيقونات Lucide)</span>
+        </label>
 <label>4.5 طراز التصميم (اختياري)</label>
 <select id="pStyle" style="margin-bottom:8px;" onchange="saveDraft()">
   <option value="">تلقائي حسب الفكرة</option>
@@ -585,7 +632,26 @@
         <label>5. اشرح فكرتك بالتفصيل <span class="hint" id="draftBadge" style="display:inline;"></span></label>
         <textarea id="pDesc" placeholder="اشرح التطبيق أو الفكرة بالتفصيل..." oninput="saveDraft()"></textarea>
 
-        <button class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع وفتحه في الاستوديو</button>
+        <div class="row wrap-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-primary" onclick="generateProject()">⚡ توليد المشروع مباشرةً</button>
+          <button type="button" class="btn btn-ghost" onclick="startArchitectSession()">🧠 المبرمج المستشار (الخطة أولاً)</button>
+        </div>
+
+        <div id="architectPanel" class="arch-panel">
+          <div class="proj-head">
+            <strong style="font-size:13px;color:#c4b5fd;">🧠 المبرمج المستشار — مناقشة الخطة قبل الكود</strong>
+            <button type="button" class="btn btn-ghost btn-sm" style="width:auto;" onclick="closeArchitectPanel()">✖ إغلاق</button>
+          </div>
+          <div class="hint">يناقشك الذكاء الاصطناعي في الشاشات والتبويبات والجداول أولاً، ولا يبدأ كتابة الكود إلا بعد موافقتك.</div>
+          <div id="archMessages" class="arch-msgs"></div>
+          <div class="row wrap-row" style="margin-top:6px;">
+            <input id="archInput" type="text" placeholder="أجب على الأسئلة أو اطلب تعديل الخطة..." style="flex:1 1 170px;min-width:0;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnArchSend" style="flex:0 0 auto;width:auto;" onclick="sendArchitectReply()">📤 إرسال</button>
+          </div>
+          <div class="row wrap-row" style="margin-top:8px;">
+            <button type="button" class="btn btn-ok btn-sm" id="btnArchApprove" onclick="approveArchitectAndBuild()" disabled>✅ اعتماد الخطة وبدء البناء</button>
+          </div>
+        </div>
       </div>
               <div id="genProgressWrap" style="display:none;margin-top:10px;background:#091020;border:1px solid rgba(6,182,212,.4);border-radius:12px;padding:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;margin-bottom:6px;">
@@ -622,7 +688,8 @@
         <div class="proj-head" style="margin-bottom:8px;">
           <strong id="studioTitle" class="proj-title">لا يوجد مشروع مفتوح</strong>
           <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
-          <button class="tag" type="button" onclick="undoStudioChange()" style="cursor:pointer;">↩️ تراجع</button>
+            <button class="tag" type="button" onclick="openSnapshotsModal()" style="cursor:pointer;">🕰️ النسخ (<span id="snapCount">0</span>)</button>
+            <button class="tag" type="button" onclick="undoStudioChange()" style="cursor:pointer;">↩️ تراجع</button>
             <span class="tag" id="studioVer">v1</span>
             <span class="tag" id="studioSource">—</span>
             <span class="tag" id="studioEngine">—</span>
@@ -1042,7 +1109,7 @@ const DEFAULT_SB = {
   key: 'sb_publishable_WKg4bbnS40g0earUUyvuug_EeQFOBNr'
 };
 const DB_NAME = 'AppForgeV22DB';
-const DB_VER = 1;
+const DB_VER = 2;
 const DRAFT_KEY = 'af_builder_draft_v303';
 
 let db = null;
@@ -1441,6 +1508,10 @@ function openDB() {
       const d = e.target.result;
       if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' });
       if (!d.objectStoreNames.contains('settings')) d.createObjectStore('settings', { keyPath: 'k' });
+      if (!d.objectStoreNames.contains('snapshots')) {
+        const snapStore = d.createObjectStore('snapshots', { keyPath: 'id' });
+        snapStore.createIndex('projectId', 'projectId', { unique: false });
+      }
     };
     req.onsuccess = e => { db = e.target.result; resolve(db); };
     req.onerror = e => reject(e.target.error);
@@ -1477,6 +1548,163 @@ function idbDelete(store, key) {
     tx.oncomplete = () => res(true);
     tx.onerror = e => rej(e.target.error);
   });
+}
+
+// === آلة الزمن وسجل النسخ الدائم داخل IndexedDB (آخر 10 نسخ لكل مشروع) ===
+const MAX_SNAPSHOTS_PER_PROJECT = 10;
+
+function hasSnapshotsStore() {
+  return !!(db && db.objectStoreNames && db.objectStoreNames.contains('snapshots'));
+}
+
+async function listProjectSnapshots(projectId) {
+  if (!hasSnapshotsStore() || !projectId) return [];
+  try {
+    const all = await idbGetAll('snapshots');
+    return all
+      .filter(s => s && s.projectId === projectId)
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  } catch (_) {
+    return [];
+  }
+}
+
+async function saveProjectSnapshot(project, label = 'نسخة تلقائية') {
+  if (!hasSnapshotsStore() || !project || !project.id) return null;
+  try {
+    const filesCopy = Object.assign({}, ensureProjectFiles(project));
+    const totalChars = Object.values(filesCopy).reduce((sum, v) => sum + String(v || '').length, 0);
+    const snap = {
+      id: project.id + '_snap_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      projectId: project.id,
+      label: String(label || 'نسخة').slice(0, 60),
+      version: project.version || 1,
+      files: filesCopy,
+      sql: String(project.sql || ''),
+      plan: String(project.plan || ''),
+      usedModel: String(project.usedModel || ''),
+      usedLiteModel: !!project.usedLiteModel,
+      fileCount: Object.keys(filesCopy).length,
+      sizeKb: (totalChars / 1024).toFixed(1),
+      ts: Date.now(),
+      createdAt: new Date().toLocaleString('ar-IQ')
+    };
+    await idbPut('snapshots', snap);
+    const list = await listProjectSnapshots(project.id);
+    if (list.length > MAX_SNAPSHOTS_PER_PROJECT) {
+      for (const old of list.slice(MAX_SNAPSHOTS_PER_PROJECT)) {
+        await idbDelete('snapshots', old.id);
+      }
+    }
+    if (activeProject && activeProject.id === project.id) {
+      updateSnapBadge(Math.min(list.length, MAX_SNAPSHOTS_PER_PROJECT));
+    }
+    return snap;
+  } catch (e) {
+    logDiag('Snapshot save error: ' + (e.message || e));
+    return null;
+  }
+}
+
+function updateSnapBadge(count) {
+  const el = document.getElementById('snapCount');
+  if (el) el.textContent = String(count || 0);
+}
+
+async function refreshSnapBadgeForActive() {
+  if (!activeProject) { updateSnapBadge(0); return; }
+  const list = await listProjectSnapshots(activeProject.id);
+  updateSnapBadge(list.length);
+}
+
+async function renderSnapshotsList() {
+  const box = document.getElementById('snapListContainer');
+  if (!box) return;
+  if (!activeProject) {
+    box.innerHTML = '<div class="hint">افتح مشروعاً أولاً لعرض سجل نسخه.</div>';
+    return;
+  }
+  const list = await listProjectSnapshots(activeProject.id);
+  updateSnapBadge(list.length);
+  if (!list.length) {
+    box.innerHTML = '<div class="hint">لا توجد نسخ محفوظة لهذا المشروع بعد. اضغط «📸 حفظ نسخة الآن» لحفظ أول نسخة.</div>';
+    return;
+  }
+  box.innerHTML = list.map(s => {
+    const safeId = escapeHtml(s.id);
+    return '<div class="snap-item">'
+      + '<div class="snap-meta">'
+      + '<strong>v' + (s.version || 1) + ' — ' + escapeHtml(s.label || 'نسخة') + '</strong>'
+      + '<small>🕒 ' + escapeHtml(s.createdAt || '') + ' · ' + (s.fileCount || 0) + ' ملفات · ' + escapeHtml(s.sizeKb || '0') + ' KB</small>'
+      + '</div>'
+      + '<div class="snap-actions">'
+      + '<button type="button" class="btn btn-ok btn-sm" style="width:auto;" data-snap="' + safeId + '" onclick="restoreProjectSnapshot(this.dataset.snap)">↩️ استعادة</button>'
+      + '<button type="button" class="btn btn-danger btn-sm" style="width:auto;" data-snap="' + safeId + '" onclick="deleteProjectSnapshot(this.dataset.snap)" title="حذف النسخة">🗑️</button>'
+      + '</div></div>';
+  }).join('');
+}
+
+async function openSnapshotsModal() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  const ov = document.getElementById('afSnapOverlay');
+  if (ov) ov.classList.add('show');
+  await renderSnapshotsList();
+}
+
+function closeSnapshotsModal() {
+  const ov = document.getElementById('afSnapOverlay');
+  if (ov) ov.classList.remove('show');
+}
+
+async function saveManualSnapshot() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  applyEditorToProject();
+  await saveProjectSnapshot(activeProject, 'نسخة يدوية');
+  await renderSnapshotsList();
+  toast('📸 تم حفظ نسخة كاملة في سجل المشروع ✓');
+}
+
+async function restoreProjectSnapshot(snapId) {
+  if (!activeProject || !snapId) return;
+  try {
+    const snap = await idbGet('snapshots', snapId);
+    if (!snap || snap.projectId !== activeProject.id) return toast('النسخة غير موجودة');
+    await saveProjectSnapshot(activeProject, 'نسخة أمان قبل الاستعادة');
+    activeProject.files = Object.assign({}, snap.files || {});
+    activeProject.sql = String(snap.sql || '');
+    activeProject.plan = String(snap.plan || '');
+    activeProject.usedModel = String(snap.usedModel || '');
+    activeProject.usedLiteModel = !!snap.usedLiteModel;
+    activeProject.code = compileProjectBundle(activeProject);
+    activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+    await idbPut('projects', activeProject);
+    activeCodeTab = 'index.html';
+    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+    const ed = document.getElementById('codeEditor');
+    if (ed) ed.value = activeProject.files['index.html'] || '';
+    const sqlEd = document.getElementById('sqlEditor');
+    if (sqlEd) sqlEd.value = activeProject.sql;
+    updateCodeBreadcrumb();
+    updateCodeStats();
+    renderFilesExplorer();
+    renderDatabaseTab();
+    setLiteModelWarning(!!activeProject.usedLiteModel, activeProject.usedModel);
+    resetConsole();
+    resetVisualSelectionUI();
+    document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
+    await renderSnapshotsList();
+    closeSnapshotsModal();
+    toast('✓ تمت استعادة النسخة «' + (snap.label || '') + '» بنجاح');
+  } catch (e) {
+    toast('فشل استعادة النسخة: ' + e.message);
+  }
+}
+
+async function deleteProjectSnapshot(snapId) {
+  if (!snapId) return;
+  await idbDelete('snapshots', snapId);
+  await renderSnapshotsList();
+  toast('تم حذف النسخة');
 }
 
 function toast(msg) {
@@ -1734,6 +1962,7 @@ async function commitVisualBodyExport(d) {
     return toast('ملف index.html لا يحتوي على وسم <body> قياسي للحفظ التلقائي');
   }
   pushHistory(compileProjectBundle(activeProject), 'قبل التعديل المرئي');
+  await saveProjectSnapshot(activeProject, 'قبل التعديل المرئي');
   activeProject.files['index.html'] = mergeBodyIntoHtml(currentIdx, d.html || '');
   activeProject.code = compileProjectBundle(activeProject);
   activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
@@ -1867,6 +2096,7 @@ function saveDraft() {
       style: document.getElementById('pStyle')?.value || '',
       useSupabase: !!document.getElementById('optSupabase')?.checked,
       useAuth: !!document.getElementById('optAuth')?.checked,
+      useModernUi: document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true,
       engine: selectedEngine,
       preset: selectedPreset
     };
@@ -1886,6 +2116,7 @@ function loadDraft() {
     if (typeof d.style === 'string' && document.getElementById('pStyle')) document.getElementById('pStyle').value = d.style;
     if (typeof d.useSupabase === 'boolean' && document.getElementById('optSupabase')) document.getElementById('optSupabase').checked = d.useSupabase;
     if (typeof d.useAuth === 'boolean' && document.getElementById('optAuth')) document.getElementById('optAuth').checked = d.useAuth;
+    if (typeof d.useModernUi === 'boolean' && document.getElementById('optTailwind')) document.getElementById('optTailwind').checked = d.useModernUi;
     if (d.engine) {
       selectedEngine = d.engine;
       document.querySelectorAll('#engineGrid .eng').forEach(x => x.classList.toggle('active', x.dataset.engine === d.engine));
@@ -2336,10 +2567,79 @@ const STRICT_SYSTEM_PROMPT = [
   '3. يُمنع إرجاع واجهة شكلية أو أزرار بدون دوال تفاعلية شغالة 100% — كل زر وأيقونة وتبويب وإعداد يجب أن يؤدي وظيفة حقيقية داخل التطبيق.',
   '4. يُمنع تماماً استخدام alert() أو prompt() أو confirm() أو كلمة "قريباً" — استبدلها دائماً بنوافذ منبثقة (Modal) وتنبيهات (Toast) داخلية.',
   '5. التزم بالتجاوب الكامل مع Android وiOS والكمبيوتر (viewport-fit=cover، box-sizing:border-box، min-height:100dvh، env(safe-area-inset-*)، وحقول font-size:16px لمنع تكبير iOS).',
-  '6. عند الحاجة للصوت استخدم Web Audio API (AudioContext واحد singleton مع resume) وwindow.speechSynthesis بأمان بدون روابط خارجية هشة.',
-  '7. عند عرض أي بيانات نصية من المستخدم داخل HTML استخدم دالة escapeHtml لمنع XSS.',
-  '8. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.'
+  '6. عند تفعيل التصميم الحديث استخدم Tailwind CSS (`<script src="https://cdn.tailwindcss.com"><\/script>`) مع أيقونات Lucide (`<script src="https://unpkg.com/lucide@latest"><\/script>` و`lucide.createIcons()`) لبناء واجهة عصرية فاخرة بتدرجات وظلال وتناسق احترافي.',
+  '7. عند الحاجة للصوت استخدم Web Audio API (AudioContext واحد singleton مع resume) وwindow.speechSynthesis بأمان بدون روابط خارجية هشة.',
+  '8. عند عرض أي بيانات نصية من المستخدم داخل HTML استخدم دالة escapeHtml لمنع XSS.',
+  '9. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.'
 ].join('\n');
+
+// === تضمين Tailwind CSS و Lucide Icons تلقائياً (Phase 5A) ===
+function ensureModernUiLibs(html, enabled = true) {
+  let out = String(html || '');
+  if (!enabled) return out;
+  const toAdd = [];
+  if (!/cdn\.tailwindcss\.com/i.test(out)) {
+    toAdd.push('<script src="https://cdn.tailwindcss.com"><\/script>');
+  }
+  if (!/unpkg\.com\/lucide|lucide@latest|lucide\.min\.js/i.test(out)) {
+    toAdd.push('<script src="https://unpkg.com/lucide@latest"><\/script>');
+  }
+  if (!toAdd.length) return out;
+  const block = toAdd.join('\n');
+  if (/<\/head>/i.test(out)) return out.replace(/<\/head>/i, () => block + '\n</head>');
+  if (/<head[^>]*>/i.test(out)) return out.replace(/<head[^>]*>/i, m => m + '\n' + block);
+  return block + '\n' + out;
+}
+
+// === الذاكرة البرمجية للمشروع (Project Context Summary - Phase 5A) ===
+function extractJsFunctions(jsCode) {
+  const src = String(jsCode || '');
+  const found = [];
+  const seen = new Set();
+  const re1 = /(?:async\s+)?function\s+([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(/g;
+  const re2 = /(?:const|let|var)\s+([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[a-zA-Z_$][a-zA-Z0-9_$]*)\s*=>/g;
+  let m;
+  while ((m = re1.exec(src)) !== null) {
+    if (!seen.has(m[1])) { seen.add(m[1]); found.push(m[1] + '()'); }
+  }
+  while ((m = re2.exec(src)) !== null) {
+    if (!seen.has(m[1])) { seen.add(m[1]); found.push(m[1] + '()'); }
+  }
+  return found.slice(0, 60);
+}
+
+function extractSqlTablesSummary(sqlText) {
+  const src = String(sqlText || '');
+  const tables = [];
+  const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([\s\S]*?)\);/gi;
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const cols = m[2].split(',').map(c => c.trim().split(/\s+/)[0]).filter(c => c && !/^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT)$/i.test(c));
+    tables.push(m[1] + '(' + cols.slice(0, 12).join(', ') + ')');
+  }
+  return tables;
+}
+
+function buildProjectContextSummary(project) {
+  if (!project) return '';
+  const files = ensureProjectFiles(project);
+  const fileEntries = Object.keys(files).map(name => name + ' (' + String(files[name] || '').length + ' chars)');
+  const tables = extractSqlTablesSummary(project.sql || '');
+  const jsFuncs = extractJsFunctions(files['app.js'] || '');
+  const domC = typeof extractDomContract === 'function' ? extractDomContract(files['index.html'] || '') : { ids: [], handlers: [] };
+  const planSnippet = String(project.plan || files['PLAN.md'] || '').trim().slice(0, 600);
+  const lines = [
+    '=== الذاكرة البرمجية للمشروع (لا تحذف أو تكسر هذه المكونات!) ===',
+    '- المشروع: ' + (project.name || 'بدون اسم') + ' | النوع: ' + (project.domain || 'auto') + ' | المحرك: ' + (project.engine || 'web') + ' | Supabase: ' + (project.useSupabase ? 'مفعّل' : 'غير مفعّل'),
+    '- الملفات الحالية: ' + fileEntries.join(', '),
+    tables.length ? ('- جداول schema.sql: ' + tables.join(' | ')) : '- جداول schema.sql: لا توجد (حفظ محلي localStorage)',
+    jsFuncs.length ? ('- أهم الدوال الموجودة في app.js: ' + jsFuncs.join(', ')) : '',
+    domC.ids.length ? ('- أبرز معرّفات DOM (IDs): ' + domC.ids.slice(0, 40).join(', ')) : '',
+    domC.handlers.length ? ('- معالجات الأحداث المستخدمة: ' + domC.handlers.slice(0, 30).join(', ')) : '',
+    planSnippet ? ('- ملخص الخطة:\n' + planSnippet) : ''
+  ].filter(Boolean);
+  return lines.join('\n');
+}
 
 const LITE_MODEL_WARN_MSG = 'تم استخدام نموذج خفيف (قد تكون النتيجة مبسطة) — أضف مفتاحاً ثانياً أو بدّل المزوّد لنتائج احترافية';
 
@@ -3237,7 +3537,9 @@ async function fixErrorsWithAI(specificIdx = null) {
     const bundle = compileProjectBundle(activeProject);
     saveStudioHistory();
     pushHistory(bundle, 'قبل إصلاح الأخطاء بالذكاء');
-    const prompt = 'لديك كود تطبيق HTML/CSS/JS كامل ظهرت فيه الأخطاء التالية وقت التشغيل:\n' + errSummary + '\n\nالكود الحالي:\n' + bundle + '\n\nالمطلوب: أصلح كل هذه الأخطاء بدقة بدون حذف أو تعطيل أي ميزة، وممنوع alert/prompt/confirm. أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح.';
+    await saveProjectSnapshot(activeProject, 'قبل إصلاح الأخطاء');
+    const ctxSummary = buildProjectContextSummary(activeProject);
+    const prompt = ctxSummary + '\n\nلديك كود تطبيق HTML/CSS/JS كامل ظهرت فيه الأخطاء التالية وقت التشغيل:\n' + errSummary + '\n\nالكود الحالي:\n' + bundle + '\n\nالمطلوب: أصلح كل هذه الأخطاء بدقة بدون حذف أو تعطيل أي ميزة أو دالة أو معرّف DOM، وممنوع alert/prompt/confirm. أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح.';
     const fixed = await callGemini(key, prompt, {
       onModel: (m, isStream) => setDbgStatus('🩹 ' + (isStream ? 'بث حي' : 'جارٍ الإصلاح') + ' عبر ' + m + '...'),
       onChunk: (fullTxt) => {
@@ -3937,7 +4239,9 @@ async function refineActiveProject() {
   let curModel = '';
   try {
     const bundle = compileProjectBundle(activeProject);
-    const refinePrompt = 'لديك كود HTML كامل يعمل حالياً. نفّذ هذا التعديل فقط بدون حذف أو تعطيل أي ميزة موجودة، وأعد الكود الكامل فقط بدون شرح:\n' + req + '\n\nالكود الحالي:\n' + bundle;
+    await saveProjectSnapshot(activeProject, 'قبل تعديل: ' + req.slice(0, 30));
+    const ctxSummary = buildProjectContextSummary(activeProject);
+    const refinePrompt = ctxSummary + '\n\nلديك كود HTML كامل يعمل حالياً. نفّذ هذا التعديل فقط بدون حذف أو تعطيل أي ميزة أو دالة أو معرّف DOM موجود، وأعد الكود الكامل فقط بدون شرح:\n' + req + '\n\nالكود الحالي:\n' + bundle;
     const updated = await callGemini(gemKey, refinePrompt, {
       onModel: (m, isStream) => {
         curModel = m;
@@ -4139,50 +4443,59 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     onUsedModel: trackModel
   };
 
-  // --- المرحلة 1/3: خطة الميزات وهيكل المشروع + schema.sql ---
-  setGenStageUI(1, []);
-  if (cb.onStage) cb.onStage(1, 10, 'المرحلة 1/3: تخطيط هيكل المشروع والميزات وملف schema.sql...');
-  let planText = '';
-  let finalSql = ctx.defaultSql;
-  try {
-    const p1 = 'أنت مهندس معماري برمجي. أنتج خطة تنفيذية دقيقة ومختصرة لمشروع ويب عربي + مخطط SQL.\n'
-      + 'المشروع: ' + ctx.name + '\n'
-      + 'القالب: ' + ctx.preset + '\n'
-      + 'النوع: ' + ctx.domain + '\n'
-      + 'المحرك: ' + ctx.engine + '\n'
-      + 'ربط Supabase: ' + (ctx.useSupabase ? 'مفعّل' : 'غير مفعّل') + (ctx.useAuth ? ' مع تسجيل دخول' : '') + '\n'
-      + (ctx.style ? 'طراز التصميم: ' + ctx.style + '\n' : '')
-      + 'وصف المستخدم: ' + ctx.desc + '\n\n'
-      + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
-      + '<<<PLAN>>>\n'
-      + '- قائمة جميع الشاشات/التبويبات المطلوبة بدون اختصار\n'
-      + '- قائمة البطاقات والنماذج والنوافذ المنبثقة (Modals)\n'
-      + '- قائمة جميع الأزرار والدوال التفاعلية المطلوبة\n'
-      + '- نموذج البيانات ومفاتيح localStorage ببادئة app_' + ctx.pid + '_\n'
-      + '<<<END:PLAN>>>\n'
-      + '<<<SQL>>>\n'
-      + (ctx.useSupabase ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
-      + '\n<<<END:SQL>>>';
-    const r1 = await callAiWithAutoContinue(gemKey, p1, Object.assign({}, baseOpts, {
-      temperature: 0.2,
-      maxOutputTokens: 8192,
-      maxContinuations: 1,
-      isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
-    }));
-    stageModels.push('1:' + r1.model);
-    planText = parseTaggedBlock(r1.text, 'PLAN') || stripFence(r1.text).slice(0, 2500);
-    const sqlCandidate = parseTaggedBlock(r1.text, 'SQL');
-    if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
-      finalSql = sqlCandidate;
+  // --- المرحلة 1/3: خطة الميزات وهيكل المشروع + schema.sql (تُتخطّى عند اعتماد خطة المبرمج المستشار) ---
+  let planText = String(ctx.approvedPlan || '').trim();
+  let finalSql = String(ctx.approvedSql || ctx.defaultSql || '');
+  if (planText) {
+    setGenStageUI(2, [1]);
+    logDiag('Stage 1/3 skipped (using approved Architect Mode plan, ' + planText.length + ' chars)');
+  } else {
+    setGenStageUI(1, []);
+    if (cb.onStage) cb.onStage(1, 10, 'المرحلة 1/3: تخطيط هيكل المشروع والميزات وملف schema.sql...');
+    try {
+      const p1 = 'أنت مهندس معماري برمجي. أنتج خطة تنفيذية دقيقة ومختصرة لمشروع ويب عربي + مخطط SQL.\n'
+        + 'المشروع: ' + ctx.name + '\n'
+        + 'القالب: ' + ctx.preset + '\n'
+        + 'النوع: ' + ctx.domain + '\n'
+        + 'المحرك: ' + ctx.engine + '\n'
+        + 'ربط Supabase: ' + (ctx.useSupabase ? 'مفعّل' : 'غير مفعّل') + (ctx.useAuth ? ' مع تسجيل دخول' : '') + '\n'
+        + (ctx.style ? 'طراز التصميم: ' + ctx.style + '\n' : '')
+        + 'وصف المستخدم: ' + ctx.desc + '\n\n'
+        + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
+        + '<<<PLAN>>>\n'
+        + '- قائمة جميع الشاشات/التبويبات المطلوبة بدون اختصار\n'
+        + '- قائمة البطاقات والنماذج والنوافذ المنبثقة (Modals)\n'
+        + '- قائمة جميع الأزرار والدوال التفاعلية المطلوبة\n'
+        + '- نموذج البيانات ومفاتيح localStorage ببادئة app_' + ctx.pid + '_\n'
+        + '<<<END:PLAN>>>\n'
+        + '<<<SQL>>>\n'
+        + (ctx.useSupabase ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
+        + '\n<<<END:SQL>>>';
+      const r1 = await callAiWithAutoContinue(gemKey, p1, Object.assign({}, baseOpts, {
+        temperature: 0.2,
+        maxOutputTokens: 8192,
+        maxContinuations: 1,
+        isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
+      }));
+      stageModels.push('1:' + r1.model);
+      planText = parseTaggedBlock(r1.text, 'PLAN') || stripFence(r1.text).slice(0, 2500);
+      const sqlCandidate = parseTaggedBlock(r1.text, 'SQL');
+      if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
+        finalSql = sqlCandidate;
+      }
+      logDiag('Stage 1/3 complete (' + r1.model + ', plan=' + planText.length + ' chars)');
+    } catch (e1) {
+      if (e1 && e1.name === 'AbortError') throw e1;
+      logDiag('Stage 1/3 soft fallback: ' + e1.message);
+      planText = 'مشروع: ' + ctx.name + '\nالوصف: ' + ctx.desc + '\nالنوع: ' + ctx.domain + '\nالمحرك: ' + ctx.engine;
     }
-    logDiag('Stage 1/3 complete (' + r1.model + ', plan=' + planText.length + ' chars)');
-  } catch (e1) {
-    if (e1 && e1.name === 'AbortError') throw e1;
-    logDiag('Stage 1/3 soft fallback: ' + e1.message);
-    planText = 'مشروع: ' + ctx.name + '\nالوصف: ' + ctx.desc + '\nالنوع: ' + ctx.domain + '\nالمحرك: ' + ctx.engine;
   }
 
   const primaryTable = extractPrimaryTableName(finalSql) || ctx.primaryTable || 'items';
+  const useModernUi = ctx.useModernUi !== false;
+  const modernUiRule2 = useModernUi
+    ? '- التصميم الاحترافي (Tailwind CSS + Lucide Icons): أضف داخل <head> كلا المكتبتين: <script src="https://cdn.tailwindcss.com"><\/script> و <script src="https://unpkg.com/lucide@latest"><\/script> واستخدم كلاسات Tailwind الحديثة (تدرجات، زجاجية backdrop-blur، حدود ناعمة border-slate-800، ظلال، شبكة grid/flex متجاوبة، تباين واضح) مع أيقونات <i data-lucide="..."></i> أنيقة في الهيدر والتبويبات والأزرار والبطاقات.\n'
+    : '';
 
   // --- المرحلة 2/3: ملفات التصميم الكاملة (index.html + style.css) ---
   setGenStageUI(2, [1]);
@@ -4194,6 +4507,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     + '- فكرة المستخدم الكاملة: ' + ctx.desc + '\n'
     + '- اللغة: العربية بالكامل (lang="ar" dir="rtl")\n'
     + '- الثيم: ' + (ctx.style || 'داكن أنيق (#070b14) ببطاقات (#0f172a) وأكسنت سماوي (#06b6d4)') + '\n'
+    + modernUiRule2
     + '- التجاوب: viewport-fit=cover، min-height:100dvh، env(safe-area-inset-top/bottom/left/right)، input/select/textarea font-size:16px لمنع التكبير التلقائي في iOS.\n'
     + '- ضع جميع الشاشات والأقسام والتبويبات والبطاقات والنماذج والنوافذ المنبثقة (Modals) وحالات الفراغ في index.html بمعرّفات id واضحة.\n'
     + '- اربط <link rel="stylesheet" href="style.css"> داخل <head> و <script src="app.js" defer><\/script> قبل </body>.\n'
@@ -4215,8 +4529,8 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
   if (!design.html || !/<body/i.test(design.html)) {
     throw new Error('المرحلة 2/3 لم تُرجِع بنية HTML كاملة');
   }
-  design.html = ensureLinkedAssets(design.html, true, true);
-  logDiag('Stage 2/3 complete (' + r2.model + ', html=' + design.html.length + ', css=' + design.css.length + ')');
+  design.html = ensureModernUiLibs(ensureLinkedAssets(design.html, true, true), useModernUi);
+  logDiag('Stage 2/3 complete (' + r2.model + ', html=' + design.html.length + ', css=' + design.css.length + ', modernUi=' + useModernUi + ')');
 
   // --- المرحلة 3/3: ملف البرمجة الكامل (app.js) لربط كل زر وميزة ---
   setGenStageUI(3, [1, 2]);
@@ -4225,14 +4539,18 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
   const sbRule = ctx.useSupabase
     ? ('- قاعدة بيانات Supabase مفعّلة: استخدم window.afDB.table("' + primaryTable + '") بالدوال async: list() و add(row) و update(id, patch) و remove(id) (تعود تلقائياً لـ localStorage عند عدم الاتصال).' + (ctx.useAuth ? ' واستخدم window.afAuth (signUp/signIn/signOut/getUser) لشاشة الحساب.' : '') + '\n')
     : '- الحفظ المحلي: احفظ جميع البيانات في localStorage باستخدام البادئة app_' + ctx.pid + '_ (مع JSON.parse محمي بـ try/catch).\n';
+  const lucideRule = useModernUi
+    ? '- أيقونات Lucide: استدعِ `if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();` عند التحميل وبعد كل إعادة رسم للـ DOM.\n'
+    : '';
 
-  let p3 = 'أنت مهندس JavaScript محترف. اكتب ملف app.js الكامل 100% لربط EVERY عنصر وزر وتبويب ونموذج وModal داخل index.html بدون أي اختصار أو // TODO:\n\n'
+  let p3 = 'أنت مهندس JavaScript محترف. اكتب ملف app.js الكامل 100% لربط كل عنصر وزر وتبويب ونموذج وModal داخل index.html بدون أي اختصار أو // TODO:\n\n'
     + '=== خطة المشروع ===\n' + planText + '\n\n'
     + '=== عقد العناصر (DOM Contract) المستخرج من index.html ===\n'
     + 'المعرّفات (IDs): ' + (contract.ids.join(', ') || 'لا يوجد') + '\n'
     + 'الدوال المطلوبة (inline handlers): ' + (contract.handlers.join(', ') || 'اربط عبر addEventListener') + '\n\n'
     + '=== قواعد إلزامية ===\n'
     + sbRule
+    + lucideRule
     + '- ممنوع تماماً alert() أو prompt() أو confirm() — استخدم Modals وتنبيهات Toast داخلية.\n'
     + '- ممنوع تعليقات الكسل مثل // TODO أو // ... أو ترك أي دالة فارغة.\n'
     + '- استخدم escapeHtml() عند عرض أي نصوص من المستخدم داخل innerHTML.\n'
@@ -4287,7 +4605,111 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
   };
 }
 
-async function generateProject() {
+// === وضع "المبرمج المستشار" (Chat-Before-Code / Architect Mode - Phase 5A) ===
+let architectChat = [];
+let architectLastPlan = '';
+let architectBusy = false;
+
+function renderArchitectMessages() {
+  const box = document.getElementById('archMessages');
+  if (!box) return;
+  if (!architectChat.length) {
+    box.innerHTML = '<div class="hint">اضغط «🧠 المبرمج المستشار» لبدء مناقشة الخطة قبل كتابة الكود.</div>';
+    return;
+  }
+  box.innerHTML = architectChat.map(m =>
+    '<div class="arch-msg ' + (m.role === 'user' ? 'user' : 'ai') + '">' + escapeHtml(m.text) + '</div>'
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function closeArchitectPanel() {
+  const p = document.getElementById('architectPanel');
+  if (p) p.classList.remove('show');
+}
+
+async function runArchitectTurn(userMessage) {
+  if (architectBusy) return toast('انتظر رد المستشار الحالي...');
+  const gemKey = document.getElementById('geminiKey')?.value.trim() || '';
+  if (!hasAnyAiKey()) { go('vSettings'); return toast('أضف مفتاح Gemini أو OpenRouter أو Groq أولاً'); }
+
+  architectBusy = true;
+  const sendBtn = document.getElementById('btnArchSend');
+  const approveBtn = document.getElementById('btnArchApprove');
+  if (sendBtn) sendBtn.disabled = true;
+  architectChat.push({ role: 'user', text: userMessage });
+  renderArchitectMessages();
+
+  try {
+    const transcript = architectChat.map(m => (m.role === 'user' ? 'المستخدم: ' : 'المستشار: ') + m.text).join('\n\n');
+    const prompt = 'أنت "المبرمج المستشار" (Software Architect) تتحدث بالعربية الواضحة قبل كتابة أي كود.\n'
+      + 'ممنوع تماماً كتابة كود HTML/CSS/JS الآن! مهمتك فقط مناقشة الفكرة مع المستخدم وتقديم خطة هندسية منظمة تشمل:\n'
+      + '1. الشاشات والتبويبات المقترحة بالتفصيل.\n'
+      + '2. البطاقات والنماذج والنوافذ المنبثقة (Modals) وأهم الأزرار.\n'
+      + '3. جداول قاعدة البيانات (Supabase أو localStorage) وأعمدتها.\n'
+      + '4. سؤال أو سؤالين ذكيين لتخصيص المشروع إن لزم.\n'
+      + 'اجعل ردك منظماً بنقاط واضحة وقابلاً للاعتماد مباشرةً في البناء.\n\n'
+      + '=== المحادثة ===\n' + transcript;
+    const res = await generateWithFallback(gemKey, {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.35, maxOutputTokens: 4096 }
+    }, { stream: false, useSystemPrompt: false });
+    const reply = String(res.text || '').trim() || 'لم يصل رد من المستشار — حاول مرة أخرى.';
+    architectChat.push({ role: 'ai', text: reply });
+    architectLastPlan = reply;
+    if (approveBtn) approveBtn.disabled = false;
+    if (res.isLite) setLiteModelWarning(true, res.model);
+    renderArchitectMessages();
+  } catch (e) {
+    architectChat.push({ role: 'ai', text: '❌ تعذّر الاتصال بالمستشار: ' + e.message });
+    renderArchitectMessages();
+    toast('فشل رد المستشار: ' + e.message);
+  } finally {
+    architectBusy = false;
+    if (sendBtn) sendBtn.disabled = false;
+  }
+}
+
+async function startArchitectSession() {
+  const name = document.getElementById('pName')?.value.trim() || 'مشروع جديد';
+  const desc = document.getElementById('pDesc')?.value.trim() || '';
+  if (!desc) return toast('اكتب وصف فكرة مشروعك أولاً في الحقل رقم 5');
+  const useSupabase = !!document.getElementById('optSupabase')?.checked;
+  const useAuth = !!document.getElementById('optAuth')?.checked;
+  const useModernUi = document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true;
+  const panel = document.getElementById('architectPanel');
+  if (panel) {
+    panel.classList.add('show');
+    if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  architectChat = [];
+  architectLastPlan = '';
+  const approveBtn = document.getElementById('btnArchApprove');
+  if (approveBtn) approveBtn.disabled = true;
+  const initialMsg = 'أريد بناء مشروع باسم «' + name + '».\nالفكرة: ' + desc
+    + '\nالقالب: ' + selectedPreset + ' | المحرك: ' + selectedEngine
+    + ' | Supabase: ' + (useSupabase ? 'نعم' : 'لا') + ' | تسجيل دخول: ' + (useAuth ? 'نعم' : 'لا')
+    + ' | Tailwind+Lucide: ' + (useModernUi ? 'نعم' : 'لا')
+    + '\nاعرض عليّ خطة الشاشات والبطاقات والجداول المقترحة قبل كتابة الكود.';
+  await runArchitectTurn(initialMsg);
+}
+
+async function sendArchitectReply() {
+  const inp = document.getElementById('archInput');
+  const msg = inp ? inp.value.trim() : '';
+  if (!msg) return toast('اكتب ردك أو التعديل المطلوب على الخطة');
+  if (inp) inp.value = '';
+  await runArchitectTurn(msg);
+}
+
+async function approveArchitectAndBuild() {
+  if (!architectLastPlan) return toast('ناقش الخطة مع المستشار أولاً');
+  closeArchitectPanel();
+  toast('✅ تم اعتماد الخطة — بدء البناء الاحترافي الآن...');
+  await generateProject(architectLastPlan);
+}
+
+async function generateProject(approvedPlanOverride = null) {
   if (activeGenController) return toast('يوجد توليد جارٍ حالياً — انتظر أو اضغط إيقاف');
   const name = document.getElementById('pName').value.trim() || 'مشروع جديد';
   const rawDomain = document.getElementById('pDomain').value;
@@ -4295,6 +4717,7 @@ async function generateProject() {
   const pStyleVal = document.getElementById('pStyle')?.value || '';
   const useSupabase = document.getElementById('optSupabase').checked;
   const useAuth = document.getElementById('optAuth').checked;
+  const useModernUi = document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true;
   const domain = detectDomain(rawDomain, desc, name);
   const gemKey = document.getElementById('geminiKey').value.trim();
   const pid = 'p_' + Date.now();
@@ -4318,11 +4741,11 @@ async function generateProject() {
   setLiteModelWarning(false, '');
   setGenStageUI(0, []);
 
-  setGenProgress(true, 6, 'جارٍ بدء نظام البناء الاحترافي (3 مراحل)...');
+  setGenProgress(true, 6, approvedPlanOverride ? 'تم اعتماد خطة المستشار — جارٍ البناء مباشرةً...' : 'جارٍ بدء نظام البناء الاحترافي (3 مراحل)...');
   let code = '';
   let files = null;
   let sqlText = defaultSql;
-  let planText = '';
+  let planText = approvedPlanOverride || '';
   let usedModel = '';
   let usedLite = false;
   let source = 'offline';
@@ -4331,7 +4754,7 @@ async function generateProject() {
   if (hasAnyAiKey() && desc) {
     if (cancelBtn) cancelBtn.style.display = '';
     activeGenController = new AbortController();
-    toast('⚡ جارٍ البناء على 3 مراحل متتالية بدون اختصار...');
+    toast(approvedPlanOverride ? '⚡ جارٍ تنفيذ الخطة المعتمدة...' : '⚡ جارٍ البناء على 3 مراحل متتالية بدون اختصار...');
     let rafId = null;
     let latestText = '';
     let activeModel = '';
@@ -4355,7 +4778,9 @@ async function generateProject() {
     try {
       const result = await runMultiStepGeneration(gemKey, {
         pid, name, desc, domain, engine: selectedEngine, preset: selectedPreset,
-        style: pStyleVal, useSupabase, useAuth, defaultSql, primaryTable,
+        style: pStyleVal, useSupabase, useAuth, useModernUi,
+        approvedPlan: approvedPlanOverride || '',
+        defaultSql, primaryTable,
         signal: activeGenController.signal
       }, {
         onStage: (num, pct, text) => {
@@ -4393,7 +4818,7 @@ async function generateProject() {
       source = 'gemini';
       setGenProgress(true, 95, 'اكتملت المراحل الـ 3 بنجاح — جارٍ التجميع...');
       if (usedLite) toast('⚠️ ' + LITE_MODEL_WARN_MSG);
-      else toast('✓ اكتمل البناء على 3 مراحل بنجاح (' + Object.keys(files).length + ' ملفات)');
+      else toast('✓ اكتمل البناء بنجاح (' + Object.keys(files).length + ' ملفات)');
     } catch (e) {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       if (e && e.name === 'AbortError') {
@@ -4426,7 +4851,7 @@ async function generateProject() {
 
   const project = {
     id: pid, name, domain, desc, source, version: 1,
-    useSupabase, useAuth, engine: selectedEngine, preset: selectedPreset,
+    useSupabase, useAuth, useModernUi, engine: selectedEngine, preset: selectedPreset,
     code: code || '',
     files: files || splitHtmlIntoFiles(code),
     sql: sqlText,
@@ -4439,6 +4864,7 @@ async function generateProject() {
   project.code = compileProjectBundle(project);
   try {
     await idbPut('projects', project);
+    await saveProjectSnapshot(project, 'نسخة البناء الأولي v1');
   } catch (dbErr) {
     clearInterval(elapsedTimer);
     setGenProgress(false, 0, '');
@@ -4467,7 +4893,9 @@ async function modifyCodeWithAI() {
     const bundle = compileProjectBundle(activeProject);
     saveStudioHistory();
     pushHistory(bundle, 'قبل تعديل AI');
-    const prompt = 'هذا كود HTML حالي:\n' + bundle + '\n\nالمطلوب تعديله أو إضافته:\n' + req + '\n\nقواعد إلزامية: ممنوع استخدام alert() أو prompt() أو confirm() أو أزرار شكلية. كل زر وميزة يجب أن تعمل فعلياً عبر نوافذ (Modal) أو صفحات داخلية مع حفظ البيانات في localStorage.\nأعد ملف HTML الكامل بعد التعديل فقط بدون أي شرح.';
+    await saveProjectSnapshot(activeProject, 'قبل تعديل AI: ' + req.slice(0, 28));
+    const ctxSummary = buildProjectContextSummary(activeProject);
+    const prompt = ctxSummary + '\n\nهذا كود HTML حالي:\n' + bundle + '\n\nالمطلوب تعديله أو إضافته:\n' + req + '\n\nقواعد إلزامية: ممنوع استخدام alert() أو prompt() أو confirm() أو أزرار شكلية أو حذف الدوال والمعرّفات السابقة. كل زر وميزة يجب أن تعمل فعلياً عبر نوافذ (Modal) أو صفحات داخلية مع حفظ البيانات في localStorage.\nأعد ملف HTML الكامل بعد التعديل فقط بدون أي شرح.';
     const newCode = await callGemini(gemKey, prompt, {
       onModel: (m, isStream) => setStudioStreamStatus((isStream ? '⚡ بث حي عبر ' : '⏳ تعديل عبر ') + m + '...')
     });
@@ -4508,6 +4936,7 @@ function openInStudio(p) {
   setDbgStatus('', false);
   setStudioStreamStatus('', false);
   setLiteModelWarning(!!(p && p.usedLiteModel), (p && p.usedModel) || '');
+  refreshSnapBadgeForActive();
   document.getElementById('studioTitle').textContent = p.name;
   document.getElementById('studioVer').textContent = 'v' + p.version;
   document.getElementById('studioEngine').textContent = (p.engine || 'web').toUpperCase();
@@ -4912,6 +5341,10 @@ async function renderProjects() {
 async function openById(id) { const p = await idbGet('projects', id); if (p) openInStudio(p); }
 async function delProj(id) {
   await idbDelete('projects', id);
+  try {
+    const oldSnaps = await listProjectSnapshots(id);
+    for (const s of oldSnaps) await idbDelete('snapshots', s.id);
+  } catch (_) {}
   if (activeProject && activeProject.id === id) {
     activeProject = null;
     codeHistory = [];
@@ -4927,6 +5360,7 @@ async function delProj(id) {
     setDbgStatus('', false);
     setStudioStreamStatus('', false);
     setLiteModelWarning(false, '');
+    updateSnapBadge(0);
     updateCodeBreadcrumb();
     updateCodeStats();
     const dbTblInp = document.getElementById('dbTableInput');
