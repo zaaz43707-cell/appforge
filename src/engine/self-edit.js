@@ -1,5 +1,10 @@
-// === وضع التطوير الذاتي (Self-Edit Mode — Phase 8B) ===
-// يقرأ ملفات AppForge من GitHub، يولّد التعديل بالذكاء الاصطناعي، وينشئ Branch + Pull Request فقط (ممنوع الدفع المباشر لـ main).
+// === وضع التطوير الذاتي الاحترافي متعدد الملفات (Self-Edit Mode Pro — Multi-File & Atomic PR) ===
+// يدعم: التحديد التلقائي للملفات (Auto-Discovery)، قراءة/تعديل عدة ملفات معاً كسياق واحد،
+// إخراج JSON منظم، حارس عدد الأسطر (>25%)، معاينة الفروقات (Diff Viewer)، رفع ذرّي في Branch + PR واحد،
+// مع حظر الدفع المباشر لـ main/master وتنبيه واضح عند استخدام نموذج خفيف (flash-lite).
+
+const SELF_EDIT_MAX_FILES = 6;
+const SELF_EDIT_SHRINK_THRESHOLD_PCT = 25;
 
 const SELF_EDIT_DEFAULT_FILES = [
   'src/ui/styles.css',
@@ -23,11 +28,14 @@ const SELF_EDIT_DEFAULT_FILES = [
   'src/templates/local-templates.js',
   'src/templates/multilang-export.js',
   'scripts/build.mjs',
+  'scripts/headless-agent.mjs',
+  'package.json',
   'README.md'
 ];
 
 let selfEditDraft = null;
 let selfEditBusy = false;
+let selfEditRepoTreeCache = null;
 
 function assertSafeSelfEditBranch(branchName) {
   const b = String(branchName || '').trim();
@@ -51,6 +59,10 @@ function buildSelfEditBranchName(requestText) {
   return 'self-edit/' + slug + '-' + stamp;
 }
 
+function userRequestedDeletion(requestText) {
+  return /(?:احذف|حذف|امسح|مسح|أزل|إزالة|اختصر|اختصار|قلّص|تقليص|تبسيط|تنظيف\s+الكود|remove|delete|drop|strip|clean\s*up|shorten|simplify|prune)/i.test(String(requestText || ''));
+}
+
 function base64ToUtf8(b64) {
   const clean = String(b64 || '').replace(/\s+/g, '');
   const bin = atob(clean);
@@ -59,6 +71,7 @@ function base64ToUtf8(b64) {
   return new TextDecoder().decode(bytes);
 }
 
+// === حساب الفروقات (Line Diff & Stats) ===
 function computeSimpleLineStats(oldText, newText) {
   const a = String(oldText || '').split(/\r?\n/);
   const b = String(newText || '').split(/\r?\n/);
@@ -67,7 +80,88 @@ function computeSimpleLineStats(oldText, newText) {
   let added = 0, removed = 0;
   b.forEach(l => { if (!setA.has(l)) added++; });
   a.forEach(l => { if (!setB.has(l)) removed++; });
-  return { oldLines: a.length, newLines: b.length, added, removed };
+  const dropLines = Math.max(0, a.length - b.length);
+  const dropPct = a.length > 0 ? Math.round((dropLines / a.length) * 100) : 0;
+  return { oldLines: a.length, newLines: b.length, added, removed, dropLines, dropPct };
+}
+
+function buildCompactDiffLines(oldText, newText, maxDisplay = 180) {
+  const a = String(oldText || '').split(/\r?\n/);
+  const b = String(newText || '').split(/\r?\n/);
+  const rows = [];
+
+  // Use clean LCS diff for reasonable file sizes; fallback to line-set diff for very large files
+  if (a.length * b.length <= 250000) {
+    const n = a.length, m = b.length;
+    const dp = new Uint16Array((n + 1) * (m + 1));
+    const W = m + 1;
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) {
+        if (a[i] === b[j]) dp[i * W + j] = dp[(i + 1) * W + (j + 1)] + 1;
+        else dp[i * W + j] = dp[(i + 1) * W + j] >= dp[i * W + (j + 1)] ? dp[(i + 1) * W + j] : dp[i * W + (j + 1)];
+      }
+    }
+    let i = 0, j = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) {
+        rows.push({ type: 'same', text: a[i], oldNo: i + 1, newNo: j + 1 });
+        i++; j++;
+      } else if (dp[(i + 1) * W + j] >= dp[i * W + (j + 1)]) {
+        rows.push({ type: 'rem', text: a[i], oldNo: i + 1, newNo: 0 });
+        i++;
+      } else {
+        rows.push({ type: 'add', text: b[j], oldNo: 0, newNo: j + 1 });
+        j++;
+      }
+    }
+    while (i < n) { rows.push({ type: 'rem', text: a[i], oldNo: i + 1, newNo: 0 }); i++; }
+    while (j < m) { rows.push({ type: 'add', text: b[j], oldNo: 0, newNo: j + 1 }); j++; }
+  } else {
+    const setA = new Set(a);
+    const setB = new Set(b);
+    a.forEach((line, idx) => { if (!setB.has(line)) rows.push({ type: 'rem', text: line, oldNo: idx + 1, newNo: 0 }); });
+    b.forEach((line, idx) => { if (!setA.has(line)) rows.push({ type: 'add', text: line, oldNo: 0, newNo: idx + 1 }); });
+  }
+
+  // Keep only changed lines plus 1 line of context around each change
+  const keep = new Uint8Array(rows.length);
+  for (let k = 0; k < rows.length; k++) {
+    if (rows[k].type !== 'same') {
+      keep[k] = 1;
+      if (k > 0) keep[k - 1] = 1;
+      if (k + 1 < rows.length) keep[k + 1] = 1;
+    }
+  }
+  const filtered = [];
+  let skipping = false;
+  for (let k = 0; k < rows.length; k++) {
+    if (keep[k]) {
+      filtered.push(rows[k]);
+      skipping = false;
+    } else if (!skipping) {
+      filtered.push({ type: 'sep', text: '···' });
+      skipping = true;
+    }
+  }
+  const truncated = filtered.length > maxDisplay;
+  return {
+    lines: truncated ? filtered.slice(0, maxDisplay) : filtered,
+    truncated,
+    totalChanges: rows.filter(r => r.type !== 'same').length
+  };
+}
+
+function evaluateLineCountGuard(stats, requestText) {
+  const allowedDelete = userRequestedDeletion(requestText);
+  const dropped = !!(stats && stats.oldLines >= 10 && stats.dropPct > SELF_EDIT_SHRINK_THRESHOLD_PCT && !allowedDelete);
+  return {
+    warning: dropped,
+    dropPct: stats ? stats.dropPct : 0,
+    allowedDelete,
+    reason: dropped
+      ? ('انخفض عدد الأسطر بنسبة ' + stats.dropPct + '% (' + stats.oldLines + ' ← ' + stats.newLines + ' سطر) بدون طلب صريح بالحذف — يُشتبه في اختصار أو فقدان دوال!')
+      : ''
+  };
 }
 
 function setSelfEditStatus(msg, tone = '') {
@@ -75,8 +169,29 @@ function setSelfEditStatus(msg, tone = '') {
   if (!el) return;
   el.textContent = msg || '';
   el.style.display = msg ? 'block' : 'none';
-  el.style.borderColor = tone === 'ok' ? 'rgba(16,185,129,.45)' : (tone === 'err' ? 'rgba(239,68,68,.45)' : 'rgba(6,182,212,.35)');
-  el.style.color = tone === 'ok' ? '#6ee7b7' : (tone === 'err' ? '#fca5a5' : '#e2e8f0');
+  el.style.borderColor = tone === 'ok' ? 'rgba(16,185,129,.45)' : (tone === 'err' ? 'rgba(239,68,68,.45)' : (tone === 'warn' ? 'rgba(245,158,11,.5)' : 'rgba(6,182,212,.35)'));
+  el.style.color = tone === 'ok' ? '#6ee7b7' : (tone === 'err' ? '#fca5a5' : (tone === 'warn' ? '#fcd34d' : '#e2e8f0'));
+}
+
+function setSelfEditLiteWarning(show, modelLabel) {
+  const el = document.getElementById('selfEditLiteWarn');
+  if (!el) return;
+  el.classList.toggle('show', !!show);
+  const txtEl = el.querySelector('.se-lite-txt');
+  if (txtEl) {
+    txtEl.textContent = '⚠️ تنبيه جودة النموذج: تم استخدام نموذج خفيف (' + (modelLabel || 'lite') + ') لأن مفتاحك الحالي لم يستجب بنموذج أقوى — قد ينتج عنه اختصار أو حذف غير مقصود. يُنصح بإضافة مفتاح Gemini آخر أو التبديل إلى Groq (gpt-oss-120b / llama-3.3-70b).';
+  }
+}
+
+function getSelfEditMode() {
+  const sel = document.getElementById('selfEditMode');
+  return (sel && sel.value === 'manual') ? 'manual' : 'auto';
+}
+
+function onSelfEditModeChange() {
+  const mode = getSelfEditMode();
+  const wrap = document.getElementById('selfEditManualWrap');
+  if (wrap) wrap.style.display = mode === 'manual' ? 'block' : 'none';
 }
 
 function populateSelfEditFileSelect() {
@@ -88,6 +203,39 @@ function populateSelfEditFileSelect() {
     opt.textContent = path;
     sel.appendChild(opt);
   });
+}
+
+// === GitHub API: شجرة الملفات + القراءة + الرفع الذرّي (Atomic Multi-File Commit) ===
+function isEditableRepoPath(p) {
+  const path = String(p || '').trim();
+  if (!path) return false;
+  if (/^(node_modules|android|www|apps\/\.|\.git\/)/i.test(path)) return false;
+  if (path === 'index.html') return false; // يُعاد تجميعه تلقائياً عبر npm run build
+  return /^(src\/|scripts\/|\.github\/workflows\/).+\.(js|mjs|css|html|yml|yaml)$/i.test(path)
+    || path === 'README.md'
+    || path === 'package.json';
+}
+
+async function ghGetRepoTree(repo, token, ref = 'main') {
+  try {
+    const url = 'https://api.github.com/repos/' + repo + '/git/trees/' + encodeURIComponent(ref) + '?recursive=1';
+    const res = await fetchWithTimeout(url, {
+      headers: { Authorization: 'token ' + token, Accept: 'application/vnd.github.v3+json' }
+    }, 20000);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const list = (data.tree || [])
+      .filter(item => item && item.type === 'blob' && isEditableRepoPath(item.path))
+      .map(item => item.path)
+      .slice(0, 120);
+    if (list.length) {
+      selfEditRepoTreeCache = list;
+      return list;
+    }
+  } catch (e) {
+    logDiag('[Self-Edit] Tree API fallback to default src/ list: ' + e.message);
+  }
+  return SELF_EDIT_DEFAULT_FILES.slice();
 }
 
 async function ghGetFileContent(repo, token, path, ref = 'main') {
@@ -106,7 +254,8 @@ async function ghGetFileContent(repo, token, path, ref = 'main') {
 }
 
 async function ghGetBranchHeadSha(repo, token, branch = 'main') {
-  const url = 'https://api.github.com/repos/' + repo + '/git/ref/heads/' + encodeURIComponent(branch);
+  const safeRef = String(branch || 'main').split('/').map(encodeURIComponent).join('/');
+  const url = 'https://api.github.com/repos/' + repo + '/git/ref/heads/' + safeRef;
   const res = await fetchWithTimeout(url, {
     headers: { Authorization: 'token ' + token, Accept: 'application/vnd.github.v3+json' }
   }, 20000);
@@ -134,6 +283,62 @@ async function ghCreateBranch(repo, token, newBranch, fromSha) {
   return await res.json();
 }
 
+async function ghCommitMultipleFilesAtomic(repo, token, branch, baseSha, filesList, commitMessage) {
+  assertSafeSelfEditBranch(branch);
+  const headers = {
+    Authorization: 'token ' + token,
+    Accept: 'application/vnd.github.v3+json',
+    'Content-Type': 'application/json'
+  };
+  // 1. Read base commit tree
+  const cRes = await fetchWithTimeout('https://api.github.com/repos/' + repo + '/git/commits/' + baseSha, { headers }, 20000);
+  if (!cRes.ok) throw new Error('COMMIT_READ_HTTP_' + cRes.status);
+  const cData = await cRes.json();
+  const baseTreeSha = cData && cData.tree ? cData.tree.sha : '';
+  if (!baseTreeSha) throw new Error('MISSING_BASE_TREE');
+
+  // 2. Create blobs for all modified files
+  const treeEntries = [];
+  for (const item of filesList) {
+    const bRes = await fetchWithTimeout('https://api.github.com/repos/' + repo + '/git/blobs', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ content: item.newContent, encoding: 'utf-8' })
+    }, 25000);
+    if (!bRes.ok) throw new Error('BLOB_HTTP_' + bRes.status + '_' + item.path);
+    const bData = await bRes.json();
+    treeEntries.push({ path: item.path, mode: '100644', type: 'blob', sha: bData.sha });
+  }
+
+  // 3. Create new tree
+  const tRes = await fetchWithTimeout('https://api.github.com/repos/' + repo + '/git/trees', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ base_tree: baseTreeSha, tree: treeEntries })
+  }, 25000);
+  if (!tRes.ok) throw new Error('TREE_HTTP_' + tRes.status);
+  const tData = await tRes.json();
+
+  // 4. Create single atomic commit
+  const ncRes = await fetchWithTimeout('https://api.github.com/repos/' + repo + '/git/commits', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ message: commitMessage, tree: tData.sha, parents: [baseSha] })
+  }, 25000);
+  if (!ncRes.ok) throw new Error('COMMIT_CREATE_HTTP_' + ncRes.status);
+  const ncData = await ncRes.json();
+
+  // 5. Fast-forward the isolated self-edit/* branch ref
+  const safeBranchPath = String(branch || '').split('/').map(encodeURIComponent).join('/');
+  const refRes = await fetchWithTimeout('https://api.github.com/repos/' + repo + '/git/refs/heads/' + safeBranchPath, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ sha: ncData.sha, force: false })
+  }, 20000);
+  if (!refRes.ok) throw new Error('REF_UPDATE_HTTP_' + refRes.status);
+  return ncData.sha;
+}
+
 async function ghOpenPullRequest(repo, token, { title, body, head, base = 'main' }) {
   assertSafeSelfEditBranch(head);
   const url = 'https://api.github.com/repos/' + repo + '/pulls';
@@ -153,28 +358,116 @@ async function ghOpenPullRequest(repo, token, { title, body, head, base = 'main'
   return await res.json();
 }
 
+// === التحقق من صحة المخرجات وJSON ===
 function validateSelfEditOutput(path, content) {
   const txt = String(content || '');
-  if (!txt.trim()) throw new Error('أعاد الذكاء الاصطناعي ملفاً فارغاً');
+  if (!txt.trim()) throw new Error('أعاد الذكاء الاصطناعي ملفاً فارغاً: ' + path);
   if (/\.m?js$/i.test(path)) {
     if (/<\/script\s*>/i.test(txt)) {
-      throw new Error('تم رصد وسم <' + '/script> غير مهرب داخل ملف JS — يجب كتابته كـ <\\/script>');
+      throw new Error('تم رصد وسم <' + '/script> غير مهرب داخل ' + path + ' — يجب كتابته كـ <\\/script>');
     }
     try {
       new Function(txt);
     } catch (e) {
-      throw new Error('خطأ في صيغة JavaScript بعد التعديل: ' + e.message);
+      throw new Error('خطأ في صيغة JavaScript داخل ' + path + ': ' + e.message);
+    }
+  } else if (/\.json$/i.test(path)) {
+    try {
+      JSON.parse(txt);
+    } catch (e) {
+      throw new Error('خطأ في صيغة JSON داخل ' + path + ': ' + e.message);
     }
   }
   return true;
 }
 
+function extractJsonObject(rawText) {
+  let s = String(rawText || '')
+    .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '')
+    .replace(/<analysis\b[^>]*>[\s\S]*?<\/analysis>/gi, '')
+    .trim();
+  s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  const start = s.indexOf('{');
+  const end = s.lastIndexOf('}');
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('لم يُرجع الذكاء الاصطناعي كائن JSON صالح.');
+  }
+  return JSON.parse(s.slice(start, end + 1));
+}
+
+function parseSelfEditJsonResponse(rawText) {
+  const parsed = extractJsonObject(rawText);
+  if (!parsed || !Array.isArray(parsed.files) || !parsed.files.length) {
+    throw new Error('كائن JSON لا يحتوي على مصفوفة files صالحة.');
+  }
+  const files = parsed.files.map(f => ({
+    path: String((f && f.path) || '').trim(),
+    summary: String((f && f.summary) || 'تعديل').trim(),
+    content: String((f && typeof f.content === 'string') ? f.content : '')
+  })).filter(f => f.path);
+  if (!files.length) throw new Error('لم تتضمن الاستجابة أي ملفات صالحة.');
+  return {
+    prTitle: String(parsed.prTitle || '').trim(),
+    overallSummary: String(parsed.overallSummary || '').trim(),
+    files
+  };
+}
+
+// === استدعاء AI يفضّل دائماً أقوى نموذج متاح مع كشف النموذج الخفيف ===
+async function callSelfEditStrongAI(gemKey, prompt, opts = {}) {
+  let usedModel = '';
+  let usedLite = false;
+  const res = await callAiWithAutoContinue(gemKey, prompt, Object.assign({}, opts, {
+    stream: opts.stream !== false,
+    onUsedModel: (m, isLite) => {
+      usedModel = m || usedModel;
+      if (isLite || (typeof isLiteModel === 'function' && isLiteModel(m))) usedLite = true;
+      if (opts.onUsedModel) opts.onUsedModel(m, isLite);
+    }
+  }));
+  const finalModel = res.model || usedModel || '';
+  const finalLite = !!(res.isLite || usedLite || (typeof isLiteModel === 'function' && isLiteModel(finalModel)));
+  return Object.assign({}, res, { model: finalModel, isLite: finalLite });
+}
+
+async function discoverRelevantFiles(gemKey, repoTree, requestText, onUsedModel) {
+  const prompt = 'أنت مهندس معماري لنظام AppForge (مشروع ويب معياري داخل src/ يُجمَّع إلى index.html).\n'
+    + 'وصف المهمة المطلوبة:\n' + requestText + '\n\n'
+    + 'قائمة ملفات المشروع القابلة للتعديل:\n' + repoTree.join('\n') + '\n\n'
+    + 'اختر فقط الملفات المعنية بهذه المهمة (من 1 إلى ' + SELF_EDIT_MAX_FILES + ' ملفات كحد أقصى). لا تختر index.html المجمّع.\n'
+    + 'أعد JSON صرف فقط بهذه الصيغة:\n'
+    + '{"files":["src/..."],"reason":"سبب مختصر بالعربي"}';
+
+  const res = await callSelfEditStrongAI(gemKey, prompt, {
+    temperature: 0.1,
+    maxOutputTokens: 2048,
+    maxContinuations: 0,
+    onUsedModel
+  });
+  const parsed = extractJsonObject(res.text);
+  const treeSet = new Set(repoTree);
+  const picked = Array.from(new Set((parsed.files || [])
+    .map(p => String(p || '').trim())
+    .filter(p => treeSet.has(p))))
+    .slice(0, SELF_EDIT_MAX_FILES);
+  if (!picked.length) {
+    throw new Error('لم يحدد الذكاء الاصطناعي أي ملف مطابق لشجرة المشروع — جرّب وصف المهمة بدقة أو استخدم التحديد اليدوي.');
+  }
+  return {
+    files: picked,
+    reason: String(parsed.reason || '').trim(),
+    model: res.model,
+    isLite: res.isLite
+  };
+}
+
+// === واجهة النافذة ومعاينة الفروقات (Diff Viewer) ===
 function openSelfEditModal() {
   populateSelfEditFileSelect();
+  onSelfEditModeChange();
   const ov = document.getElementById('afSelfEditOverlay');
   if (ov) ov.classList.add('show');
-  const prBtn = document.getElementById('btnSelfEditCreatePR');
-  if (prBtn) prBtn.disabled = !selfEditDraft;
+  updateSelfEditPrButtonState();
 }
 
 function closeSelfEditModal() {
@@ -182,88 +475,241 @@ function closeSelfEditModal() {
   if (ov) ov.classList.remove('show');
 }
 
+function updateSelfEditPrButtonState() {
+  const prBtn = document.getElementById('btnSelfEditCreatePR');
+  if (!prBtn) return;
+  if (!selfEditDraft || !selfEditDraft.files || !selfEditDraft.files.length) {
+    prBtn.disabled = true;
+    return;
+  }
+  const ack = document.getElementById('selfEditOverrideGuard');
+  if (selfEditDraft.hasGuardWarning) {
+    prBtn.disabled = !(ack && ack.checked);
+  } else {
+    prBtn.disabled = false;
+  }
+}
+
+function toggleSelfEditFileDiff(idx) {
+  const el = document.getElementById('seDiffBody_' + idx);
+  const btn = document.getElementById('seDiffBtn_' + idx);
+  if (!el) return;
+  const open = el.style.display === 'block';
+  el.style.display = open ? 'none' : 'block';
+  if (btn) btn.textContent = open ? '👁️ عرض الفروقات' : '🙈 إخفاء الفروقات';
+}
+
+function renderSelfEditDiffViewer(draft) {
+  const summaryEl = document.getElementById('selfEditPreview');
+  const listEl = document.getElementById('selfEditDiffList');
+  const guardEl = document.getElementById('selfEditGuardWarn');
+  const guardTxt = document.getElementById('selfEditGuardText');
+  const ackBox = document.getElementById('selfEditOverrideGuard');
+
+  if (ackBox) ackBox.checked = false;
+
+  if (summaryEl) {
+    summaryEl.style.display = 'block';
+    summaryEl.textContent = 'الفرع المقترح: ' + draft.branch
+      + '\nعدد الملفات: ' + draft.files.length + ' (' + (draft.mode === 'auto' ? 'تحديد تلقائي ذكي' : 'تحديد يدوي') + ')'
+      + '\nالنموذج: ' + (draft.model || 'AI') + (draft.usedLite ? ' ⚠️ (خفيف)' : '')
+      + '\nعنوان PR: ' + draft.prTitle
+      + '\n\nالملخص العام:\n' + draft.overallSummary;
+  }
+
+  if (guardEl) {
+    if (draft.hasGuardWarning) {
+      const warned = draft.files.filter(f => f.guard && f.guard.warning);
+      guardEl.classList.add('show');
+      if (guardTxt) {
+        guardTxt.textContent = '🛡️ حارس الأمان ضد الاختصار أوقف الفتح التلقائي للـ PR:\n'
+          + warned.map(f => '• ' + f.path + ': ' + f.guard.reason).join('\n');
+      }
+    } else {
+      guardEl.classList.remove('show');
+      if (guardTxt) guardTxt.textContent = '';
+    }
+  }
+
+  if (listEl) {
+    listEl.style.display = 'flex';
+    listEl.innerHTML = draft.files.map((f, idx) => {
+      const st = f.stats;
+      const diff = buildCompactDiffLines(f.oldContent, f.newContent, 160);
+      const diffHtml = diff.lines.map(r => {
+        const cls = r.type === 'add' ? 'se-d-add' : (r.type === 'rem' ? 'se-d-rem' : (r.type === 'sep' ? 'se-d-sep' : 'se-d-same'));
+        const prefix = r.type === 'add' ? '+ ' : (r.type === 'rem' ? '- ' : (r.type === 'sep' ? '' : '  '));
+        return '<div class="se-d-line ' + cls + '">' + escapeHtml(prefix + r.text) + '</div>';
+      }).join('') + (diff.truncated ? '<div class="se-d-line se-d-sep">··· (تم اختصار بقية الفروقات للمعاينة السريعة)</div>' : '');
+
+      return '<div class="se-file-card' + (f.guard && f.guard.warning ? ' se-file-warn' : '') + '">'
+        + '<div class="se-file-head">'
+        + '<code class="se-file-path">' + escapeHtml(f.path) + '</code>'
+        + '<div class="se-file-badges">'
+        + '<span class="se-badge se-b-lines">' + st.oldLines + ' → ' + st.newLines + '</span>'
+        + '<span class="se-badge se-b-add">+' + st.added + '</span>'
+        + '<span class="se-badge se-b-rem">-' + st.removed + '</span>'
+        + (f.guard && f.guard.warning ? ('<span class="se-badge se-b-warn">⚠️ -' + st.dropPct + '%</span>') : '')
+        + '</div></div>'
+        + '<div class="se-file-sum">' + escapeHtml(f.summary) + '</div>'
+        + '<button type="button" id="seDiffBtn_' + idx + '" class="btn btn-ghost btn-sm" style="margin-top:6px;min-height:30px;padding:4px 10px;" onclick="toggleSelfEditFileDiff(' + idx + ')">👁️ عرض الفروقات</button>'
+        + '<div id="seDiffBody_' + idx + '" class="se-diff-body" dir="ltr">' + (diffHtml || '<div class="se-d-line se-d-sep">لا توجد تغييرات نصية</div>') + '</div>'
+        + '</div>';
+    }).join('');
+  }
+  updateSelfEditPrButtonState();
+}
+
+function resetSelfEditPreviewUI() {
+  const previewEl = document.getElementById('selfEditPreview');
+  const listEl = document.getElementById('selfEditDiffList');
+  const guardEl = document.getElementById('selfEditGuardWarn');
+  const linkEl = document.getElementById('selfEditPrLink');
+  if (previewEl) { previewEl.style.display = 'none'; previewEl.textContent = ''; }
+  if (listEl) { listEl.style.display = 'none'; listEl.innerHTML = ''; }
+  if (guardEl) guardEl.classList.remove('show');
+  if (linkEl) linkEl.innerHTML = '';
+  setSelfEditLiteWarning(false, '');
+}
+
 async function generateSelfEditProposal() {
   if (selfEditBusy) return toast('يوجد طلب تطوير ذاتي قيد التنفيذ...');
   const repo = document.getElementById('ghRepo')?.value.trim() || '';
   const token = document.getElementById('ghToken')?.value.trim() || '';
   const gemKey = document.getElementById('geminiKey')?.value.trim() || '';
-  const targetFile = document.getElementById('selfEditFile')?.value.trim() || '';
+  const mode = getSelfEditMode();
+  const manualFile = document.getElementById('selfEditFile')?.value.trim() || '';
   const req = document.getElementById('selfEditPrompt')?.value.trim() || '';
 
   if (!repo || !token) { go('vSettings'); return toast('اربط GitHub Repo وToken في الإعدادات أولاً'); }
   if (!hasAnyAiKey()) { go('vSettings'); return toast('أضف مفتاح Gemini أو OpenRouter أو Groq أولاً'); }
-  if (!targetFile) return toast('اختر الملف المستهدف من القائمة');
+  if (mode === 'manual' && !manualFile) return toast('اختر الملف المستهدف أو فعّل التحديد التلقائي');
   if (!req) return toast('اكتب وصف التطوير أو الميزة المطلوب إضافتها إلى AppForge');
 
   selfEditBusy = true;
   selfEditDraft = null;
   const genBtn = document.getElementById('btnSelfEditGenerate');
   const prBtn = document.getElementById('btnSelfEditCreatePR');
-  const previewEl = document.getElementById('selfEditPreview');
-  const linkEl = document.getElementById('selfEditPrLink');
   if (genBtn) genBtn.disabled = true;
   if (prBtn) prBtn.disabled = true;
-  if (linkEl) linkEl.innerHTML = '';
+  resetSelfEditPreviewUI();
+
+  let anyLite = false;
+  let lastModel = '';
+  const trackModel = (m, isLite) => {
+    if (m) lastModel = m;
+    if (isLite || (typeof isLiteModel === 'function' && isLiteModel(m))) {
+      anyLite = true;
+      setSelfEditLiteWarning(true, m);
+    }
+  };
 
   try {
-    setSelfEditStatus('⏳ 1/3 جارٍ قراءة الملف ' + targetFile + ' من الفرع main...');
-    const remote = await ghGetFileContent(repo, token, targetFile, 'main');
-    const crlf = /\r\n/.test(remote.content);
+    let targetPaths = [];
+    let discoveryNote = '';
 
-    setSelfEditStatus('🧠 2/3 جارٍ توليد التعديل المقترح عبر الذكاء الاصطناعي...');
-    const prompt = 'أنت مهندس برمجيات رئيسي تطور تطبيق AppForge نفسه بأقل تعديل آمن.\n'
-      + 'الملف المستهدف: ' + targetFile + '\n'
-      + 'طلب التطوير: ' + req + '\n\n'
-      + 'قواعد إلزامية:\n'
-      + '1. حافظ على كل الدوال والتعليقات والبنية الحالية التي لا تتعلق بالطلب.\n'
-      + '2. ممنوع تماماً alert() أو prompt() أو confirm() أو // TODO.\n'
-      + '3. إذا كان الملف .js فيُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
-      + '4. أعد الملف الكامل المعدّل بين الوسوم الحرفية التالية فقط:\n'
-      + '<<<SUMMARY>>>\nملخص قصير بالعربي لما تم تعديله\n<<<END:SUMMARY>>>\n'
-      + '<<<FILE>>>\nالمحتوى الكامل للملف بعد التعديل\n<<<END:FILE>>>\n\n'
-      + 'المحتوى الحالي للملف:\n' + remote.content;
+    if (mode === 'auto') {
+      setSelfEditStatus('🔎 1/4 جارٍ جلب شجرة ملفات المشروع وتحديد الملفات المعنية تلقائياً...');
+      const repoTree = await ghGetRepoTree(repo, token, 'main');
+      const disc = await discoverRelevantFiles(gemKey, repoTree, req, trackModel);
+      targetPaths = disc.files;
+      discoveryNote = disc.reason;
+      logDiag('[Self-Edit] Auto-discovered files: ' + targetPaths.join(', '));
+    } else {
+      targetPaths = [manualFile];
+    }
 
-    const res = await callAiWithAutoContinue(gemKey, prompt, {
+    setSelfEditStatus('📥 2/4 جارٍ قراءة ' + targetPaths.length + ' ملفاً من main كسياق واحد...');
+    const originals = await Promise.all(targetPaths.map(p => ghGetFileContent(repo, token, p, 'main')));
+    const origMap = new Map();
+    const crlfMap = new Map();
+    originals.forEach(o => {
+      origMap.set(o.path, o);
+      crlfMap.set(o.path, /\r\n/.test(o.content));
+    });
+
+    const contextBundle = originals.map(o =>
+      '=== FILE: ' + o.path + ' (' + o.content.split(/\r?\n/).length + ' lines) ===\n' + o.content
+    ).join('\n\n');
+
+    setSelfEditStatus('🧠 3/4 جارٍ توليد التعديلات المترابطة عبر أعلى نموذج متاح (' + originals.length + ' ملفات)...');
+    const editPrompt = 'أنت مهندس برمجيات رئيسي تطور تطبيق AppForge نفسه (معمارية modular داخل src/).\n'
+      + 'المهمة المطلوبة:\n' + req + '\n\n'
+      + (discoveryNote ? ('سبب اختيار الملفات: ' + discoveryNote + '\n\n') : '')
+      + 'قواعد إلزامية صارمة:\n'
+      + '1. حافظ على الترابط الكامل بين جميع الملفات (الدوال، معرّفات DOM، CSS، الاستيرادات/التصديرات).\n'
+      + '2. ممنوع تماماً حذف أو اختصار أي دالة أو ميزة غير متعلقة بالطلب، وممنوع // TODO أو alert/prompt/confirm.\n'
+      + '3. إذا عدّلت ملف .js/.mjs يُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
+      + '4. أعد فقط الملفات التي تحتاج تعديلاً فعلياً وبمحتواها الكامل بعد التعديل.\n'
+      + '5. أعد النتيجة بتنسيق JSON صرف فقط (بدون أي شرح أو تفكير أو Markdown خارج JSON) بهذه الصيغة:\n'
+      + '{"prTitle":"عنوان قصير بالعربي","overallSummary":"ملخص التعديلات بالعربي","files":[{"path":"مسار_الملف","summary":"ملخص ما تعدّل","content":"المحتوى الكامل للملف المعدّل"}]}\n\n'
+      + 'سياق الملفات الحالية:\n' + contextBundle;
+
+    const aiRes = await callSelfEditStrongAI(gemKey, editPrompt, {
       temperature: 0.15,
       maxOutputTokens: 65536,
       maxContinuations: 2,
-      isComplete: (t) => t.includes('<<<END:FILE>>>')
+      onUsedModel: trackModel
     });
+    if (aiRes.isLite) setSelfEditLiteWarning(true, aiRes.model);
 
-    const summary = parseTaggedBlock(res.text, 'SUMMARY') || ('تحديث ' + targetFile + ': ' + req.slice(0, 80));
-    let updatedContent = parseTaggedBlock(res.text, 'FILE') || stripFence(res.text);
-    if (crlf) updatedContent = updatedContent.replace(/\r?\n/g, '\r\n');
+    setSelfEditStatus('🧪 4/4 جارٍ فحص الصيغة (Syntax) وحارس عدد الأسطر وبناء معاينة الفروقات...');
+    const parsed = parseSelfEditJsonResponse(aiRes.text);
+    const preparedFiles = [];
+    let hasGuardWarning = false;
 
-    setSelfEditStatus('🧪 3/3 جارٍ فحص سلامة صيغة التعديل...');
-    validateSelfEditOutput(targetFile, updatedContent);
+    for (const outFile of parsed.files) {
+      const orig = origMap.get(outFile.path);
+      if (!orig) {
+        // Ignore hallucinated file paths outside the read context
+        logDiag('[Self-Edit] Skipped unexpected file outside context: ' + outFile.path);
+        continue;
+      }
+      let newContent = outFile.content;
+      if (crlfMap.get(outFile.path)) {
+        newContent = newContent.replace(/\r?\n/g, '\r\n');
+      }
+      validateSelfEditOutput(outFile.path, newContent);
+      const stats = computeSimpleLineStats(orig.content, newContent);
+      const guard = evaluateLineCountGuard(stats, req);
+      if (guard.warning) hasGuardWarning = true;
+      preparedFiles.push({
+        path: outFile.path,
+        summary: outFile.summary,
+        oldContent: orig.content,
+        newContent,
+        stats,
+        guard
+      });
+    }
 
-    const stats = computeSimpleLineStats(remote.content, updatedContent);
+    if (!preparedFiles.length) {
+      throw new Error('لم تُرجع الاستجابة أي تعديل مطابق للملفات التي تم قراءتها.');
+    }
+
     const branch = buildSelfEditBranchName(req);
     assertSafeSelfEditBranch(branch);
 
     selfEditDraft = {
       repo,
-      targetFile,
+      mode,
       branch,
       request: req,
-      summary: summary.trim(),
-      oldContent: remote.content,
-      newContent: updatedContent,
-      stats,
-      model: res.model || ''
+      prTitle: parsed.prTitle || ('تطوير ذاتي: ' + req.slice(0, 60)),
+      overallSummary: parsed.overallSummary || ('تعديل ' + preparedFiles.length + ' ملفات'),
+      files: preparedFiles,
+      hasGuardWarning,
+      model: aiRes.model || lastModel,
+      usedLite: !!(aiRes.isLite || anyLite)
     };
 
-    if (previewEl) {
-      previewEl.style.display = 'block';
-      previewEl.textContent = 'الفرع المقترح: ' + branch
-        + '\nالملف: ' + targetFile
-        + '\nالأسطر: ' + stats.oldLines + ' ← ' + stats.newLines + ' (+' + stats.added + ' / -' + stats.removed + ')'
-        + '\nالنموذج: ' + (res.model || 'AI')
-        + '\n\nالملخص:\n' + selfEditDraft.summary;
+    renderSelfEditDiffViewer(selfEditDraft);
+    if (hasGuardWarning) {
+      setSelfEditStatus('⚠️ تم تجهيز الفروقات ولكن حارس الأسطر رصد حذفاً يفوق 25% — راجع الفروقات وفعّل الإقرار قبل فتح PR.', 'warn');
+    } else {
+      setSelfEditStatus('✓ تم فحص ' + preparedFiles.length + ' ملفات بنجاح — راجع الفروقات ثم اضغط «إنشاء Branch وفتح PR».', 'ok');
     }
-    if (prBtn) prBtn.disabled = false;
-    setSelfEditStatus('✓ التعديل جاهز واجتاز الفحص — راجع الملخص ثم اضغط «إنشاء Branch وفتح PR».', 'ok');
-    logDiag('[Self-Edit] Proposal ready for ' + targetFile + ' -> ' + branch + ' (+' + stats.added + '/-' + stats.removed + ')');
+    logDiag('[Self-Edit] Multi-file proposal ready (' + preparedFiles.length + ' files -> ' + branch + ', warn=' + hasGuardWarning + ', lite=' + selfEditDraft.usedLite + ')');
   } catch (e) {
     setSelfEditStatus('❌ تعذّر توليد التعديل: ' + e.message, 'err');
     logDiag('[Self-Edit] ERROR: ' + e.message);
@@ -271,12 +717,19 @@ async function generateSelfEditProposal() {
   } finally {
     selfEditBusy = false;
     if (genBtn) genBtn.disabled = false;
+    updateSelfEditPrButtonState();
   }
 }
 
 async function createSelfEditPullRequest() {
-  if (!selfEditDraft) return toast('ولّد اقتراح التعديل أولاً');
+  if (!selfEditDraft || !selfEditDraft.files || !selfEditDraft.files.length) return toast('ولّد اقتراح التعديل أولاً');
   if (selfEditBusy) return toast('جارٍ تنفيذ العملية...');
+  if (selfEditDraft.hasGuardWarning) {
+    const ack = document.getElementById('selfEditOverrideGuard');
+    if (!ack || !ack.checked) {
+      return toast('⚠️ حارس الأمان: فعّل مربع التأكيد بعد مراجعة انخفاض عدد الأسطر أولاً.');
+    }
+  }
   const repo = selfEditDraft.repo || document.getElementById('ghRepo')?.value.trim() || '';
   const token = document.getElementById('ghToken')?.value.trim() || '';
   if (!repo || !token) return toast('تحقق من إعدادات GitHub Token');
@@ -293,37 +746,55 @@ async function createSelfEditPullRequest() {
     if (!baseSha) throw new Error('لم يتم العثور على SHA للفرع main');
     await ghCreateBranch(repo, token, safeBranch, baseSha);
 
-    setSelfEditStatus('📤 2/3 جارٍ رفع الملف المعدّل إلى ' + safeBranch + ' (بدون المساس بـ main)...');
-    await ghPutFile(repo, token, selfEditDraft.targetFile, selfEditDraft.newContent, 'Self-Edit: ' + selfEditDraft.request.slice(0, 72), safeBranch);
+    const commitMsg = 'Self-Edit (' + selfEditDraft.files.length + ' files): ' + selfEditDraft.request.slice(0, 68);
+    setSelfEditStatus('📤 2/3 جارٍ رفع ' + selfEditDraft.files.length + ' ملفات في Commit ذرّي واحد إلى ' + safeBranch + '...');
+    try {
+      await ghCommitMultipleFilesAtomic(repo, token, safeBranch, baseSha, selfEditDraft.files, commitMsg);
+    } catch (atomicErr) {
+      logDiag('[Self-Edit] Atomic commit fallback to sequential PUT on ' + safeBranch + ': ' + atomicErr.message);
+      for (const f of selfEditDraft.files) {
+        await ghPutFile(repo, token, f.path, f.newContent, 'Self-Edit: ' + f.path, safeBranch);
+      }
+    }
 
-    setSelfEditStatus('🔀 3/3 جارٍ فتح Pull Request للمراجعة...');
-    const prBody = '## طلب تطوير ذاتي من داخل AppForge (Self-Edit Mode)\n\n'
-      + '**الطلب:** ' + selfEditDraft.request + '\n\n'
-      + '**الملف المعدّل:** `' + selfEditDraft.targetFile + '`\n'
-      + '**الملخص:**\n' + selfEditDraft.summary + '\n\n'
-      + '> ⚠️ تم الرفع إلى فرع معزول (`' + safeBranch + '`) دون المساس بـ `main`. '
-      + 'إذا كان التعديل داخل `src/` شغّل `npm run build` لإعادة تجميع `index.html` قبل الدمج.';
+    setSelfEditStatus('🔀 3/3 جارٍ فتح Pull Request واحد لجميع الملفات...');
+    const tableRows = selfEditDraft.files.map(f =>
+      '| `' + f.path + '` | ' + f.stats.oldLines + ' → ' + f.stats.newLines + ' | `+' + f.stats.added + ' / -' + f.stats.removed + '`' + (f.guard && f.guard.warning ? ' ⚠️' : '') + ' | ' + f.summary + ' |'
+    ).join('\n');
+
+    const prBody = '## طلب تطوير ذاتي متعدد الملفات (Self-Edit Mode Pro)\n\n'
+      + '**الطلب:** ' + selfEditDraft.request + '\n'
+      + '**النموذج المستخدم:** `' + (selfEditDraft.model || 'AI') + '`' + (selfEditDraft.usedLite ? ' ⚠️ **(نموذج خفيف — راجع التغييرات بعناية!)**' : '') + '\n'
+      + '**الملخص العام:** ' + selfEditDraft.overallSummary + '\n\n'
+      + '### الملفات المعدّلة (' + selfEditDraft.files.length + ')\n'
+      + '| الملف | الأسطر | التغيير | الملخص |\n'
+      + '|---|---|---|---|\n'
+      + tableRows + '\n\n'
+      + (selfEditDraft.hasGuardWarning ? '> ⚠️ **تحذير حارس الأسطر:** انخفض عدد أسطر ملف واحد أو أكثر بأكثر من 25% وتم التأكيد يدوياً من المستخدم قبل فتح هذا الـ PR.\n\n' : '')
+      + '> ✅ تم الرفع ذرّياً إلى فرع معزول (`' + safeBranch + '`) دون المساس بـ `main`. '
+      + 'سيقوم مسار `auto-build-index.yml` أو `npm run build` بتحديث `index.html`.';
 
     const pr = await ghOpenPullRequest(repo, token, {
-      title: 'تطوير ذاتي: ' + selfEditDraft.request.slice(0, 65),
+      title: selfEditDraft.prTitle,
       body: prBody,
       head: safeBranch,
       base: 'main'
     });
 
     const prUrl = pr.html_url || '';
-    setSelfEditStatus('🎉 تم فتح Pull Request بنجاح! راجعه قبل الدمج في main.', 'ok');
+    setSelfEditStatus('🎉 تم فتح Pull Request واحد لجميع الملفات بنجاح!', 'ok');
     if (linkEl && prUrl) {
-      linkEl.innerHTML = '<a class="btn btn-ok btn-sm" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px;" href="' + escapeHtml(prUrl) + '" target="_blank" rel="noopener">🔗 فتح PR #' + escapeHtml(pr.number || '') + ' للمراجعة</a>';
+      linkEl.innerHTML = '<a class="btn btn-ok btn-sm" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px;" href="' + escapeHtml(prUrl) + '" target="_blank" rel="noopener">🔗 فتح PR #' + escapeHtml(pr.number || '') + ' للمراجعة (' + selfEditDraft.files.length + ' ملفات)</a>';
     }
-    logDiag('[Self-Edit] Opened PR #' + (pr.number || '') + ': ' + prUrl);
-    toast('✓ تم فتح PR #' + (pr.number || '') + ' بنجاح');
+    logDiag('[Self-Edit] Opened multi-file PR #' + (pr.number || '') + ' (' + selfEditDraft.files.length + ' files): ' + prUrl);
+    toast('✓ تم فتح PR #' + (pr.number || '') + ' (' + selfEditDraft.files.length + ' ملفات)');
     selfEditDraft = null;
+    updateSelfEditPrButtonState();
   } catch (e) {
     setSelfEditStatus('❌ فشل فتح Pull Request: ' + e.message, 'err');
     logDiag('[Self-Edit] PR ERROR: ' + e.message);
     toast('فشل فتح PR: ' + e.message);
-    if (prBtn) prBtn.disabled = false;
+    updateSelfEditPrButtonState();
   } finally {
     selfEditBusy = false;
   }
