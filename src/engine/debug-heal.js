@@ -1,3 +1,5 @@
+/* src/engine/debug-heal.js */
+
 // === إصلاح أخطاء الكونسول يدوياً أو تلقائياً بالذكاء الاصطناعي ===
 async function fixErrorsWithAI(specificIdx = null) {
   if (!activeProject) return toast('افتح مشروعاً أولاً');
@@ -88,37 +90,46 @@ function sanitizeHtmlOutput(html) {
   if (!html) return '';
   const lower = html.toLowerCase();
   const doctypeIdx = lower.indexOf('<!doctype html');
-  const endHtmlIdx = lower.lastIndexOf('</html>');
-  if (doctypeIdx === -1 || endHtmlIdx === -1) return '';
-  let extracted = html.slice(doctypeIdx, endHtmlIdx + 7); // 7 = length of </html>
+  const htmlStartIdx = lower.indexOf('<html');
+  let startIdx = -1;
+  if (doctypeIdx !== -1) startIdx = doctypeIdx;
+  else if (htmlStartIdx !== -1) startIdx = htmlStartIdx;
+  else return '';
+  const endIdx = lower.lastIndexOf('</html>');
+  if (endIdx === -1) return '';
+  let extracted = html.slice(startIdx, endIdx + 7); // 7 = length of </html>
 
-  // إزالة رسائل التفكير والمسارات الشائعة
-  const removalPatterns = [
-    /I['’]ll start by[^<\n]*/gi,
-    /src\/[^\s<]*/gi,
-    /\\src\\[^\s<]*/gi,
-    /\/src\/[^\s<]*/gi,
-    /\\src\\[^\s<]*/gi,
-    /<\s*!--[\s\S]*?-->/g, // تعليقات HTML
-  ];
-  removalPatterns.forEach(p => {
-    extracted = extracted.replace(p, '');
-  });
+  // Helper to detect markdown symbols or analysis phrases
+  const containsMarkdownOrPhrases = (text) => {
+    const txt = text.toLowerCase();
+    if (txt.includes('**') || txt.includes('`')) return true;
+    const phrases = ['سأحلل', 'السبب الجذري', "i'll start by", 'here is', "let's fix"];
+    return phrases.some(p => txt.includes(p));
+  };
 
-  // إزالة أي نص غير محاط بعلامات داخل <body>
-  extracted = extracted.replace(/<body[^>]*>([\s\S]*?)<\/body>/i, (match, inner) => {
-    const cleanedInner = inner.replace(/>([^<]+)</g, (m, txt) => {
-      const trimmed = txt.trim();
-      // إذا كان النص يحتوي على كلمات مفتاحية غير HTML، احذفه
-      if (/^(thinking|processing|generating|i\'ll|src\/|\\src\\)/i.test(trimmed)) return '><';
-      return '>' + trimmed + '<';
+  // Parse the extracted HTML
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(extracted, 'text/html');
+  const body = doc.body;
+  if (body) {
+    // Remove direct text nodes that are not whitespace
+    const bodyChildren = Array.from(body.childNodes);
+    bodyChildren.forEach(node => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (node.textContent.trim() !== '') {
+          node.parentNode.removeChild(node);
+        }
+      } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'P') {
+        const txt = node.textContent;
+        if (containsMarkdownOrPhrases(txt)) {
+          node.parentNode.removeChild(node);
+        }
+      }
     });
-    return match.replace(inner, cleanedInner);
-  });
+  }
 
-  // تقليل المسافات المتعددة
-  extracted = extracted.replace(/\s{2,}/g, ' ');
-  return extracted.trim();
+  const cleaned = doc.documentElement.outerHTML;
+  return cleaned.trim();
 }
 
 // === استقبال رسائل الكونسول والأخطاء من المعاينة (Debug Bridge + Auto-Heal) ===
