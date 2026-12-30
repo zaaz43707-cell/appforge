@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/**'
       - 'scripts/**'
+      - 'tests/**'
       - 'package.json'
       - 'index.html'
       - '.github/workflows/check-build.yml'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'src/**'
       - 'scripts/**'
+      - 'tests/**'
       - 'package.json'
       - 'index.html'
       - '.github/workflows/check-build.yml'
@@ -33,24 +35,5 @@ jobs:
       - name: Verify src/ matches compiled index.html & JS syntax
         run: node scripts/build.mjs --check
 
-      - name: Verify HTML integrity (script balance & DOM references)
-        run: |
-          node -e '
-          const fs = require("fs");
-          const assert = require("assert");
-          const html = fs.readFileSync("index.html", "utf8");
-          const m = html.match(/<script>([\s\S]*?)<\/script>/);
-          assert.ok(m, "Main <script> block missing");
-          new Function(m[1]);
-          const closeCount = (html.match(/<\/script>/gi) || []).length;
-          assert.strictEqual(closeCount, 2, "Expected 2 real </script> tags, found " + closeCount);
-          const domIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x => x[1]));
-          const idRefs = [...new Set([...m[1].matchAll(/getElementById\(["\x27]([A-Za-z0-9_-]+)["\x27]\)/g)].map(x => x[1]))];
-          const missingIds = idRefs.filter(id => !domIds.has(id));
-          assert.strictEqual(missingIds.length, 0, "Missing DOM IDs: " + missingIds.join(", "));
-          const layout = fs.readFileSync("src/ui/layout.html", "utf8");
-          const handlers = [...new Set([...layout.matchAll(/\bon(?:click|change|input|keyup|keydown)="([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g)].map(x => x[1]))].filter(fn => fn !== "if");
-          const missingHandlers = handlers.filter(fn => !(new RegExp(`(?:function\\s+${fn}\\b|const\\s+${fn}\\s*=|let\\s+${fn}\\s*=|window\\.${fn}\\s*=)`)).test(m[1]));
-          assert.strictEqual(missingHandlers.length, 0, "Missing inline handlers: " + missingHandlers.join(", "));
-          console.log(`Integrity OK: ${idRefs.length} IDs, ${handlers.length} handlers, 0 missing, 2 </script> tags.`);
-          '
+      - name: Run automated integrity & engine regression tests
+        run: npm test

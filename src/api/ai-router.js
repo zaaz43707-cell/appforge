@@ -180,9 +180,23 @@ function getGeminiKeys(explicitKey) {
   return parseKeyList(primary, extra);
 }
 
+function getCustomAiConfig() {
+  if (typeof document === 'undefined') return { url: '', key: '', model: '' };
+  const url = String(document.getElementById('customAiUrl')?.value || '').trim().replace(/\/+$/, '');
+  const key = String(document.getElementById('customAiKey')?.value || '').trim();
+  const model = String(document.getElementById('customAiModel')?.value || '').trim();
+  return { url, key, model };
+}
+
+function hasCustomAiProvider() {
+  const c = getCustomAiConfig();
+  return /^https?:\/\//i.test(c.url) && !!c.model;
+}
+
 function getProviderKeys(provider) {
   if (provider === 'openrouter') return parseKeyList(document.getElementById('openrouterKey')?.value || '');
   if (provider === 'groq') return parseKeyList(document.getElementById('groqKey')?.value || '');
+  if (provider === 'custom') return hasCustomAiProvider() ? [getCustomAiConfig().key || 'local'] : [];
   return getGeminiKeys();
 }
 
@@ -201,23 +215,49 @@ function isCloudProxyEnabled() {
   return /^https?:\/\//i.test(getCloudProxyUrl());
 }
 
+function hasHighCapacityProvider() {
+  return getGeminiKeys().length > 0 || hasCustomAiProvider() || getProviderKeys('openrouter').length > 0;
+}
+
+function isLowCapacityProxyActive() {
+  const order = getFallbackProviderOrder();
+  const firstActive = order.find(p => {
+    if (p === 'proxy') return isCloudProxyEnabled();
+    if (p === 'custom') return hasCustomAiProvider();
+    return getProviderKeys(p).length > 0;
+  });
+  return firstActive === 'proxy' || firstActive === 'groq';
+}
+
 function hasAnyAiKey() {
   return isCloudProxyEnabled()
+    || hasCustomAiProvider()
     || getGeminiKeys().length > 0
     || getProviderKeys('openrouter').length > 0
     || getProviderKeys('groq').length > 0;
 }
 
-function getFallbackProviderOrder() {
+function getFallbackProviderOrder(opts = {}) {
   const mode = (typeof document !== 'undefined' ? document.getElementById('aiFallbackOrder')?.value : '') || 'proxy_first';
   const map = {
-    proxy_first: ['proxy', 'gemini', 'groq', 'openrouter'],
-    gemini_groq_openrouter: ['gemini', 'groq', 'openrouter', 'proxy'],
-    gemini_openrouter_groq: ['gemini', 'openrouter', 'groq', 'proxy'],
-    openrouter_first: ['openrouter', 'groq', 'gemini', 'proxy'],
-    groq_first: ['groq', 'openrouter', 'gemini', 'proxy']
+    proxy_first: ['proxy', 'custom', 'gemini', 'groq', 'openrouter'],
+    custom_first: ['custom', 'gemini', 'openrouter', 'groq', 'proxy'],
+    gemini_groq_openrouter: ['gemini', 'custom', 'groq', 'openrouter', 'proxy'],
+    gemini_openrouter_groq: ['gemini', 'custom', 'openrouter', 'groq', 'proxy'],
+    openrouter_first: ['openrouter', 'custom', 'groq', 'gemini', 'proxy'],
+    groq_first: ['groq', 'custom', 'openrouter', 'gemini', 'proxy']
   };
-  return map[mode] || map.proxy_first;
+  const base = (map[mode] || map.proxy_first).slice();
+  // Smart Capacity Routing: عند توليد مشروع ثقيل (heavy) مع توفر مزوّد عالي السعة (Custom/Gemini)، قدّمه تلقائياً لتجنّب 413
+  if (opts && opts.heavy && mode === 'proxy_first') {
+    const hi = [];
+    if (hasCustomAiProvider()) hi.push('custom');
+    if (getGeminiKeys().length > 0) hi.push('gemini');
+    if (hi.length) {
+      return [...hi, ...base.filter(p => !hi.includes(p))];
+    }
+  }
+  return base;
 }
 
 function isDeprecatedGeminiModel(modelName) {
@@ -1286,8 +1326,87 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
   }
 }
 
+async function callCustomOpenAiProvider(bodyObj, opts = {}) {
+  const cfg = getCustomAiConfig();
+  if (!/^https?:\/\//i.test(cfg.url) || !cfg.model) {
+    throw new Error('أدخل رابط API ونموذج المزوّد المخصّص في الإعدادات');
+  }
+  const endpoint = /\/chat\/completions$/i.test(cfg.url) ? cfg.url : (cfg.url + '/chat/completions');
+  const promptText = extractPromptTextFromBody(bodyObj);
+  const temp = bodyObj?.generationConfig?.temperature ?? 0.25;
+  const maxTokens = bodyObj?.generationConfig?.maxOutputTokens || 16384;
+  const sysText = typeof opts.systemPrompt === 'string' ? opts.systemPrompt : STRICT_SYSTEM_PROMPT;
+  const messages = (opts.useSystemPrompt !== false && sysText)
+    ? [{ role: 'system', content: sysText }, { role: 'user', content: promptText }]
+    : [{ role: 'user', content: promptText }];
+  const headers = { 'Content-Type': 'application/json' };
+  if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
+  const label = 'Custom/' + cfg.model;
+  const firstTimeoutMs = opts.firstResponseTimeoutMs || AI_FIRST_RESPONSE_TIMEOUT_MS;
+  const sig = combineSignals(opts.signal, firstTimeoutMs);
+  const t0 = Date.now();
+  try {
+    if (opts.onModel) opts.onModel(label, false);
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ model: cfg.model, messages, temperature: temp, max_tokens: maxTokens, stream: false }),
+      signal: sig.signal
+    });
+    if (!res.ok) {
+      let errDetail = '';
+      try { errDetail = (await res.text()).slice(0, 600); } catch (_) {}
+      const friendly = formatFriendlyAiError(res.status, errDetail, label);
+      recordAiMetric({ provider: 'custom', model: label, ok: false, status: res.status, latencyMs: Date.now() - t0, error: friendly });
+      if (isPayloadTooLargeError(res.status, errDetail)) {
+        const pErr = new Error(friendly);
+        pErr.status = 413;
+        pErr.isPayloadTooLarge = true;
+        throw pErr;
+      }
+      const err = new Error(friendly);
+      err.status = res.status;
+      throw err;
+    }
+    const data = await res.json();
+    const ext = extractProxyText(data);
+    if (!ext.text || !ext.text.trim()) {
+      recordAiMetric({ provider: 'custom', model: label, ok: false, status: '0CHARS', latencyMs: Date.now() - t0, error: 'empty_response_0chars' });
+      throw makeFastFailoverError('أعاد المزوّد المخصّص استجابة فارغة (0 chars)', 'EMPTY_STREAM', '0CHARS');
+    }
+    const isLite = isLiteModel(cfg.model);
+    if (opts.onChunk) opts.onChunk(ext.text, ext.text, label);
+    recordAiMetric({ provider: 'custom', model: label, ok: true, status: '200', latencyMs: Date.now() - t0 });
+    if (opts.onUsedModel) opts.onUsedModel(label, isLite);
+    return {
+      provider: 'custom',
+      model: label,
+      rawModel: cfg.model,
+      isLite,
+      text: ext.text,
+      finishReason: ext.finishReason,
+      streamed: false,
+      data: { candidates: [{ finishReason: ext.finishReason, content: { parts: [{ text: ext.text }] } }] }
+    };
+  } catch (e) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    if (sig.didTimeout()) {
+      const toErr = makeFastFailoverError('انتهت مهلة المزوّد المخصّص (' + Math.round(firstTimeoutMs / 1000) + 's)', 'FIRST_RESPONSE_TIMEOUT', 'TIMEOUT');
+      recordAiMetric({ provider: 'custom', model: label, ok: false, status: 'TIMEOUT', latencyMs: Date.now() - t0, error: toErr.message });
+      throw toErr;
+    }
+    throw e;
+  } finally {
+    sig.cleanup();
+  }
+}
+
 async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
-  const queue = opts.providerOnly ? [opts.providerOnly] : getFallbackProviderOrder().slice();
+  const queue = opts.providerOnly ? [opts.providerOnly] : getFallbackProviderOrder(opts).slice();
   const attempted = new Set();
   const errors = [];
   let geminiRetryFlashUsed = false;
@@ -1341,7 +1460,21 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
       abortErr.name = 'AbortError';
       throw abortErr;
     }
-    if (provider === 'proxy') {
+    if (provider === 'custom') {
+      if (!hasCustomAiProvider()) continue;
+      try {
+        return await callCustomOpenAiProvider(activeBody, opts);
+      } catch (ce) {
+        if (ce && ce.name === 'AbortError') throw ce;
+        if (tryCompactBodyFor413(ce)) {
+          attempted.delete('custom');
+          queue.unshift('custom');
+          continue;
+        }
+        errors.push('Custom: ' + ce.message);
+        logDiag('Custom AI fallback -> next (' + ce.message + ')');
+      }
+    } else if (provider === 'proxy') {
       if (!isCloudProxyEnabled() && opts.providerOnly !== 'proxy') continue;
       if (opts.providerOnly !== 'proxy' && isOnCooldown('model429::proxy::default')) {
         const hasOther = getGeminiKeys(apiKey).length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0;
@@ -1648,5 +1781,23 @@ async function testCloudProxy() {
   } catch (e) {
     logDiag('CloudProxy ERROR -> ' + e.message);
     toast('فشل فحص البروكسي السحابي: ' + e.message);
+  }
+}
+
+async function testCustomAiProvider() {
+  if (!hasCustomAiProvider()) return toast('أدخل رابط API (https://...) واسم النموذج للمزوّد المخصّص أولاً');
+  const cfg = getCustomAiConfig();
+  toast('جارٍ فحص المزوّد المخصّص...');
+  logDiag('Testing Custom AI provider: ' + cfg.url + ' (' + cfg.model + ')');
+  try {
+    const res = await callCustomOpenAiProvider({
+      contents: [{ parts: [{ text: 'قل: OK' }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 64 }
+    }, { useSystemPrompt: false });
+    logDiag('Custom AI OK -> ' + res.model);
+    toast('✓ المزوّد المخصّص يعمل بنجاح (' + res.model + ')');
+  } catch (e) {
+    logDiag('Custom AI ERROR -> ' + e.message);
+    toast('فشل فحص المزوّد المخصّص: ' + e.message);
   }
 }

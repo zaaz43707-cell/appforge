@@ -760,7 +760,8 @@
             </div>
             <label>أولوية المزوّدات (Fallback Order)</label>
             <select id="aiFallbackOrder" disabled>
-              <option value="proxy_first" selected>البروكسي أولاً ← Gemini ← Groq ← OpenRouter</option>
+              <option value="proxy_first" selected>البروكسي أولاً (ذكي للتطبيقات الكبيرة) ← Custom ← Gemini</option>
+              <option value="custom_first">المزوّد المخصّص أولاً ← Gemini ← OpenRouter ← Groq</option>
               <option value="gemini_groq_openrouter">Gemini ← Groq (120B) ← OpenRouter</option>
               <option value="gemini_openrouter_groq">Gemini ← OpenRouter ← Groq</option>
               <option value="groq_first">Groq (120B) ← OpenRouter ← Gemini</option>
@@ -785,6 +786,24 @@
             <label>نموذج Groq</label>
             <input id="groqModel" dir="ltr" placeholder="openai/gpt-oss-120b" disabled>
             <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('groq')">🧪 فحص Groq</button>
+          </div>
+
+          <div class="card" style="margin-top:10px;margin-bottom:0;">
+            <div class="proj-head">
+              <h2>♾️ مزوّد مخصّص بدون سقف التطبيق (OpenAI-Compatible)</h2>
+              <span class="tag" id="badgeCustomAi">اختياري</span>
+            </div>
+            <div class="hint">اربط أي سيرفر متوافق مع OpenAI API: <strong>Ollama</strong> (محلي مجاني بدون حد)، <strong>DeepSeek</strong>، <strong>Together</strong>، <strong>Mistral</strong>، أو بروكسيك الخاص. يتقدّم تلقائياً عند بناء التطبيقات الثقيلة.</div>
+            <label>رابط Base URL (مثال: https://api.deepseek.com/v1 أو http://localhost:11434/v1)</label>
+            <input id="customAiUrl" type="url" dir="ltr" placeholder="https://api.example.com/v1" disabled>
+            <label>اسم النموذج (Model ID)</label>
+            <input id="customAiModel" dir="ltr" placeholder="deepseek-chat أو qwen2.5-coder:32b" disabled>
+            <label>مفتاح API (اختياري للخوادم المحلية)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="customAiKey" type="password" dir="ltr" placeholder="sk-... (اختياري)" disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('customAiKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="testCustomAiProvider()">🧪 فحص المزوّد المخصّص</button>
           </div>
         </div>
       </details>

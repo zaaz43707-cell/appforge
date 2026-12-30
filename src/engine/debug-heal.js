@@ -420,22 +420,68 @@ async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
         (e.stack ? '\n   Stack: ' + e.stack.split('\n').slice(0, 3).join(' | ') : '')
       ).join('\n');
 
-      const bundle = compileProjectBundle(tempProject);
+      const HEAL_JS_SYS = 'You are a surgical JavaScript debugger. Return ONLY the repaired app.js code inside <<<FILE:app.js>>>...<<<END:FILE:app.js>>>. Preserve all features and DOM hooks. No markdown or commentary.';
+      const HEAL_HTML_SYS = 'You are a surgical HTML debugger. Return ONLY raw valid HTML starting with <!DOCTYPE html> and ending with </html>. No markdown or commentary.';
+      const lowCap = typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive();
       const snapshotFiles = Object.assign({}, tempProject.files);
       const snapshotCode = tempProject.code;
-      const ctxSummary = buildProjectContextSummary(tempProject);
-      const prompt = ctxSummary +
-        '\n\nتم تشغيل وفحص هذا التطبيق تلقائياً فظهرت الأخطاء والملاحظات التالية:\n' +
-        errSummary +
-        '\n\nالكود الحالي:\n' + bundle +
-        '\n\nقواعد إلزامية:\n1. أصلح كل هذه الأخطاء بدقة وجذرياً بدون حذف أو تبسيط أي ميزة أو تنسيق سابق (بما في ذلك الوضع الداكن Dark Mode).\n2. استخدم Optional Chaining أو تحقق null قبل أي استدعاء .classList.\n3. افرض padding-bottom: 88px عند وجود شريط تنقل سفلي ثابت.\n4. تحذير صارم: ممنوع منعاً باتاً كتابة أي شرح أو تحليل أو تفكير عربي أو إنجليزي أو <think> أو رموز Markdown (** أو ` أو ```). أعد كود HTML النقي فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html>.';
+      const appJsOrig = String(tempProject.files['app.js'] || '');
+      const jsOnlyErrors = appJsOrig.length > 0 && currentErrors.every(e =>
+        !/<\/(?:script|body|html)|markdown|<!doctype/i.test(String(e.msg || ''))
+      );
 
       let fixed = '';
       try {
-        fixed = await callGemini(apiKey, prompt, {
-          signal,
-          onModel: opts.onModel
-        });
+        if (jsOnlyErrors && appJsOrig.length <= (lowCap ? 5800 : 28000)) {
+          const jsPrompt = 'أصلح أخطاء JavaScript التالية في app.js بدون حذف أي ميزة. استخدم ?.classList وحماية null:\n'
+            + errSummary + '\n\napp.js:\n' + appJsOrig
+            + '\n\nأعد فقط:\n<<<FILE:app.js>>>\n// الكود المصلح\n<<<END:FILE:app.js>>>';
+          const jsRes = await callAiWithAutoContinue(apiKey, jsPrompt, {
+            signal,
+            heavy: true,
+            temperature: 0.1,
+            maxOutputTokens: 16384,
+            maxContinuations: 0,
+            systemPrompt: HEAL_JS_SYS,
+            onModel: opts.onModel
+          });
+          let patchedJs = (typeof parseTaggedBlock === 'function' ? parseTaggedBlock(jsRes.text, 'FILE:app.js') : '') || stripFence(jsRes.text);
+          patchedJs = String(patchedJs || '').replace(/^<script[^>]*>/i, '').replace(/<\/script>\s*$/i, '').trim();
+          if (!patchedJs || patchedJs.length < 40) throw new Error('لم يُرجع الإصلاح الجراحي كود app.js صالحاً');
+          tempProject.files['app.js'] = patchedJs;
+          tempProject.code = compileProjectBundle(tempProject);
+        } else {
+          const bundle = compileProjectBundle(tempProject);
+          if (lowCap && bundle.length > 7500) {
+            logDiag('[Self-Heal] تم تخطي إعادة كتابة الحزمة الكبيرة (' + bundle.length + ' حرف) لحماية المشروع من خطأ 413 على المزوّد المجاني — راجع تبويب Console.');
+            break;
+          }
+          const ctxSummary = buildProjectContextSummary(tempProject);
+          const prompt = ctxSummary +
+            '\n\nالأخطاء:\n' + errSummary +
+            '\n\nالكود:\n' + bundle +
+            '\n\nأصلح الأخطاء بدون حذف أي ميزة أو تنسيق (مثل الوضع الداكن)، استخدم ?.classList وpadding-bottom:88px عند bottom-nav. أعد HTML نقي فقط من <!DOCTYPE html> إلى </html>.';
+          fixed = await callGemini(apiKey, prompt, {
+            signal,
+            heavy: true,
+            systemPrompt: HEAL_HTML_SYS,
+            onModel: opts.onModel
+          });
+          if (!fixed || !/<html/i.test(fixed)) {
+            logDiag('[Self-Heal] أعاد الذكاء الاصطناعي مخرجاً غير صالح في المحاولة ' + attempt + '/' + maxAttempts + ' — الإبقاء على النسخة السابقة.');
+            tempProject.files = snapshotFiles;
+            tempProject.code = snapshotCode;
+            break;
+          }
+          const sanitized = sanitizeHtmlOutput(fixed);
+          if (!sanitized) {
+            logDiag('[Self-Heal] فشل التنظيف في المحاولة ' + attempt + '/' + maxAttempts + ' — الإبقاء على النسخة السابقة.');
+            tempProject.files = snapshotFiles;
+            tempProject.code = snapshotCode;
+            break;
+          }
+          syncProjectFromBundle(tempProject, sanitized);
+        }
       } catch (aiErr) {
         if (aiErr && aiErr.name === 'AbortError') throw aiErr;
         logDiag('[Self-Heal] توقفت المحاولة ' + attempt + '/' + maxAttempts + ': ' + aiErr.message);
@@ -444,23 +490,6 @@ async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
         break;
       }
 
-      if (!fixed || !/<html/i.test(fixed)) {
-        logDiag('[Self-Heal] أعاد الذكاء الاصطناعي مخرجاً غير صالح في المحاولة ' + attempt + '/' + maxAttempts + ' — الإبقاء على النسخة السابقة.');
-        tempProject.files = snapshotFiles;
-        tempProject.code = snapshotCode;
-        break;
-      }
-
-      // تنظيف مخرجات HTML قبل المزامنة
-      const sanitized = sanitizeHtmlOutput(fixed);
-      if (!sanitized) {
-        logDiag('[Self-Heal] فشل التنظيف في المحاولة ' + attempt + '/' + maxAttempts + ' — الإبقاء على النسخة السابقة.');
-        tempProject.files = snapshotFiles;
-        tempProject.code = snapshotCode;
-        break;
-      }
-
-      syncProjectFromBundle(tempProject, sanitized);
       probe = await probeBundleInHiddenIframe(compileProjectBundle(tempProject), signal);
       currentErrors = probe.errors.slice(0, 8);
       report.remainingErrors = currentErrors;
