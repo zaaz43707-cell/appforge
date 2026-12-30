@@ -330,6 +330,27 @@
   }
   .af-modal h3{margin:0 0 6px;font-size:15px;color:#f8fafc;}
   .af-modal p{margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.5;}
+
+  /* === Database (Supabase) Tab === */
+  .db-card{background:#091020;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;}
+  .db-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+  .db-card-head strong{font-size:12.5px;color:#e2e8f0;}
+  .db-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;}
+  .db-chip{
+    padding:4px 9px;border-radius:99px;border:1px solid rgba(6,182,212,.35);
+    background:rgba(6,182,212,.1);color:#67e8f9;font-size:10.5px;font-weight:700;
+    cursor:pointer;font-family:ui-monospace,monospace;direction:ltr;
+  }
+  .db-chip.active{background:rgba(16,185,129,.2);border-color:var(--ok);color:#6ee7b7;}
+  .db-rows{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:290px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .db-row-card{
+    background:#040812;border:1px solid var(--line);border-radius:9px;padding:8px 10px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
+    color:#cbd5e1;direction:ltr;text-align:left;overflow-wrap:anywhere;
+  }
+  .db-row-kv{display:flex;gap:6px;margin:2px 0;flex-wrap:wrap;}
+  .db-row-k{color:#67e8f9;font-weight:700;}
+  .db-row-v{color:#f1f5f9;}
 </style>
 </head>
 <body style="background:#070b14;color:#f8fafc;margin:0;">
@@ -517,7 +538,7 @@
           <button class="subtab" data-sub="debug" onclick="switchSub('debug')">🐞 الأخطاء <span id="dbgTabBadge" class="tab-badge zero">0</span></button>
           <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 الكود</button>
           <button class="subtab" data-sub="assets" onclick="switchSub('assets')">🖼️ صور</button>
-          <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ SQL</button>
+          <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ Database</button>
         </div>
 
         <div id="subPreview">
@@ -641,9 +662,57 @@
         </div>
 
         <div id="subSql" style="display:none;">
-          <div class="hint" style="margin-bottom:6px;">كود قاعدة البيانات لـ <strong>Supabase</strong> (للمشاريع السحابية).</div>
-          <textarea id="sqlEditor" class="code-box" spellcheck="false" readonly></textarea>
-          <button class="btn btn-ok" onclick="copySql()">📋 نسخ كود SQL</button>
+          <div class="db-card">
+            <div class="db-card-head">
+              <strong>☁️ اتصال Supabase وحالة المشروع</strong>
+              <span class="tag" id="dbConnBadge">غير مفحوص</span>
+            </div>
+            <div class="hint" id="dbConnHost">الرابط: —</div>
+            <label class="toggle-row">
+              <input type="checkbox" id="dbProjectToggle" onchange="toggleProjectSupabase(this.checked)">
+              <span>☁️ تفعيل ربط Supabase وحقن <code>window.afDB</code> لهذا المشروع</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="dbAuthToggle" onchange="toggleProjectAuth(this.checked)">
+              <span>🔐 تفعيل تسجيل الدخول و <code>window.afAuth</code> (سياسات RLS للمستخدم)</span>
+            </label>
+            <div class="row wrap-row">
+              <button type="button" class="btn btn-primary btn-sm" onclick="testSupabaseConnection()">🔌 فحص الاتصال</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="go('vSettings')">⚙️ إعدادات Supabase</button>
+            </div>
+            <div id="dbTablesChips" class="db-chips"></div>
+          </div>
+
+          <div class="db-card">
+            <div class="db-card-head">
+              <strong>📄 مخطط قاعدة البيانات (SQL + سياسات RLS)</strong>
+              <span class="tag" id="dbPrimaryTableTag">—</span>
+            </div>
+            <div class="hint" style="margin-bottom:6px;">عدّل الكود أو ولّده بالذكاء الاصطناعي، ثم انسخه وشغّله في <strong>Supabase → SQL Editor</strong>.</div>
+            <textarea id="sqlEditor" class="code-box" style="min-height:190px;" spellcheck="false"></textarea>
+            <div class="row wrap-row">
+              <button type="button" class="btn btn-ok btn-sm" onclick="copySql()">📋 نسخ SQL</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="saveSqlChanges()">💾 حفظ</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="regenerateProjectSql()">↻ إعادة توليد</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="generateSmartSqlWithAI()">✨ توليد SQL + RLS ذكي من كود المشروع</button>
+          </div>
+
+          <div class="db-card">
+            <div class="db-card-head">
+              <strong>📊 مستعرض البيانات الحي (REST API)</strong>
+              <span class="tag" id="dbRowCountTag">0 صف</span>
+            </div>
+            <div class="row wrap-row" style="margin-top:0;">
+              <input id="dbTableInput" dir="ltr" placeholder="اسم الجدول (مثال: app_notes)" style="flex:1 1 150px;min-width:0;padding:8px 10px;">
+              <button type="button" class="btn btn-primary btn-sm" style="flex:0 0 auto;width:auto;" onclick="fetchSupabaseTableRows()">📥 جلب</button>
+            </div>
+            <div class="row wrap-row">
+              <button type="button" class="btn btn-ok btn-sm" onclick="promptInsertSupabaseRow()">➕ إضافة سجل تجريبي (JSON)</button>
+            </div>
+            <div id="dbRowsStatus" class="hint" style="margin-top:6px;">أدخل اسم الجدول واضغط «جلب» لعرض السجلات الحقيقية من Supabase.</div>
+            <div id="dbRowsContainer" class="db-rows"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -697,6 +766,7 @@
           <input id="sbKey" type="password" dir="ltr" placeholder="sb_publishable_..." disabled>
           <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('sbKey',this)" title="إظهار/إخفاء">👁️</button>
         </div>
+        <button class="btn btn-ghost" onclick="testSupabaseConnection()">🔌 فحص اتصال Supabase واكتشاف الجداول</button>
       </div>
 
       <button class="btn btn-primary" id="btnSaveSet" onclick="saveSettings()" disabled>💾 حفظ وقفل الإعدادات</button>
@@ -996,13 +1066,23 @@ function switchSub(tab) {
   document.getElementById('subSql').style.display = tab === 'sql' ? 'block' : 'none';
   if (tab === 'files') renderFilesExplorer();
   if (tab === 'debug') renderDebugConsole();
+  if (tab === 'sql') renderDatabaseTab();
 }
 
 function setPreviewWidth(w) { document.getElementById('previewFrame').style.width = w; }
 
 function getPreviewSrcdoc(project) {
   if (!project) return '';
-  const compiled = compileProjectBundle(project);
+  let compiled = compileProjectBundle(project);
+  if (project.useSupabase) {
+    const sbUrl = document.getElementById('sbUrl')?.value.trim() || '';
+    const sbKey = document.getElementById('sbKey')?.value.trim() || '';
+    if (sbUrl && sbKey) {
+      const sbBridge = buildSupabaseBridgeScript(project, sbUrl, sbKey);
+      if (/<\/head>/i.test(compiled)) compiled = compiled.replace(/<\/head>/i, () => sbBridge + '\n</head>');
+      else compiled = sbBridge + compiled;
+    }
+  }
   return injectPreviewDebug(compiled);
 }
 
@@ -1994,6 +2074,18 @@ function utf8ToBase64(str) {
   return btoa(binary);
 }
 
+// === طبقة ربط Supabase الحقيقية للتطبيقات المولّدة (window.afDB + window.afAuth) ===
+function buildSupabaseBridgeScript(project, sbUrl, sbKey) {
+  const appId = project && project.id ? project.id : 'app';
+  const useAuth = !!(project && project.useAuth);
+  const urlLit = JSON.stringify(String(sbUrl || '').replace(/\/+$/, ''));
+  const keyLit = JSON.stringify(String(sbKey || ''));
+  const appLit = JSON.stringify(appId);
+  return '\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>\n<script>(function(){if(window.afDB&&window.afDB.__ready)return;var APP_ID=' + appLit + ',SB_URL=' + urlLit + ',SB_KEY=' + keyLit + ';try{if(window.supabase&&SB_URL&&SB_KEY){window.afSB=window.supabase.createClient(SB_URL,SB_KEY);}}catch(_){}function lk(t){return"app_"+APP_ID+"_db_"+t;}function lGet(t){try{return JSON.parse(localStorage.getItem(lk(t))||"[]");}catch(_){return[];}}function lSet(t,rows){try{localStorage.setItem(lk(t),JSON.stringify(rows||[]));}catch(_){}}window.afDB={__ready:true,status:function(){return{connected:!!window.afSB,url:SB_URL,appId:APP_ID};},table:function(name){var t=String(name||"").trim();return{list:async function(limit){limit=limit||50;if(window.afSB){try{var r=await window.afSB.from(t).select("*").order("id",{ascending:false}).limit(limit);if(!r.error&&Array.isArray(r.data)){lSet(t,r.data);return{data:r.data,source:"supabase",error:null};}return{data:lGet(t),source:"local",error:r.error?r.error.message:"query_failed"};}catch(e){return{data:lGet(t),source:"local",error:e.message};}}return{data:lGet(t),source:"local",error:null};},add:async function(row){var item=Object.assign({},row||{});if(window.afSB){try{var r=await window.afSB.from(t).insert(item).select();if(!r.error&&r.data&&r.data[0]){var cached=lGet(t);cached.unshift(r.data[0]);lSet(t,cached);return{data:r.data[0],source:"supabase",error:null};}}catch(_){}}item.id=item.id||Date.now();item.created_at=item.created_at||new Date().toISOString();var all=lGet(t);all.unshift(item);lSet(t,all);return{data:item,source:"local",error:null};},update:async function(id,patch){if(window.afSB){try{var r=await window.afSB.from(t).update(patch||{}).eq("id",id).select();if(!r.error)return{data:(r.data&&r.data[0])||patch,source:"supabase",error:null};}catch(_){}}var all=lGet(t).map(function(x){return String(x.id)===String(id)?Object.assign({},x,patch):x;});lSet(t,all);return{data:patch,source:"local",error:null};},remove:async function(id){if(window.afSB){try{var r=await window.afSB.from(t).delete().eq("id",id);if(!r.error){lSet(t,lGet(t).filter(function(x){return String(x.id)!==String(id);}));return{ok:true,source:"supabase",error:null};}}catch(_){}}lSet(t,lGet(t).filter(function(x){return String(x.id)!==String(id);}));return{ok:true,source:"local",error:null};}};}};'
+    + (useAuth ? 'window.afAuth={signUp:async function(email,password){if(!window.afSB)throw new Error("Supabase غير متصل");return await window.afSB.auth.signUp({email:email,password:password});},signIn:async function(email,password){if(!window.afSB)throw new Error("Supabase غير متصل");return await window.afSB.auth.signInWithPassword({email:email,password:password});},signOut:async function(){if(!window.afSB)return;return await window.afSB.auth.signOut();},getUser:async function(){if(!window.afSB)return null;try{var r=await window.afSB.auth.getUser();return r&&r.data?r.data.user:null;}catch(_){return null;}}};' : '')
+    + '})();<\/script>';
+}
+
 // === حاقن Safe OTA (بدون document.write) + Auto-Heal + Supabase + Auth ===
 function buildRuntimeInject(project) {
   const repo = (document.getElementById('ghRepo').value.trim() || 'zaaz43707-cell/appforge');
@@ -2005,7 +2097,7 @@ function buildRuntimeInject(project) {
 
   let extras = '';
   if (project.useSupabase && sbUrl && sbKey) {
-    extras += '\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>\n<script>try{window.afSB=window.supabase.createClient(' + JSON.stringify(sbUrl) + ',' + JSON.stringify(sbKey) + ');}catch(_){}<\/script>';
+    extras += buildSupabaseBridgeScript(project, sbUrl, sbKey);
   }
   extras += '\n<script>window.addEventListener("error",function(e){try{var m=(e.message||"Runtime Error")+(e.lineno?" (line "+e.lineno+")":"");console.error("APPFORGE_ERR:",m);if(window.parent&&window.parent!==window){window.parent.postMessage({type:"APPFORGE_RUNTIME_ERROR",message:m},"*");}}catch(_){}});window.addEventListener("unhandledrejection",function(e){try{var r=e.reason&&e.reason.message?e.reason.message:String(e.reason||"Promise Rejection");console.error("APPFORGE_ERR:",r);if(window.parent&&window.parent!==window){window.parent.postMessage({type:"APPFORGE_RUNTIME_ERROR",message:r},"*");}}catch(_){}});<\/script>';
   if (project.useAuth) {
@@ -2022,7 +2114,7 @@ function injectRuntime(code, project) {
   return clean + runtime;
 }
 
-// === الكشف التلقائي عن النوع + SQL ===
+// === الكشف التلقائي عن النوع + SQL مع سياسات أمان RLS ===
 function detectDomain(selected, desc, name) {
   if (selected && selected !== 'auto') return selected;
   const t = ((desc || '') + ' ' + (name || '')).toLowerCase();
@@ -2033,16 +2125,346 @@ function detectDomain(selected, desc, name) {
   return 'offline';
 }
 
-function buildSQL(domain, name) {
-  const slug = (name || 'app').toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_') || 'app';
-  const maps = {
-    offline: '-- هذا المشروع يعمل أوفلاين بالكامل (Local-First) ولا يحتاج جداول Supabase.',
-    security: 'CREATE TABLE IF NOT EXISTS ' + slug + '_reports (\n  id BIGSERIAL PRIMARY KEY,\n  threat_type TEXT NOT NULL,\n  suspect_info TEXT,\n  details TEXT NOT NULL,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);',
-    social: 'CREATE TABLE IF NOT EXISTS ' + slug + '_posts (\n  id BIGSERIAL PRIMARY KEY,\n  author TEXT NOT NULL,\n  content TEXT NOT NULL,\n  likes INTEGER DEFAULT 0,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);',
-    medical: 'CREATE TABLE IF NOT EXISTS ' + slug + '_patients (\n  id BIGSERIAL PRIMARY KEY,\n  full_name TEXT NOT NULL,\n  phone TEXT,\n  diagnosis TEXT,\n  visit_date DATE DEFAULT CURRENT_DATE,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);',
-    store: 'CREATE TABLE IF NOT EXISTS ' + slug + '_orders (\n  id BIGSERIAL PRIMARY KEY,\n  customer_name TEXT NOT NULL,\n  item_name TEXT NOT NULL,\n  price NUMERIC(10,2) DEFAULT 0,\n  status TEXT DEFAULT \'جديد\',\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);'
+function buildSqlSlug(name) {
+  return (String(name || 'app').toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '')) || 'app';
+}
+
+function buildRlsBlock(tableName, useAuth) {
+  if (useAuth) {
+    return '\n\nALTER TABLE public.' + tableName + ' ENABLE ROW LEVEL SECURITY;\n'
+      + 'DROP POLICY IF EXISTS "' + tableName + '_owner_all" ON public.' + tableName + ';\n'
+      + 'CREATE POLICY "' + tableName + '_owner_all" ON public.' + tableName + '\n'
+      + '  FOR ALL TO authenticated\n'
+      + '  USING (auth.uid() = user_id)\n'
+      + '  WITH CHECK (auth.uid() = user_id);';
+  }
+  return '\n\n-- تنبيه أمان: هذه السياسة للتجربة السريعة فقط؛ قيّدها بـ auth.uid() قبل النشر الرسمي.\n'
+    + 'ALTER TABLE public.' + tableName + ' ENABLE ROW LEVEL SECURITY;\n'
+    + 'DROP POLICY IF EXISTS "' + tableName + '_demo_read" ON public.' + tableName + ';\n'
+    + 'CREATE POLICY "' + tableName + '_demo_read" ON public.' + tableName + ' FOR SELECT USING (true);\n'
+    + 'DROP POLICY IF EXISTS "' + tableName + '_demo_insert" ON public.' + tableName + ';\n'
+    + 'CREATE POLICY "' + tableName + '_demo_insert" ON public.' + tableName + ' FOR INSERT WITH CHECK (true);\n'
+    + 'DROP POLICY IF EXISTS "' + tableName + '_demo_delete" ON public.' + tableName + ';\n'
+    + 'CREATE POLICY "' + tableName + '_demo_delete" ON public.' + tableName + ' FOR DELETE USING (true);';
+}
+
+function buildSQL(domain, name, opts = {}) {
+  const slug = buildSqlSlug(name);
+  const useSupabase = !!opts.useSupabase;
+  const useAuth = !!opts.useAuth;
+  const userCol = useAuth ? '  user_id UUID DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,\n' : '';
+  const suffixMap = { security: 'reports', social: 'posts', medical: 'patients', store: 'orders', offline: 'notes' };
+  const suffix = suffixMap[domain] || 'notes';
+  const tbl = slug + '_' + suffix;
+
+  if (domain === 'offline' && !useSupabase) {
+    return '-- هذا المشروع يعمل أوفلاين بالكامل (Local-First).\n-- فعّل خيار "ربط Supabase" بالأعلى لتوليد جدول ' + tbl + ' وسياسات RLS.';
+  }
+
+  const schemas = {
+    offline: 'CREATE TABLE IF NOT EXISTS public.' + tbl + ' (\n  id BIGSERIAL PRIMARY KEY,\n' + userCol + '  title TEXT NOT NULL,\n  content TEXT,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);',
+    security: 'CREATE TABLE IF NOT EXISTS public.' + tbl + ' (\n  id BIGSERIAL PRIMARY KEY,\n' + userCol + '  threat_type TEXT NOT NULL,\n  suspect_info TEXT,\n  details TEXT NOT NULL,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);',
+    social: 'CREATE TABLE IF NOT EXISTS public.' + tbl + ' (\n  id BIGSERIAL PRIMARY KEY,\n' + userCol + '  author TEXT NOT NULL,\n  content TEXT NOT NULL,\n  likes INTEGER DEFAULT 0,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);',
+    medical: 'CREATE TABLE IF NOT EXISTS public.' + tbl + ' (\n  id BIGSERIAL PRIMARY KEY,\n' + userCol + '  full_name TEXT NOT NULL,\n  phone TEXT,\n  diagnosis TEXT,\n  visit_date DATE DEFAULT CURRENT_DATE,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);',
+    store: 'CREATE TABLE IF NOT EXISTS public.' + tbl + ' (\n  id BIGSERIAL PRIMARY KEY,\n' + userCol + '  customer_name TEXT NOT NULL,\n  item_name TEXT NOT NULL,\n  price NUMERIC(10,2) DEFAULT 0,\n  status TEXT DEFAULT \'جديد\',\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);'
   };
-  return maps[domain] || maps.offline;
+  return (schemas[domain] || schemas.offline) + buildRlsBlock(tbl, useAuth);
+}
+
+function extractPrimaryTableName(sql) {
+  const m = String(sql || '').match(/CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)/i);
+  return m ? m[1] : '';
+}
+
+function getSbConfig() {
+  const url = String(document.getElementById('sbUrl')?.value || '').trim().replace(/\/+$/, '');
+  const key = String(document.getElementById('sbKey')?.value || '').trim();
+  return { url, key };
+}
+
+function getSampleRowForDomain(domain) {
+  const samples = {
+    security: { threat_type: 'رابط تصيد', suspect_info: 'example-phish.test', details: 'بلاغ تجريبي من AppForge' },
+    social: { author: 'علي', content: 'مرحباً! هذا منشور تجريبي من AppForge', likes: 1 },
+    medical: { full_name: 'مريض تجريبي', phone: '07700000000', diagnosis: 'فحص عام' },
+    store: { customer_name: 'زبون تجريبي', item_name: 'منتج تجربة', price: 25, status: 'جديد' },
+    offline: { title: 'ملاحظة تجريبية', content: 'تم الإرسال عبر Supabase REST' }
+  };
+  return samples[domain] || samples.offline;
+}
+
+let discoveredDbTables = [];
+
+function renderDatabaseTab() {
+  const { url, key } = getSbConfig();
+  const hostEl = document.getElementById('dbConnHost');
+  if (hostEl) {
+    try {
+      hostEl.textContent = url ? ('الرابط: ' + new URL(url).host + (key ? ' · المفتاح مضاف ✓' : ' · المفتاح مفقود')) : 'الرابط: غير مضبوط (أضفه من الإعدادات)';
+    } catch (_) {
+      hostEl.textContent = 'الرابط: صيغة URL غير صحيحة';
+    }
+  }
+  const sbTog = document.getElementById('dbProjectToggle');
+  const authTog = document.getElementById('dbAuthToggle');
+  if (sbTog) { sbTog.checked = !!(activeProject && activeProject.useSupabase); sbTog.disabled = !activeProject; }
+  if (authTog) { authTog.checked = !!(activeProject && activeProject.useAuth); authTog.disabled = !activeProject; }
+
+  const sql = activeProject ? (activeProject.sql || '') : '';
+  const sqlEd = document.getElementById('sqlEditor');
+  if (sqlEd && activeProject) sqlEd.value = sql;
+
+  const primaryTbl = extractPrimaryTableName(sql);
+  const tag = document.getElementById('dbPrimaryTableTag');
+  if (tag) tag.textContent = primaryTbl || '—';
+
+  const tblInp = document.getElementById('dbTableInput');
+  if (tblInp && !tblInp.value.trim() && primaryTbl) tblInp.value = primaryTbl;
+  renderDbTableChips();
+}
+
+function renderDbTableChips() {
+  const box = document.getElementById('dbTablesChips');
+  if (!box) return;
+  if (!discoveredDbTables.length) { box.innerHTML = ''; return; }
+  const cur = (document.getElementById('dbTableInput')?.value || '').trim();
+  box.innerHTML = discoveredDbTables.slice(0, 16).map(t => {
+    const safeT = escapeHtml(t);
+    return '<button type="button" class="db-chip' + (t === cur ? ' active' : '') + '" data-tbl="' + safeT + '" onclick="selectDbTable(this.dataset.tbl)">' + safeT + '</button>';
+  }).join('');
+}
+
+function selectDbTable(name) {
+  const inp = document.getElementById('dbTableInput');
+  if (inp) inp.value = name;
+  renderDbTableChips();
+  fetchSupabaseTableRows();
+}
+
+function setDbConnBadge(text, ok) {
+  const el = document.getElementById('dbConnBadge');
+  if (el) {
+    el.textContent = text;
+    el.style.color = ok === true ? '#10b981' : (ok === false ? '#ef4444' : '#94a3b8');
+    el.style.borderColor = ok === true ? 'rgba(16,185,129,.45)' : (ok === false ? 'rgba(239,68,68,.45)' : 'rgba(148,163,184,.3)');
+  }
+}
+
+async function testSupabaseConnection() {
+  const { url, key } = getSbConfig();
+  if (!url || !key) {
+    setDbConnBadge('غير مضبوط', false);
+    return toast('أضف Supabase Project URL و Publishable/Anon Key في الإعدادات أولاً');
+  }
+  setDbConnBadge('جارٍ الفحص...', null);
+  toast('🔌 جارٍ فحص اتصال Supabase...');
+  const t0 = performance.now();
+  try {
+    const res = await fetchWithTimeout(url + '/rest/v1/', {
+      headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/openapi+json' }
+    }, 12000);
+    const ms = Math.round(performance.now() - t0);
+    if (!res.ok) {
+      setDbConnBadge('خطأ HTTP ' + res.status, false);
+      logDiag('Supabase check HTTP ' + res.status);
+      return toast('فشل اتصال Supabase: HTTP ' + res.status + ' — تحقق من المفتاح أو الرابط');
+    }
+    let tables = [];
+    try {
+      const spec = await res.json();
+      if (spec && spec.paths) {
+        tables = Object.keys(spec.paths)
+          .filter(p => p.startsWith('/') && p.length > 1 && !p.startsWith('/rpc/'))
+          .map(p => p.slice(1));
+      }
+    } catch (_) {}
+    discoveredDbTables = tables;
+    renderDbTableChips();
+    setDbConnBadge('متصل ✓ (' + ms + 'ms · ' + tables.length + ' جدول)', true);
+    logDiag('Supabase OK (' + ms + 'ms), tables: ' + (tables.join(', ') || 'none visible'));
+    toast('✓ تم الاتصال بـ Supabase بنجاح (' + ms + 'ms) — الجداول الظاهرة: ' + tables.length);
+  } catch (e) {
+    setDbConnBadge('غير متصل', false);
+    logDiag('Supabase check ERROR: ' + e.message);
+    toast('تعذّر الاتصال بـ Supabase: ' + e.message);
+  }
+}
+
+async function toggleProjectSupabase(enabled) {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  activeProject.useSupabase = !!enabled;
+  if (enabled && (!activeProject.sql || activeProject.sql.includes('يعمل أوفلاين بالكامل'))) {
+    activeProject.sql = buildSQL(activeProject.domain || 'offline', activeProject.name || 'app', { useSupabase: true, useAuth: !!activeProject.useAuth });
+  }
+  activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+  await idbPut('projects', activeProject);
+  document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
+  renderDatabaseTab();
+  toast(enabled ? '☁️ تم تفعيل Supabase وحقن window.afDB للمشروع' : 'تم تعطيل Supabase لهذا المشروع');
+}
+
+async function toggleProjectAuth(enabled) {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  activeProject.useAuth = !!enabled;
+  activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+  await idbPut('projects', activeProject);
+  document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
+  toast(enabled ? '🔐 تم تفعيل Auth وحقن window.afAuth للمشروع' : 'تم تعطيل Auth لهذا المشروع');
+}
+
+async function saveSqlChanges() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  activeProject.sql = document.getElementById('sqlEditor').value;
+  activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+  await idbPut('projects', activeProject);
+  renderDatabaseTab();
+  toast('تم حفظ كود SQL داخل المشروع ✓');
+}
+
+async function regenerateProjectSql() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  activeProject.sql = buildSQL(activeProject.domain || 'offline', activeProject.name || 'app', { useSupabase: true, useAuth: !!activeProject.useAuth });
+  document.getElementById('sqlEditor').value = activeProject.sql;
+  activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+  await idbPut('projects', activeProject);
+  const tbl = extractPrimaryTableName(activeProject.sql);
+  if (tbl && document.getElementById('dbTableInput')) document.getElementById('dbTableInput').value = tbl;
+  renderDatabaseTab();
+  toast('✓ تم توليد مخطط SQL + RLS جديد');
+}
+
+async function generateSmartSqlWithAI() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  const gemKey = document.getElementById('geminiKey')?.value.trim();
+  if (!gemKey) { go('vSettings'); return toast('أضف Gemini API Key في الإعدادات أولاً'); }
+  toast('✨ جارٍ تحليل كود المشروع وتوليد SQL + RLS...');
+  try {
+    const bundle = compileProjectBundle(activeProject).slice(0, 12000);
+    const prompt = 'حلّل كود التطبيق التالي واكتب كود PostgreSQL صالح للتشغيل مباشرة في Supabase SQL Editor (بدون شرح وبدون ```sql).\n'
+      + 'المتطلبات:\n- استخدم CREATE TABLE IF NOT EXISTS public.<name> ...\n'
+      + '- فعّل ENABLE ROW LEVEL SECURITY لكل جدول.\n'
+      + (activeProject.useAuth ? '- أضف user_id UUID DEFAULT auth.uid() وسياسات USING (auth.uid() = user_id) للمستخدم المسجل.\n' : '- أضف سياسات قراءة وإدراج وحذف بسيطة للتجربة مع تعليق أمان.\n')
+      + '\nاسم المشروع: ' + activeProject.name + '\nالوصف: ' + (activeProject.desc || '') + '\nالكود:\n' + bundle;
+    const { text } = await generateWithFallback(gemKey, {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 2048 }
+    }, { stream: false });
+    const sqlClean = String(text || '').replace(/^```sql\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+    if (!/CREATE\s+TABLE/i.test(sqlClean)) throw new Error('لم يُرجِع الذكاء الاصطناعي أوامر CREATE TABLE صالحة');
+    activeProject.sql = sqlClean;
+    document.getElementById('sqlEditor').value = sqlClean;
+    activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+    await idbPut('projects', activeProject);
+    const tbl = extractPrimaryTableName(sqlClean);
+    if (tbl && document.getElementById('dbTableInput')) document.getElementById('dbTableInput').value = tbl;
+    renderDatabaseTab();
+    toast('✓ تم توليد وحفظ كود SQL + RLS الذكي');
+  } catch (e) {
+    logDiag('Smart SQL ERROR: ' + e.message);
+    toast('فشل توليد SQL: ' + e.message);
+  }
+}
+
+async function fetchSupabaseTableRows() {
+  const { url, key } = getSbConfig();
+  const table = String(document.getElementById('dbTableInput')?.value || '').trim();
+  const statusEl = document.getElementById('dbRowsStatus');
+  const box = document.getElementById('dbRowsContainer');
+  const cntTag = document.getElementById('dbRowCountTag');
+  if (!url || !key) return toast('أضف إعدادات Supabase أولاً');
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table)) return toast('أدخل اسم جدول صالح (أحرف إنجليزية وأرقام و _)');
+  if (statusEl) statusEl.textContent = 'جارٍ جلب السجلات من "' + table + '"...';
+  if (box) box.innerHTML = '';
+  try {
+    const res = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(table) + '?select=*&limit=25', {
+      headers: { apikey: key, Authorization: 'Bearer ' + key }
+    }, 12000);
+    const rawTxt = await res.text();
+    let parsed = null;
+    try { parsed = rawTxt ? JSON.parse(rawTxt) : []; } catch (_) {}
+    if (!res.ok) {
+      const msg = (parsed && parsed.message) || ('HTTP ' + res.status);
+      if (statusEl) {
+        statusEl.textContent = res.status === 404
+          ? ('الجدول "' + table + '" غير موجود بعد — انسخ كود SQL أعلاه ونفّذه في Supabase SQL Editor.')
+          : (res.status === 401 || res.status === 403 ? 'تم الرفض بسبب سياسات RLS أو المفتاح — تحقق من صلاحيات الجدول.' : ('خطأ: ' + msg));
+      }
+      if (cntTag) cntTag.textContent = '0 صف';
+      return;
+    }
+    const rows = Array.isArray(parsed) ? parsed : [];
+    if (cntTag) cntTag.textContent = rows.length + ' صف';
+    if (statusEl) statusEl.textContent = rows.length ? ('عرض أحدث ' + rows.length + ' سجل من "' + table + '".') : ('الجدول "' + table + '" موجود لكنه فارغ حالياً.');
+    if (box) {
+      box.innerHTML = rows.map(r => {
+        const kv = Object.keys(r).slice(0, 8).map(k => '<div class="db-row-kv"><span class="db-row-k">' + escapeHtml(k) + ':</span><span class="db-row-v">' + escapeHtml(typeof r[k] === 'object' ? JSON.stringify(r[k]) : String(r[k] ?? '')) + '</span></div>').join('');
+        const delBtn = (r && r.id !== undefined && r.id !== null)
+          ? '<button type="button" class="btn btn-danger btn-sm" style="width:auto;min-height:28px;padding:2px 9px;margin-top:6px;" data-tbl="' + escapeHtml(table) + '" data-rid="' + escapeHtml(String(r.id)) + '" onclick="deleteSupabaseRow(this.dataset.tbl,this.dataset.rid)">🗑️ حذف</button>'
+          : '';
+        return '<div class="db-row-card">' + kv + delBtn + '</div>';
+      }).join('');
+    }
+  } catch (e) {
+    if (statusEl) statusEl.textContent = 'تعذّر الجلب: ' + e.message;
+  }
+}
+
+function promptInsertSupabaseRow() {
+  const table = String(document.getElementById('dbTableInput')?.value || '').trim();
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table)) return toast('اكتب اسم الجدول أولاً');
+  const sample = JSON.stringify(getSampleRowForDomain(activeProject?.domain || 'offline'));
+  openAppModal({
+    title: '➕ إضافة سجل إلى ' + table,
+    desc: 'أدخل البيانات بصيغة JSON صالحة (تُرسل مباشرةً إلى Supabase REST API):',
+    inputValue: sample,
+    inputPlaceholder: '{"title":"اختبار"}',
+    confirmText: 'إرسال وحفظ',
+    onConfirm: async (val) => {
+      const { url, key } = getSbConfig();
+      if (!url || !key) return toast('أضف إعدادات Supabase أولاً');
+      let obj;
+      try { obj = JSON.parse(val); } catch (_) { return toast('صيغة JSON غير صحيحة'); }
+      try {
+        const res = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(table), {
+          method: 'POST',
+          headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          body: JSON.stringify(obj)
+        }, 12000);
+        if (!res.ok) {
+          const errTxt = await res.text();
+          throw new Error('HTTP ' + res.status + ' ' + errTxt.slice(0, 120));
+        }
+        toast('✓ تم إضافة السجل في Supabase بنجاح');
+        fetchSupabaseTableRows();
+      } catch (e) {
+        logDiag('Supabase insert ERROR: ' + e.message);
+        toast('فشل الإضافة: ' + e.message);
+      }
+    }
+  });
+}
+
+function deleteSupabaseRow(table, rowId) {
+  openAppModal({
+    title: '🗑️ حذف سجل من Supabase',
+    desc: 'هل أنت متأكد من حذف السجل رقم ' + rowId + ' من جدول "' + table + '"؟',
+    confirmText: 'نعم، احذف',
+    confirmClass: 'btn-danger',
+    onConfirm: async () => {
+      const { url, key } = getSbConfig();
+      try {
+        const res = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(table) + '?id=eq.' + encodeURIComponent(rowId), {
+          method: 'DELETE',
+          headers: { apikey: key, Authorization: 'Bearer ' + key }
+        }, 12000);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        toast('✓ تم حذف السجل من Supabase');
+        fetchSupabaseTableRows();
+      } catch (e) {
+        toast('فشل الحذف: ' + e.message);
+      }
+    }
+  });
 }
 
 // === مكتبة القوالب الجاهزة (Templates) ===
@@ -2097,7 +2519,7 @@ async function useTemplate(domain) {
     engine: 'web',
     code: tplCode,
     files: splitHtmlIntoFiles(tplCode),
-    sql: buildSQL(domain, names[domain] || 'app'),
+    sql: buildSQL(domain, names[domain] || 'app', { useSupabase: false, useAuth: false }),
     assets: [],
     updatedAt: new Date().toLocaleString('ar-IQ')
   };
@@ -2224,6 +2646,8 @@ async function generateProject() {
   const domain = detectDomain(rawDomain, desc, name);
   const gemKey = document.getElementById('geminiKey').value.trim();
   const pid = 'p_' + Date.now();
+  const sqlText = buildSQL(domain, name, { useSupabase, useAuth });
+  const primaryTable = extractPrimaryTableName(sqlText);
 
   const metaModel = document.getElementById('genMetaModel');
   const metaElapsed = document.getElementById('genMetaElapsed');
@@ -2268,7 +2692,10 @@ async function generateProject() {
       }
     };
     try {
-      const prompt = 'أنت مبرمج تطبيقات ويب محترف. اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS) باللغة العربية (dir="rtl") وثيم داكن (#070b14).\nقواعد إلزامية لا يجوز مخالفتها:\n1. ممنوع تماماً استخدام alert() أو prompt() أو confirm() في أي مكان.\n2. ممنوع أي زر شكلي أو مؤقت (placeholder) أو نص مثل "قريباً".\n3. كل زر وأيقونة وتبويب وإعداد يجب أن يفتح نافذة منبثقة (Modal) أو صفحة داخلية حقيقية تعمل فعلياً.\n4. احفظ كل البيانات في localStorage باستخدام البادئة app_' + pid + '_ حتى لا تتداخل بيانات المشاريع.\n5. الصوت والنطق (إلزامي عند الحاجة لأي صوت في أي مجال): لا تعتمد على روابط صوت خارجية قد تفشل. للنطق والكلام بأي لغة استخدم window.speechSynthesis مع اختيار الصوت المناسب عبر getVoices() وانتظار voiceschanged عند الحاجة، وبعد cancel() انتظر 80ms عبر setTimeout قبل speak() مع استدعاء resume() إذا كان متوقفاً مؤقتاً، وللمؤثرات الصوتية استخدم Web Audio API بإنشاء AudioContext واحد يُعاد استخدامه (singleton) مع استدعاء audioCtx.resume() عندما تكون state === "suspended" داخل حدث تفاعل المستخدم، وأضف playsinline لأي وسم audio/video.\n6. التجاوب التام مع كل الأجهزة (Android / iPhone / Tablet): صمّم الواجهة لتعمل على جميع المقاسات بدون تداخل أو قصّ. استخدم viewport-fit=cover و box-sizing:border-box و min-height:100dvh و overflow-y:auto و padding-top/bottom بـ env(safe-area-inset-top/bottom) واجعل البطاقات والأزرار مرنة (max-width:100%, width:100% عند الحاجة) و font-size:16px للحقول لتجنب التكبير التلقائي في iOS.\n7. التنقل والرجوع: كل شاشة أو نافذة داخلية يجب أن تحتوي على زر رجوع/إغلاق واضح داخل التطبيق بالإضافة إلى دعم زر الرجوع في الهاتف.\n' + (useSupabase ? 'اجعل الكود يدعم window.afSB للمزامنة مع Supabase عند توفره.\n' : '') + 'اسم المشروع: ' + name + '\nالنوع: ' + domain + '\nالمحرك: ' + selectedEngine + '\nالفكرة: ' + desc + '\nأعد ملف HTML الكامل فقط بدون أي شرح.' + (pStyleVal ? ' طراز التصميم: ' + pStyleVal : '');
+      const sbPromptRule = useSupabase
+        ? '8. قاعدة بيانات Supabase: اربط عمليات الحفظ والقراءة والتعديل والحذف باستخدام window.afDB.table(\'' + (primaryTable || 'items') + '\') بالدوال async: list() و add(row) و update(id, patch) و remove(id) (هذه الطبقة تتصل بـ Supabase تلقائياً وتعود إلى localStorage عند انقطاع الاتصال).' + (useAuth ? ' وفعّل شاشة تسجيل الدخول/إنشاء الحساب باستخدام window.afAuth (signUp/signIn/signOut/getUser).\n' : '\n')
+        : '';
+      const prompt = 'أنت مبرمج تطبيقات ويب محترف. اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS) باللغة العربية (dir="rtl") وثيم داكن (#070b14).\nقواعد إلزامية لا يجوز مخالفتها:\n1. ممنوع تماماً استخدام alert() أو prompt() أو confirm() في أي مكان.\n2. ممنوع أي زر شكلي أو مؤقت (placeholder) أو نص مثل "قريباً".\n3. كل زر وأيقونة وتبويب وإعداد يجب أن يفتح نافذة منبثقة (Modal) أو صفحة داخلية حقيقية تعمل فعلياً.\n4. احفظ كل البيانات في localStorage باستخدام البادئة app_' + pid + '_ حتى لا تتداخل بيانات المشاريع.\n5. الصوت والنطق (إلزامي عند الحاجة لأي صوت في أي مجال): لا تعتمد على روابط صوت خارجية قد تفشل. للنطق والكلام بأي لغة استخدم window.speechSynthesis مع اختيار الصوت المناسب عبر getVoices() وانتظار voiceschanged عند الحاجة، وبعد cancel() انتظر 80ms عبر setTimeout قبل speak() مع استدعاء resume() إذا كان متوقفاً مؤقتاً، وللمؤثرات الصوتية استخدم Web Audio API بإنشاء AudioContext واحد يُعاد استخدامه (singleton) مع استدعاء audioCtx.resume() عندما تكون state === "suspended" داخل حدث تفاعل المستخدم، وأضف playsinline لأي وسم audio/video.\n6. التجاوب التام مع كل الأجهزة (Android / iPhone / Tablet): صمّم الواجهة لتعمل على جميع المقاسات بدون تداخل أو قصّ. استخدم viewport-fit=cover و box-sizing:border-box و min-height:100dvh و overflow-y:auto و padding-top/bottom بـ env(safe-area-inset-top/bottom) واجعل البطاقات والأزرار مرنة (max-width:100%, width:100% عند الحاجة) و font-size:16px للحقول لتجنب التكبير التلقائي في iOS.\n7. التنقل والرجوع: كل شاشة أو نافذة داخلية يجب أن تحتوي على زر رجوع/إغلاق واضح داخل التطبيق بالإضافة إلى دعم زر الرجوع في الهاتف.\n' + sbPromptRule + 'اسم المشروع: ' + name + '\nالنوع: ' + domain + '\nالمحرك: ' + selectedEngine + '\nالفكرة: ' + desc + '\nأعد ملف HTML الكامل فقط بدون أي شرح.' + (pStyleVal ? ' طراز التصميم: ' + pStyleVal : '');
       const cached = loadModelsCache(gemKey);
       setGenProgress(true, 18, cached ? ('الاتصال المباشر بـ ' + (cached.preferred || cached.models[0]) + '...') : 'اكتشاف أسرع موديل متاح...');
       code = await callGemini(gemKey, prompt, {
@@ -2324,7 +2751,7 @@ async function generateProject() {
     useSupabase, useAuth, engine: selectedEngine,
     code,
     files,
-    sql: buildSQL(domain, name), assets: [],
+    sql: sqlText, assets: [],
     updatedAt: new Date().toLocaleString('ar-IQ')
   };
   project.code = compileProjectBundle(project);
@@ -2407,8 +2834,17 @@ function openInStudio(p) {
   updateCodeBreadcrumb();
   updateCodeStats();
   document.getElementById('sqlEditor').value = p.sql || '';
+  const dbTblInp = document.getElementById('dbTableInput');
+  const dbRowsBox = document.getElementById('dbRowsContainer');
+  const dbRowsSt = document.getElementById('dbRowsStatus');
+  const dbRowCnt = document.getElementById('dbRowCountTag');
+  if (dbTblInp) dbTblInp.value = '';
+  if (dbRowsBox) dbRowsBox.innerHTML = '';
+  if (dbRowsSt) dbRowsSt.textContent = 'أدخل اسم الجدول واضغط «جلب» لعرض السجلات الحقيقية من Supabase.';
+  if (dbRowCnt) dbRowCnt.textContent = '0 صف';
   document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
   renderFilesExplorer();
+  renderDatabaseTab();
   renderAssets();
   go('vStudio');
   switchSub('preview');
@@ -2699,7 +3135,18 @@ async function delProj(id) {
     setStudioStreamStatus('', false);
     updateCodeBreadcrumb();
     updateCodeStats();
+    const dbTblInp = document.getElementById('dbTableInput');
+    const dbRowsBox = document.getElementById('dbRowsContainer');
+    const dbRowsSt = document.getElementById('dbRowsStatus');
+    const dbRowCnt = document.getElementById('dbRowCountTag');
+    const dbPrimTag = document.getElementById('dbPrimaryTableTag');
+    if (dbTblInp) dbTblInp.value = '';
+    if (dbRowsBox) dbRowsBox.innerHTML = '';
+    if (dbRowsSt) dbRowsSt.textContent = 'أدخل اسم الجدول واضغط «جلب» لعرض السجلات الحقيقية من Supabase.';
+    if (dbRowCnt) dbRowCnt.textContent = '0 صف';
+    if (dbPrimTag) dbPrimTag.textContent = '—';
     renderFilesExplorer();
+    renderDatabaseTab();
     renderAssets();
   }
   renderProjects();
