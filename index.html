@@ -6983,13 +6983,90 @@ const PIPELINE_STRICT_RULES = [
   '6. ممنوع alert() أو prompt() أو confirm() أو // TODO أو أي نص تفكير/شرح/Markdown خارج الكود الصافي.'
 ].join('\n');
 
+function pickBestEditableProjectFile(project, reqText) {
+  const files = ensureProjectFiles(project) || {};
+  const names = Object.keys(files).filter(n => /\.(?:js|css|html|json|sql)$/i.test(n));
+  if (!names.length) return 'index.html';
+  // Prefer explicitly active editor file if it is a concrete module
+  if (typeof activeCodeTab === 'string' && activeCodeTab !== 'bundle' && names.includes(activeCodeTab) && activeCodeTab !== 'index.html') {
+    return activeCodeTab;
+  }
+  const low = String(reqText || '').toLowerCase();
+  // Direct filename mention
+  for (const n of names) {
+    if (low.includes(n.toLowerCase())) return n;
+  }
+  // CSS/color/theme keywords -> style.css
+  if (/(?:لون|ألوان|الوان|ثيم|داكن|نهاري|خط|تصميم|حجم|مسافة|padding|color|theme|dark|css|style|font)/i.test(low) && names.includes('style.css')) {
+    return 'style.css';
+  }
+  // Component screen match (screen-*.js)
+  const screenFiles = names.filter(n => /^screen-[a-z0-9_]+\.js$/i.test(n));
+  if (screenFiles.length) {
+    for (const sf of screenFiles) {
+      const sid = sf.replace(/^screen-|\.js$/gi, '').toLowerCase();
+      if (sid && low.includes(sid)) return sf;
+    }
+    return screenFiles[0];
+  }
+  if (names.includes('app.js') && String(files['app.js'] || '').trim().length > 20) {
+    return 'app.js';
+  }
+  return 'index.html';
+}
+
+async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
+  const files = ensureProjectFiles(project);
+  const targetFile = pickBestEditableProjectFile(project, req);
+  const origContent = String(files[targetFile] || '');
+  const numbered = origContent.replace(/\r\n/g, '\n').split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n');
+  const maxRef = (typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive()) ? 5200 : 18000;
+  const refSlice = numbered.length > maxRef ? numbered.slice(0, maxRef) + '\n... (trimmed for safe size) ...' : numbered;
+
+  const PATCH_SYS = 'You are a surgical code editor. Return STRICT JSON ONLY: {"summary":"short arabic summary","patch":"@@ -line,count +line,count @@\\n context\\n-old\\n+new\\n context"}. Never rewrite untouched lines. No markdown.';
+  const prompt = 'الملف المستهدف: ' + targetFile + '\n'
+    + 'التعديل المطلوب: ' + req + '\n'
+    + 'قواعد: أرجع Unified Diff فقط داخل JSON مع 2-3 أسطر سياق بدون رقم السطر. ممنوع حذف ميزات قائمة أو استخدام alert/prompt/confirm.\n\n'
+    + 'محتوى ' + targetFile + ' (أرقام الأسطر للمرجع فقط):\n' + refSlice;
+
+  const res = await callAiWithAutoContinue(gemKey, prompt, {
+    heavy: true,
+    temperature: 0.1,
+    maxOutputTokens: 4096,
+    maxContinuations: 0,
+    systemPrompt: PATCH_SYS,
+    onModel: opts.onModel,
+    onUsedModel: opts.onUsedModel
+  });
+
+  if (typeof extractJsonObject !== 'function' || typeof applyUnifiedDiffPatch !== 'function') {
+    throw new Error('محرك Unified Diff غير متاح');
+  }
+  const parsed = extractJsonObject(res.text);
+  const patchText = String(parsed.patch || '').trim();
+  if (!patchText || !/@@\s+-\d+/.test(patchText)) {
+    throw new Error('لم تُرجع الاستجابة مقطع Unified Diff صالحاً');
+  }
+  const nextContent = applyUnifiedDiffPatch(origContent, patchText);
+  if (targetFile.endsWith('.js')) {
+    if (/<\/script\s*>/i.test(nextContent)) throw new Error('تم رصد وسم إغلاق سكربت غير مهرب');
+    new Function(nextContent);
+  }
+  if (targetFile.endsWith('.json')) {
+    JSON.parse(nextContent);
+  }
+  files[targetFile] = nextContent;
+  project.code = compileProjectBundle(project);
+  return { file: targetFile, summary: String(parsed.summary || 'تعديل جراحي بـ Unified Diff'), model: res.model };
+}
+
 async function refineActiveProject() {
   const reqEl = document.getElementById('refineInput');
   const req = reqEl ? reqEl.value.trim() : '';
   const gemKey = document.getElementById('geminiKey')?.value.trim() || '';
   if (!activeProject || !activeProject.code) return toast('افتح مشروعاً أولاً');
   if (!req) return toast('اكتب التعديل المطلوب');
-  if (!hasAnyAiKey()) return toast('أضف مفتاح Gemini أو OpenRouter أو Groq أولاً');
+  if (!hasAnyAiKey()) return toast('فعّل البروكسي السحابي أو أضف مفتاح AI أولاً');
   saveStudioHistory();
   setStudioStreamStatus('⚡ جارٍ تنفيذ التعديل الذكي...');
   toast('جاري تنفيذ التعديل الذكي...');
@@ -6999,32 +7076,53 @@ async function refineActiveProject() {
   try {
     const bundle = compileProjectBundle(activeProject);
     await saveProjectSnapshot(activeProject, 'قبل تعديل: ' + req.slice(0, 30));
-    const ctxSummary = buildProjectContextSummary(activeProject);
-    const refinePrompt = ctxSummary + '\n\n=== قواعد التعديل الصارمة ===\n' + PIPELINE_STRICT_RULES + '\n\nلديك كود HTML كامل يعمل حالياً. نفّذ هذا التعديل فقط بدون حذف أو تعطيل أي ميزة أو تنسيق سابق (بما في ذلك الوضع الداكن)، وأعد ملف HTML الكامل النقي فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح أو Markdown:\n' + req + '\n\nالكود الحالي:\n' + bundle;
-    const updated = await callGemini(gemKey, refinePrompt, {
-      onModel: (m, isStream) => {
-        curModel = m;
-        setStudioStreamStatus((isStream ? '⚡ بث حي عبر ' : '⏳ جارٍ التعديل عبر ') + m + '...');
-      },
-      onChunk: (fullTxt) => {
-        lastLen = fullTxt.length;
-        if (!rafId) {
-          rafId = requestAnimationFrame(() => {
-            rafId = null;
-            setStudioStreamStatus('⚡ بث حي (' + curModel + ') · ' + (lastLen / 1024).toFixed(1) + ' KB');
-          });
+    const files = ensureProjectFiles(activeProject);
+    const isMultiOrLarge = Object.keys(files).length > 3 || bundle.length > 6000;
+    let patchedOk = false;
+    let patchInfo = null;
+    if (isMultiOrLarge && typeof applyUnifiedDiffPatch === 'function') {
+      try {
+        setStudioStreamStatus('🧩 جارٍ تطبيق تعديل جراحي (Unified Diff) على ملف واحد فقط...');
+        patchInfo = await runSmartFilePatchEdit(gemKey, activeProject, req, {
+          onModel: (m) => { curModel = m; setStudioStreamStatus('🧩 تعديل جراحي عبر ' + m + '...'); }
+        });
+        patchedOk = true;
+      } catch (pErr) {
+        logDiag('[Studio Patch] Fallback to full edit: ' + pErr.message);
+        if (bundle.length > 10000 && typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive()) {
+          throw pErr;
         }
       }
-    });
-    syncProjectFromBundle(activeProject, updated);
-    activeProject.source = 'gemini';
+    }
+    if (!patchedOk) {
+      const ctxSummary = buildProjectContextSummary(activeProject);
+      const refinePrompt = ctxSummary + '\n\n=== قواعد التعديل الصارمة ===\n' + PIPELINE_STRICT_RULES + '\n\nلديك كود HTML كامل يعمل حالياً. نفّذ هذا التعديل فقط بدون حذف أو تعطيل أي ميزة أو تنسيق سابق (بما في ذلك الوضع الداكن)، وأعد ملف HTML الكامل النقي فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح أو Markdown:\n' + req + '\n\nالكود الحالي:\n' + bundle;
+      const updated = await callGemini(gemKey, refinePrompt, {
+        heavy: true,
+        onModel: (m, isStream) => {
+          curModel = m;
+          setStudioStreamStatus((isStream ? '⚡ بث حي عبر ' : '⏳ جارٍ التعديل عبر ') + m + '...');
+        },
+        onChunk: (fullTxt) => {
+          lastLen = fullTxt.length;
+          if (!rafId) {
+            rafId = requestAnimationFrame(() => {
+              rafId = null;
+              setStudioStreamStatus('⚡ بث حي (' + curModel + ') · ' + (lastLen / 1024).toFixed(1) + ' KB');
+            });
+          }
+        }
+      });
+      syncProjectFromBundle(activeProject, updated);
+    }
+    activeProject.source = activeProject.source === 'component-engine' ? 'component-engine' : 'gemini';
     activeProject.version = (activeProject.version || 1) + 1;
     activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
     await idbPut('projects', activeProject);
     if (reqEl) reqEl.value = '';
     if (typeof openInStudio === 'function') openInStudio(activeProject);
     setStudioStreamStatus('', false);
-    toast('✓ تم التعديل الذكي وفصل الملفات بنجاح');
+    toast(patchInfo ? ('✓ تم تعديل ' + patchInfo.file + ' جراحياً بدون لمس بقية الملفات!') : '✓ تم التعديل الذكي وفصل الملفات بنجاح');
   } catch (e) {
     setStudioStreamStatus('❌ تعذّر التعديل: ' + e.message, true);
     toast('تعذّر التعديل: ' + e.message);
@@ -7771,7 +7869,7 @@ async function modifyCodeWithAI() {
   const req = reqEl ? reqEl.value.trim() : '';
   const gemKey = document.getElementById('geminiKey').value.trim();
   if (!req) return toast('اكتب التعديل المطلوب أولاً');
-  if (!hasAnyAiKey()) { go('vSettings'); return toast('أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً'); }
+  if (!hasAnyAiKey()) { go('vSettings'); return toast('فعّل البروكسي السحابي أو أضف مفتاح AI في الإعدادات أولاً'); }
   toast('جارٍ تطبيق التعديل مع فحص الجودة...');
   setStudioStreamStatus('⚡ جارٍ تطبيق التعديل بالذكاء الاصطناعي...');
   try {
@@ -7779,27 +7877,48 @@ async function modifyCodeWithAI() {
     saveStudioHistory();
     pushHistory(bundle, 'قبل تعديل AI');
     await saveProjectSnapshot(activeProject, 'قبل تعديل AI: ' + req.slice(0, 28));
-    const ctxSummary = buildProjectContextSummary(activeProject);
-    const prompt = ctxSummary + '\n\n=== قواعد التعديل الصارمة ===\n' + PIPELINE_STRICT_RULES + '\n\nهذا كود HTML حالي:\n' + bundle + '\n\nالمطلوب تعديله أو إضافته:\n' + req + '\n\nأعد ملف HTML الكامل النقي بعد التعديل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح أو Markdown.';
-    const newCode = await callGemini(gemKey, prompt, {
-      onModel: (m, isStream) => setStudioStreamStatus((isStream ? '⚡ بث حي عبر ' : '⏳ تعديل عبر ') + m + '...')
-    });
-    syncProjectFromBundle(activeProject, newCode);
-    activeProject.source = 'gemini';
+    const files = ensureProjectFiles(activeProject);
+    const isMultiOrLarge = Object.keys(files).length > 3 || bundle.length > 6000;
+    let editedFile = 'index.html';
+    let patchInfo = null;
+    if (isMultiOrLarge && typeof applyUnifiedDiffPatch === 'function') {
+      try {
+        setStudioStreamStatus('🧩 جارٍ تطبيق تعديل جراحي (Unified Diff) على ملف واحد...');
+        patchInfo = await runSmartFilePatchEdit(gemKey, activeProject, req, {
+          onModel: (m) => setStudioStreamStatus('🧩 تعديل جراحي عبر ' + m + '...')
+        });
+        editedFile = patchInfo.file;
+      } catch (pErr) {
+        logDiag('[Code AI Patch] Fallback to full edit: ' + pErr.message);
+        if (bundle.length > 10000 && typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive()) {
+          throw pErr;
+        }
+      }
+    }
+    if (!patchInfo) {
+      const ctxSummary = buildProjectContextSummary(activeProject);
+      const prompt = ctxSummary + '\n\n=== قواعد التعديل الصارمة ===\n' + PIPELINE_STRICT_RULES + '\n\nهذا كود HTML حالي:\n' + bundle + '\n\nالمطلوب تعديله أو إضافته:\n' + req + '\n\nأعد ملف HTML الكامل النقي بعد التعديل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح أو Markdown.';
+      const newCode = await callGemini(gemKey, prompt, {
+        heavy: true,
+        onModel: (m, isStream) => setStudioStreamStatus((isStream ? '⚡ بث حي عبر ' : '⏳ تعديل عبر ') + m + '...')
+      });
+      syncProjectFromBundle(activeProject, newCode);
+    }
+    activeProject.source = activeProject.source === 'component-engine' ? 'component-engine' : 'gemini';
     activeProject.version = (activeProject.version || 1) + 1;
-    activeCodeTab = 'index.html';
-    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
-    document.getElementById('codeEditor').value = activeProject.files['index.html'];
+    activeCodeTab = editedFile;
+    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === editedFile));
+    document.getElementById('codeEditor').value = activeProject.files[editedFile] || '';
     await saveCodeChanges(true);
     if (reqEl) reqEl.value = '';
     const srcEl = document.getElementById('studioSource');
-    if (srcEl) srcEl.textContent = '🤖 Gemini AI';
+    if (srcEl) srcEl.textContent = activeProject.source === 'component-engine' ? '🧱 شاشة بشاشة' : '🤖 Gemini AI';
     const verEl = document.getElementById('studioVer');
     if (verEl) verEl.textContent = 'v' + activeProject.version;
     updateCodeBreadcrumb();
     renderFilesExplorer();
     setStudioStreamStatus('', false);
-    toast('تم تعديل الكود واجتياز فحص الجودة ✓');
+    toast(patchInfo ? ('تم تعديل ' + patchInfo.file + ' جراحياً واجتياز فحص الصيغة ✓') : 'تم تعديل الكود واجتياز فحص الجودة ✓');
   } catch (e) {
     setStudioStreamStatus('❌ فشل التعديل: ' + e.message, true);
     toast('فشل التعديل: ' + e.message);
@@ -7836,7 +7955,7 @@ function openInStudio(p) {
   document.getElementById('studioVer').textContent = 'v' + p.version;
   document.getElementById('studioEngine').textContent = (p.engine || 'web').toUpperCase();
   const srcEl = document.getElementById('studioSource');
-  if (srcEl) srcEl.textContent = p.source === 'gemini' ? '🤖 Gemini AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي');
+  if (srcEl) srcEl.textContent = p.source === 'component-engine' ? '🧱 شاشة بشاشة' : (p.source === 'gemini' ? '🤖 Gemini AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي'));
   document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
   document.getElementById('codeEditor').value = activeProject.files['index.html'] || '';
   updateCodeBreadcrumb();

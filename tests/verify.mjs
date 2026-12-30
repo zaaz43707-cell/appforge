@@ -214,4 +214,41 @@ const compiledBundle = sandbox.compileProjectBundle({ files: compOut.files });
 assert.ok(compiledBundle.includes('data-file="core.js"') && compiledBundle.includes('data-file="screen-home.js"') && compiledBundle.includes('data-file="screen-flows.js"') && compiledBundle.includes('data-file="app.js"'));
 assert.ok(screenCalls.includes('home') && screenCalls.includes('flows') && screenCalls.includes('logs'));
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files).`);
+// Test 6: Studio file-scoped Unified Diff editing (only modifies target screen, preserves all other files!)
+const fakeProject = {
+  id: 'p_patch_test',
+  name: 'تطبيق متعدد',
+  files: {
+    'index.html': '<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css"></head><body><section id="screen-home"></section><section id="screen-logs"></section><script src="core.js"><\\/script><script src="screen-home.js"><\\/script><script src="screen-logs.js"><\\/script><script src="app.js"><\\/script></body></html>'.replace(/<\\\//g, '</'),
+    'style.css': 'body{margin:0}',
+    'core.js': 'var X=1;',
+    'screen-home.js': 'window.afRender_home = function(){\n  return "OLD_HOME";\n};\n',
+    'screen-logs.js': 'window.afRender_logs = function(){ return "UNTOUCHED_LOGS"; };\n',
+    'app.js': 'console.log("boot");\n'
+  }
+};
+sandbox.activeCodeTab = 'index.html';
+vm.runInContext(pipelineSrc, sandbox);
+sandbox.callAiWithAutoContinue = async () => ({
+  model: 'mock-patch',
+  text: JSON.stringify({
+    summary: 'تحديث نص شاشة الرئيسية',
+    patch: '@@ -1,3 +1,3 @@\n window.afRender_home = function(){\n-  return "OLD_HOME";\n+  return "NEW_HOME";\n };'
+  })
+});
+const patchRes = await sandbox.runSmartFilePatchEdit('', fakeProject, 'عدّل نص شاشة home');
+assert.equal(patchRes.file, 'screen-home.js');
+assert.ok(fakeProject.files['screen-home.js'].includes('NEW_HOME'));
+assert.ok(fakeProject.files['screen-logs.js'].includes('UNTOUCHED_LOGS'), 'Other screens must remain untouched');
+
+// Test 7: Smart Cloudflare Worker router template
+const workerMod = await import('../worker/index.js');
+assert.deepEqual(workerMod.chooseProviderOrder(1000, { GROQ_API_KEY: 'g', GEMINI_API_KEY: 'm' }), ['groq', 'gemini']);
+assert.deepEqual(workerMod.chooseProviderOrder(9000, { GROQ_API_KEY: 'g', GEMINI_API_KEY: 'm', DEEPSEEK_API_KEY: 'd' }), ['gemini', 'deepseek', 'groq']);
+assert.equal(workerMod.isRateLimited('test-ip-limit', 2, 1000), false);
+assert.equal(workerMod.isRateLimited('test-ip-limit', 2, 2000), false);
+assert.equal(workerMod.isRateLimited('test-ip-limit', 2, 3000), true);
+const cors = workerMod.buildCorsHeaders('https://zaaz43707-cell.github.io', 'https://zaaz43707-cell.github.io,https://localhost');
+assert.equal(cors['Access-Control-Allow-Origin'], 'https://zaaz43707-cell.github.io');
+
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker.`);
