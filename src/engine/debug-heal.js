@@ -28,7 +28,7 @@ async function fixErrorsWithAI(specificIdx = null) {
     pushHistory(bundle, 'قبل إصلاح الأخطاء بالذكاء');
     await saveProjectSnapshot(activeProject, 'قبل إصلاح الأخطاء');
     const ctxSummary = buildProjectContextSummary(activeProject);
-    const prompt = ctxSummary + '\n\nلديك كود تطبيق HTML/CSS/JS كامل ظهرت فيه الأخطاء التالية وقت التشغيل:\n' + errSummary + '\n\nالكود الحالي:\n' + bundle + '\n\nالمطلوب: أصلح كل هذه الأخطاء بدقة بدون حذف أو تعطيل أي ميزة أو دالة أو معرّف DOM، وممنوع alert/prompt/confirm. أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح.';
+    const prompt = ctxSummary + '\n\nلديك كود تطبيق HTML/CSS/JS كامل ظهرت فيه الأخطاء التالية:\n' + errSummary + '\n\nالكود الحالي:\n' + bundle + '\n\nقواعد إلزامية للإصلاح:\n1. أصلح كل هذه الأخطاء بدقة بدون حذف أو تعطيل أي ميزة أو تنسيق سابق (مثل الوضع الداكن Dark Mode أو شريط التنقل).\n2. استخدم Optional Chaining أو تحقق null قبل أي .classList.\n3. ممنوع alert/prompt/confirm أو // TODO أو أي اختصار.\n4. تحذير صارم: ممنوع منعاً باتاً كتابة أي شرح أو تحليل أو تفكير عربي أو إنجليزي أو وسوم <think> أو رموز Markdown (** أو ` أو ```). أعد كود HTML النقي فقط يبدأ مباشرةً بـ <!DOCTYPE html> وينتهي بـ </html>.';
     const fixed = await callGemini(key, prompt, {
       onModel: (m, isStream) => setDbgStatus('🩹 ' + (isStream ? 'بث حي' : 'جارٍ الإصلاح') + ' عبر ' + m + '...'),
       onChunk: (fullTxt) => {
@@ -79,16 +79,26 @@ async function fixErrorsWithAI(specificIdx = null) {
   }
 }
 
+const THINKING_LEAK_RE = /(?:سأحلل|السبب الجذري|سأقوم الآن|التحليل\s*:|المشكلة\s*:|الحل\s*:|إليك الكود|هذا هو الكود|فيما يلي الكود|ملخص التعديل|خطوات الإصلاح|i['’]ll start by|let me analyze|let['’]s fix|root cause|here is the (?:fixed|updated|complete|corrected)|to fix this|explanation\s*:|analysis\s*:|thinking\s*:)/i;
+const MARKDOWN_LEAK_RE = /\*\*[^*\n]{1,200}\*\*|```|`[^`\n]+`/;
+
 /**
- * تنقية مخرجات HTML الصادرة عن نموذج الذكاء الاصطناعي.
- * - يقتصر الإخراج على الجزء بين <!DOCTYPE html> و </html>.
- * - يزيل أي نص غير HTML داخل <body> مثل رسائل التفكير أو مسارات الملفات.
- * @param {string} html مخرجات النموذج
- * @returns {string} HTML نظيف أو سلسلة فارغة إذا كان غير صالح
+ * تنقية صارمة لمخرجات HTML الصادرة عن نموذج الذكاء الاصطناعي.
+ * - تزيل كتل التفكير (<think>/<analysis>) وأسوار Markdown خارج وداخل HTML.
+ * - تقتصر على النطاق بين <!DOCTYPE html> و </html> مع الحفاظ الدائم على DOCTYPE.
+ * - تزيل أي نص تفكير/تحليل عربي أو إنجليزي أو رموز Markdown (** أو `) مسرّبة داخل <body>.
  */
 function sanitizeHtmlOutput(html) {
   if (!html) return '';
-  const lower = html.toLowerCase();
+  let raw = String(html)
+    .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '')
+    .replace(/<analysis\b[^>]*>[\s\S]*?<\/analysis>/gi, '')
+    .replace(/<reasoning\b[^>]*>[\s\S]*?<\/reasoning>/gi, '')
+    .replace(/^```(?:html|htm)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  const lower = raw.toLowerCase();
   const doctypeIdx = lower.indexOf('<!doctype html');
   const htmlStartIdx = lower.indexOf('<html');
   let startIdx = -1;
@@ -97,39 +107,88 @@ function sanitizeHtmlOutput(html) {
   else return '';
   const endIdx = lower.lastIndexOf('</html>');
   if (endIdx === -1) return '';
-  let extracted = html.slice(startIdx, endIdx + 7); // 7 = length of </html>
-
-  // Helper to detect markdown symbols or analysis phrases
-  const containsMarkdownOrPhrases = (text) => {
-    const txt = text.toLowerCase();
-    if (txt.includes('**') || txt.includes('`')) return true;
-    const phrases = ['سأحلل', 'السبب الجذري', "i'll start by", 'here is', "let's fix"];
-    return phrases.some(p => txt.includes(p));
-  };
-
-  // Parse the extracted HTML
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(extracted, 'text/html');
-  const body = doc.body;
-  if (body) {
-    // Remove direct text nodes that are not whitespace
-    const bodyChildren = Array.from(body.childNodes);
-    bodyChildren.forEach(node => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        if (node.textContent.trim() !== '') {
-          node.parentNode.removeChild(node);
-        }
-      } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'P') {
-        const txt = node.textContent;
-        if (containsMarkdownOrPhrases(txt)) {
-          node.parentNode.removeChild(node);
-        }
-      }
-    });
+  let extracted = raw.slice(startIdx, endIdx + 7);
+  if (!/^<!doctype\s+html/i.test(extracted)) {
+    extracted = '<!DOCTYPE html>\n' + extracted;
   }
 
-  const cleaned = doc.documentElement.outerHTML;
-  return cleaned.trim();
+  const containsLeak = (text) => {
+    const t = String(text || '');
+    if (!t.trim()) return false;
+    return MARKDOWN_LEAK_RE.test(t) || THINKING_LEAK_RE.test(t);
+  };
+
+  // Pure-regex cleanup inside <body> (also works in Node/non-DOM tests!)
+  const scrubBodyRegex = (src) => {
+    return src.replace(/(<body\b[^>]*>)([\s\S]*?)(<\/body>)/i, (full, openTag, bodyInner, closeTag) => {
+      // Protect <script>, <style>, <textarea>, <pre> code blocks by placeholders
+      const saved = [];
+      const mask = (m) => {
+        const key = '__AF_SAN_MASK_' + saved.length + '__';
+        saved.push(m);
+        return key;
+      };
+      let b = bodyInner.replace(/<(script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi, mask);
+      // Remove <think> / fenced markdown blocks leaked inside body
+      b = b.replace(/```[\s\S]*?```/g, '');
+      // Remove leaf prose tags containing thinking phrases or markdown leaks
+      b = b.replace(/<(p|div|span|blockquote|li|small|em|strong|code)\b[^>]*>([^<>]*)<\/\1>/gi, (tagFull, tagName, innerText) => {
+        if (innerText.includes('__AF_SAN_MASK_')) return tagFull;
+        if (containsLeak(innerText)) return '';
+        return tagFull;
+      });
+      // Strip stray raw markdown tokens (** or `) left in visible text
+      b = b.replace(/\*\*/g, '').replace(/`/g, '');
+      // Restore protected tags
+      b = b.replace(/__AF_SAN_MASK_(\d+)__/g, (_, i) => saved[Number(i)] || '');
+      return openTag + b + closeTag;
+    });
+  };
+
+  // Use DOMParser when available in browser for structural precision
+  if (typeof DOMParser !== 'undefined' && typeof Node !== 'undefined') {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(extracted, 'text/html');
+      const body = doc.body;
+      if (body) {
+        // 1. Remove direct non-whitespace text nodes leaked into <body>
+        Array.from(body.childNodes).forEach(node => {
+          if (node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '') {
+            node.parentNode.removeChild(node);
+          }
+        });
+        // 2. Remove prose/wrapper elements whose text is purely leaked thinking/Markdown
+        const protectedSel = 'script,style,textarea,input,select,button,form,canvas,table,nav,main,svg';
+        const candidates = Array.from(body.querySelectorAll('p,div,span,section,pre,blockquote,code,li,h1,h2,h3,h4,h5,h6'));
+        candidates.forEach(el => {
+          if (!el.parentNode) return;
+          if (el.closest('script,style,textarea,svg')) return;
+          if (el.querySelector(protectedSel)) return;
+          const txt = el.textContent || '';
+          if (containsLeak(txt)) {
+            el.parentNode.removeChild(el);
+          }
+        });
+        // 3. Scrub stray ** or ` inside remaining non-script text nodes
+        const walker = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        while (walker.nextNode()) textNodes.push(walker.currentNode);
+        textNodes.forEach(tn => {
+          const p = tn.parentElement;
+          if (p && /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(p.tagName)) return;
+          if (/[*`]/.test(tn.nodeValue || '') && (tn.nodeValue.includes('**') || tn.nodeValue.includes('`'))) {
+            tn.nodeValue = tn.nodeValue.replace(/\*\*/g, '').replace(/`/g, '');
+          }
+        });
+      }
+      return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML.trim();
+    } catch (_) {
+      // Fall through to regex sanitizer
+    }
+  }
+
+  return scrubBodyRegex(extracted).trim();
 }
 
 // === استقبال رسائل الكونسول والأخطاء من المعاينة (Debug Bridge + Auto-Heal) ===
@@ -315,33 +374,37 @@ async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
     return report;
   }
 
-  // First silent runtime probe in isolated background iframe
-  let probe = await probeBundleInHiddenIframe(compileProjectBundle(tempProject), signal);
-  if (probe.skipped) {
+  // First silent check: combine static pre-preview validation + isolated iframe runtime probe
+  const initialBundle = compileProjectBundle(tempProject);
+  const staticInitial = (typeof validateGeneratedCode === 'function' ? validateGeneratedCode(initialBundle, '') : [])
+    .map(msg => ({ msg: '[STATIC] ' + msg, line: 0, col: 0, source: 'validator', stack: '' }));
+  let probe = await probeBundleInHiddenIframe(initialBundle, signal);
+  if (probe.skipped && !staticInitial.length) {
     report.checked = false;
     logDiag('[Self-Heal] تم تخطي الفحص الصامت بالخلفية (بيئة iframe غير متاحة).');
     return report;
   }
 
-  if (!probe.errors.length) {
-    logDiag('✓ [Self-Heal] الفحص الصامت بالخلفية نجح بدون أي أخطاء وقت التشغيل.');
+  const combinedInitial = staticInitial.concat(probe.errors || []);
+  if (!combinedInitial.length) {
+    logDiag('✓ [Self-Heal] الفحص الصامت بالخلفية نجح بدون أي أخطاء وقت التشغيل أو الجودة.');
     return report;
   }
 
-  report.initialErrors = probe.errors.slice(0, 8);
-  report.remainingErrors = probe.errors.slice(0, 8);
+  report.initialErrors = combinedInitial.slice(0, 8);
+  report.remainingErrors = combinedInitial.slice(0, 8);
 
   if (!hasAnyAiKey()) {
-    logDiag('[Self-Heal] تم اكتشاف ' + probe.errors.length + ' خطأ لكن لا يوجد مفتاح AI للإصلاح التلقائي.');
+    logDiag('[Self-Heal] تم اكتشاف ' + combinedInitial.length + ' خطأ/ملاحظة لكن لا يوجد مفتاح AI للإصلاح التلقائي.');
     return report;
   }
 
-  logDiag('[Self-Heal] اكتشف الفحص الصامت ' + probe.errors.length + ' خطأ: ' + probe.errors.map(e => e.msg).slice(0, 3).join(' | ') + ' — بدء حلقة الإصلاح الذاتي...');
+  logDiag('[Self-Heal] اكتشف الفحص الصامت ' + combinedInitial.length + ' خطأ/ملاحظة: ' + combinedInitial.map(e => e.msg).slice(0, 3).join(' | ') + ' — بدء حلقة الإصلاح الذاتي...');
 
   const prevBusy = autoHealBusy;
   autoHealBusy = true;
   try {
-    let currentErrors = probe.errors.slice(0, 8);
+    let currentErrors = combinedInitial.slice(0, 8);
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       if (signal && signal.aborted) {
         const abortErr = new Error('تم إيقاف التوليد');
@@ -362,10 +425,10 @@ async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
       const snapshotCode = tempProject.code;
       const ctxSummary = buildProjectContextSummary(tempProject);
       const prompt = ctxSummary +
-        '\n\nتم تشغيل هذا التطبيق تلقائياً في بيئة معاينة معزولة (iframe) فظهرت أخطاء وقت التشغيل التالية:\n' +
+        '\n\nتم تشغيل وفحص هذا التطبيق تلقائياً فظهرت الأخطاء والملاحظات التالية:\n' +
         errSummary +
         '\n\nالكود الحالي:\n' + bundle +
-        '\n\nالمطلوب: أصلح كل هذه الأخطاء بدقة وجذرياً بدون حذف أو تبسيط أو تعطيل أي ميزة أو شاشة أو زر أو دالة أو معرّف DOM، وبدون تعليقات اختصار مثل // TODO أو alert/prompt/confirm. أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح.';
+        '\n\nقواعد إلزامية:\n1. أصلح كل هذه الأخطاء بدقة وجذرياً بدون حذف أو تبسيط أي ميزة أو تنسيق سابق (بما في ذلك الوضع الداكن Dark Mode).\n2. استخدم Optional Chaining أو تحقق null قبل أي استدعاء .classList.\n3. افرض padding-bottom: 88px عند وجود شريط تنقل سفلي ثابت.\n4. تحذير صارم: ممنوع منعاً باتاً كتابة أي شرح أو تحليل أو تفكير عربي أو إنجليزي أو <think> أو رموز Markdown (** أو ` أو ```). أعد كود HTML النقي فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html>.';
 
       let fixed = '';
       try {

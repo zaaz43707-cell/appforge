@@ -2863,7 +2863,8 @@ const STRICT_SYSTEM_PROMPT = [
   '8. عند عرض أي بيانات نصية من المستخدم داخل HTML استخدم دالة escapeHtml لمنع XSS.',
   '9. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.',
   '10. تتوفر داخل التطبيق المولّد واجهة window.afNative الجاهزة لصلاحيات الهاتف مع بديل تلقائي للمتصفح: takePhoto()، notify(title, body)، share({title, text, url})، saveFile(filename, content, mimeType)، haptic(style)، isNative(). استخدمها بأمان عند طلب ميزات الكاميرا أو الإشعارات أو المشاركة أو حفظ الملفات أو الاهتزاز.',
-  '11. الأساس الهندسي الذهبي (Gold Standard Boilerplate): ابنِ كل تطبيق بنفس متانة AppForge: (أ) خط عربي نظيف Cairo مع fallback system-ui، (ب) تصميم Mobile-First متكامل مع شريط تنقل سفلي للهاتف أو جانبي للحاسوب، (ج) زر تبديل الوضع الليلي/النهاري محفوظ في localStorage، (د) التحقق الصارم من المدخلات مع رسائل خطأ واضحة داخل الواجهة وشريط تنبيه أخطاء نظيف، (هـ) حفظ محلي فوري (localStorage/IndexedDB) مع دعم جاهز للربط مع Supabase، (و) دعم التثبيت كـ PWA عبر manifest.json، (ز) فصل نظيف متعدد الملفات: index.html و style.css و app.js و schema.sql.'
+  '11. الأساس الهندسي الذهبي (Gold Standard Boilerplate): ابنِ كل تطبيق بنفس متانة AppForge: (أ) خط عربي نظيف Cairo مع fallback system-ui، (ب) تصميم Mobile-First متكامل مع شريط تنقل سفلي للهاتف أو جانبي للحاسوب، (ج) زر تبديل الوضع الليلي/النهاري محفوظ في localStorage، (د) التحقق الصارم من المدخلات مع رسائل خطأ واضحة داخل الواجهة وشريط تنبيه أخطاء نظيف، (هـ) حفظ محلي فوري (localStorage/IndexedDB) مع دعم جاهز للربط مع Supabase، (و) دعم التثبيت كـ PWA عبر manifest.json، (ز) فصل نظيف متعدد الملفات: index.html و style.css و app.js و schema.sql.',
+  '12. قواعد ثبات وجودة صارمة: (أ) ممنوع الهياكل الفارغة (No Stubs)، (ب) عند التعديل يُمنع حذف أي ميزة أو تنسيق سابق مثل الوضع الداكن إلا بطلب صريح، (ج) عند وجود شريط تنقل سفلي ثابت (bottom-nav) افرض padding-bottom: 88px للمحتوى الرئيسي، (د) اجعل حقول الإدخال (input, select, textarea) متناسقة تماماً مع الوضع الداكن، (هـ) احمِ كل استدعاء .classList باستخدام ?.classList أو تحقق null، (و) ممنوع تسريب أي نص تفكير أو Markdown (** أو ` أو ```) خارج أو داخل الكود.'
 ].join('\n');
 
 const GOLD_STANDARD_PROMPT_BLOCK = [
@@ -3040,28 +3041,84 @@ function findLazinessIssues(code) {
   return issues;
 }
 
-// === فلتر الجودة الذكي + فحص صيغة JS + منع الكسل ===
+// === فحص استدعاءات classList غير المحمية (بدون optional chaining أو تحقق null) ===
+function findUnsafeClassListCalls(jsCode) {
+  const issues = [];
+  const cleaned = stripStringsAndComments(String(jsCode || ''));
+  const re = /document\.(?:getElementById|querySelector)\s*\([^)]*\)\s*\.classList\b/g;
+  const matches = cleaned.match(re) || [];
+  if (matches.length) {
+    issues.push('استدعاء classList غير محمي (' + matches.length + ' موضع) — استخدم Optional Chaining مثل document.getElementById(...)?.classList أو تحقق من null');
+  }
+  return issues;
+}
+
+// === فحص إغلاق الوسوم الحرجة (<script>, </body>, </html>) ===
+function findUnclosedTagsIssues(html) {
+  const issues = [];
+  const src = String(html || '');
+  const lower = src.toLowerCase();
+  if (!lower.includes('<html')) issues.push('الملف لا يحتوي على وسم <html>');
+  if (!lower.includes('</html>')) issues.push('وسم </html> غير مغلق');
+  if (lower.includes('<body') && !lower.includes('</body>')) issues.push('وسم </body> غير مغلق');
+  const scriptOpens = (src.match(/<script\b[^>]*>/gi) || []).length;
+  const scriptCloses = (src.match(/<\/script\s*>/gi) || []).length;
+  if (scriptOpens !== scriptCloses) {
+    issues.push('وسوم <script> غير متوازنة أو غير مغلقة (فتح: ' + scriptOpens + '، إغلاق: ' + scriptCloses + ')');
+  }
+  return issues;
+}
+
+// === فحص تسريب نصوص Markdown أو الشروحات التحليلية داخل <body> ===
+function findBodyLeakIssues(html) {
+  const issues = [];
+  const src = String(html || '');
+  const bodyMatch = src.match(/<body\b[^>]*>([\s\S]*?)(?:<\/body>|$)/i);
+  const bodyInner = bodyMatch ? bodyMatch[1] : '';
+  if (/<think\b|<analysis\b|<reasoning\b/i.test(src)) {
+    issues.push('تم رصد كتل تفكير مسرّبة (<think>/<analysis>) داخل المخرج');
+  }
+  if (!bodyInner) return issues;
+  const visible = bodyInner
+    .replace(/<(script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  const plain = visible.replace(/<[^>]+>/g, ' ');
+  if (/```|\*\*[^*\n]{1,180}\*\*|`[^`\n]+`/.test(plain)) {
+    issues.push('تم رصد رموز Markdown مسرّبة (** أو ` أو ```) داخل <body>');
+  }
+  if (/(?:سأحلل|السبب الجذري|سأقوم الآن|إليك الكود|هذا هو الكود|i['’]ll start by|let me analyze|let['’]s fix|here is the (?:fixed|updated|complete))/i.test(plain)) {
+    issues.push('تم رصد نص تفكير/شرح مسرّب داخل <body> (يجب أن يكون HTML نقي فقط)');
+  }
+  return issues;
+}
+
+// === فلتر الجودة الذكي + فحص صيغة JS + منع الكسل + فحوصات ما قبل المعاينة ===
 function validateGeneratedCode(txt, finishReason) {
   const issues = [];
-  const lower = (txt || '').toLowerCase();
-  if (!lower.includes('<html')) issues.push('الملف لا يحتوي على وسم <html>');
-  if (!lower.includes('</html>') || finishReason === 'MAX_TOKENS') {
-    issues.push('الكود انقطع قبل نهايته </html> بسبب حجمه');
+  const raw = String(txt || '');
+  const lower = raw.toLowerCase();
+  if (finishReason === 'MAX_TOKENS') {
+    issues.push('الكود انقطع قبل نهايته </html> بسبب تجاوز حد المخرجات');
   }
-  if (/[\u0400-\u04FF]/.test(txt || "")) issues.push('يحتوي على حروف غريبة/روسية غير مسموحة في الكود');
+  findUnclosedTagsIssues(raw).forEach(msg => issues.push(msg));
+  findBodyLeakIssues(raw).forEach(msg => issues.push(msg));
+  if (/[\u0400-\u04FF]/.test(raw)) issues.push('يحتوي على حروف غريبة/روسية غير مسموحة في الكود');
   if (lower.includes('particlespeeds')) issues.push('استخدام خاصية particleSpeeds غير الموجودة في Phaser 3.60');
-  if (/\]\(https?:\/\//i.test(txt || '') || lower.includes('[https://')) issues.push('يحتوي على روابط Markdown مكسورة داخل الكود');
+  if (/\]\(https?:\/\//i.test(raw) || lower.includes('[https://')) issues.push('يحتوي على روابط Markdown مكسورة داخل الكود');
 
-  findLazinessIssues(txt).forEach(msg => issues.push(msg));
+  findLazinessIssues(raw).forEach(msg => issues.push(msg));
 
   const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
   let m, hasAlert = false, hasPrompt = false, hasConfirm = false;
-  while ((m = re.exec(txt || '')) !== null) {
+  while ((m = re.exec(raw)) !== null) {
     const rawJs = m[1] || '';
     const cleaned = stripStringsAndComments(rawJs);
     if (/\balert\s*\(/i.test(cleaned)) hasAlert = true;
     if (/\bprompt\s*\(/i.test(cleaned)) hasPrompt = true;
     if (/\bconfirm\s*\(/i.test(cleaned)) hasConfirm = true;
+    findUnsafeClassListCalls(rawJs).forEach(msg => {
+      if (!issues.includes(msg)) issues.push(msg);
+    });
     try {
       new Function(rawJs);
     } catch (synErr) {
@@ -3079,7 +3136,7 @@ const MODEL_CACHE_KEY = 'af_gemini_models_cache_v2';
 const MODEL_CACHE_TTL_MS = 30 * 60 * 1000;
 const COOLDOWN_429_MS = 60 * 1000;
 const COOLDOWN_KEY_MS = 120 * 1000;
-const GROQ_FREE_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+const GROQ_FREE_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
 const OPENROUTER_DEFAULT_MODEL = 'openrouter/free';
 // يستبعد النماذج المتوقفة/القديمة (مثل gemini-2.5-flash و gemini-2.5-pro و 2.0 و 1.5) والنماذج غير النصية لمنع 404
 const DEPRECATED_GEMINI_RE = /gemini-(?:1\.0|1\.5|2\.0)(?:-|$)|gemini-2\.5-(?:flash(?!-lite)|pro)(?:-|$)|tts|audio|image|imagen|veo|embedding|live|robotics|computer-use|nano-banana|lyria|customtools|aqa|bisect|learnlm|-exp(?:-|$)|exp-/i;
@@ -3144,13 +3201,39 @@ function isDeprecatedGeminiModel(modelName) {
 function scoreGeminiModel(modelName) {
   const s = String(modelName || '').toLowerCase();
   const isModern = /gemini-(?:3|4)/.test(s);
-  if (isModern && s.includes('flash') && !s.includes('lite') && !s.includes('preview')) return 1;
-  if (isModern && s.includes('flash-lite')) return 2;
-  if (isModern && s.includes('flash')) return 3;
-  if (s.includes('flash') && !s.includes('lite')) return 4;
-  if (s.includes('flash-lite')) return 5;
-  if (isModern && s.includes('pro')) return 6;
-  return 7;
+  const lite = isLiteModel(s);
+  if (isModern && s.includes('pro') && !lite && !s.includes('preview')) return 1;
+  if (isModern && s.includes('pro') && !lite) return 2;
+  if (isModern && s.includes('flash') && !lite && !s.includes('preview')) return 3;
+  if (isModern && s.includes('flash') && !lite) return 4;
+  if (s.includes('pro') && !lite) return 5;
+  if (s.includes('flash') && !lite) return 6;
+  if (!lite) return 7;
+  if (isModern && s.includes('flash-lite')) return 9;
+  return 10;
+}
+
+function scoreGroqModel(modelId) {
+  const s = String(modelId || '').toLowerCase();
+  if (s.includes('gpt-oss-120b')) return 1;
+  if (s.includes('llama-3.3-70b')) return 2;
+  if (/70b|120b|405b/.test(s)) return 3;
+  if (/qwen.*(?:32b|27b)/.test(s)) return 4;
+  if (s.includes('gpt-oss-20b')) return 5;
+  if (!isLiteModel(s)) return 6;
+  return 9;
+}
+
+function getMaxOutputTokensForModel(provider, model) {
+  const m = String(model || '').toLowerCase();
+  if (provider === 'gemini') return 65536;
+  if (provider === 'openrouter') return 65536;
+  if (provider === 'groq') {
+    if (/gpt-oss-(?:120b|20b)/.test(m)) return 65536;
+    if (/llama-3\.3-70b|qwen/.test(m)) return 32768;
+    return 32768;
+  }
+  return 32768;
 }
 
 function isOnCooldown(id) {
@@ -3213,8 +3296,8 @@ function markGeminiModelDead(apiKey, model) {
 }
 
 function prioritizeModel(models, preferred) {
-  const arr = (models || []).slice();
-  if (preferred && arr.includes(preferred)) {
+  const arr = (models || []).slice().sort((a, b) => scoreGeminiModel(a) - scoreGeminiModel(b));
+  if (preferred && arr.includes(preferred) && !isLiteModel(preferred)) {
     return [preferred].concat(arr.filter(m => m !== preferred));
   }
   return arr;
@@ -3351,9 +3434,15 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
   const fp = keyFingerprint(apiKey);
   const models = await getCandidateModels(apiKey, !!opts.forceRefreshModels);
   const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
-  // Prefer models NOT currently on 429 cooldown
-  const readyModels = models.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
-  const ordered = (readyModels.length ? readyModels : models).slice(0, 6);
+  // Always prefer strong (non-lite) models first; only fall back to flash-lite on 429/failure
+  const strongModels = models.filter(m => !isLiteModel(m));
+  const liteModels = models.filter(m => isLiteModel(m));
+  const strongReady = strongModels.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
+  const liteReady = liteModels.filter(m => !isOnCooldown('gem::' + fp + '::' + m));
+  const ordered = [
+    ...(strongReady.length ? strongReady : strongModels),
+    ...(liteReady.length ? liteReady : liteModels)
+  ].slice(0, 8);
   let lastErr = '';
   let saw429Count = 0;
 
@@ -3403,8 +3492,8 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
             throw authErr;
           }
           if (se.status === 400) {
-            // Retry safely with lower token cap and without systemInstruction if rejected
-            reqBody = buildGeminiRequestBody(bodyObj, opts, 16384);
+            // Retry safely with stepped-down token cap if rejected
+            reqBody = buildGeminiRequestBody(bodyObj, opts, 32768);
           } else if (se.status === 503) {
             continue;
           }
@@ -3467,7 +3556,8 @@ async function discoverGroqModels(apiKey) {
     const data = await res.json();
     return (data.data || [])
       .map(m => String(m.id || ''))
-      .filter(id => id && !/whisper|tts|audio|guard|embed|vision|orpheus|playai/i.test(id));
+      .filter(id => id && !/whisper|tts|audio|guard|embed|vision|orpheus|playai/i.test(id))
+      .sort((a, b) => scoreGroqModel(a) - scoreGroqModel(b));
   } catch (_) {
     return [];
   }
@@ -3484,10 +3574,17 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
   let candidateModels = isOR
     ? Array.from(new Set([configuredModel || OPENROUTER_DEFAULT_MODEL, OPENROUTER_DEFAULT_MODEL]))
     : Array.from(new Set([configuredModel, ...GROQ_FREE_FALLBACK_MODELS].filter(Boolean)));
+  if (!isOR) {
+    // Keep non-lite strongest models ahead unless explicitly overridden by user
+    candidateModels.sort((a, b) => {
+      if (configuredModel && a === configuredModel && !isLiteModel(a)) return -1;
+      if (configuredModel && b === configuredModel && !isLiteModel(b)) return 1;
+      return scoreGroqModel(a) - scoreGroqModel(b);
+    });
+  }
   const promptText = extractPromptTextFromBody(bodyObj);
   const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
   const requestedMax = bodyObj?.generationConfig?.maxOutputTokens || 65536;
-  const maxTokens = Math.min(isOR ? 32768 : 16384, requestedMax);
   const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
 
   let lastErr = '';
@@ -3515,6 +3612,8 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
         throw abortErr;
       }
       const label = (isOR ? 'OR/' : 'Groq/') + model + (keyTag ? ' (' + keyTag + ')' : '');
+      const modelMaxCap = getMaxOutputTokensForModel(provider, model);
+      const maxTokens = Math.min(modelMaxCap, requestedMax);
       const messages = opts.useSystemPrompt !== false
         ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
         : [{ role: 'user', content: promptText }];
@@ -3597,7 +3696,8 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
               continue;
             }
             if (se.status === 400) {
-              reqBody = Object.assign({}, reqBody, { max_tokens: Math.min(maxTokens, 8192) });
+              const stepped = reqBody.max_tokens > 32768 ? 32768 : (reqBody.max_tokens > 16384 ? 16384 : 8192);
+              reqBody = Object.assign({}, reqBody, { max_tokens: stepped });
             } else if (se.status === 503) {
               continue;
             }
@@ -3805,6 +3905,10 @@ async function callGemini(apiKey, prompt, opts = {}) {
     logDiag('Attempt ' + attempt + ' generated with ' + res.model + (res.streamed ? ' (SSE stream)' : '') + (res.continuations ? ' (continued x' + res.continuations + ')' : ''));
     let txt = String(res.text || '');
     txt = txt.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+    if (typeof sanitizeHtmlOutput === 'function' && /<html/i.test(txt)) {
+      const cleanedHtml = sanitizeHtmlOutput(txt);
+      if (cleanedHtml) txt = cleanedHtml;
+    }
     const issues = validateGeneratedCode(txt, res.finishReason || '');
     if (issues.length === 0) {
       setLiteModelWarning(usedLite, usedModel);
@@ -3896,7 +4000,7 @@ async function fixErrorsWithAI(specificIdx = null) {
     pushHistory(bundle, 'قبل إصلاح الأخطاء بالذكاء');
     await saveProjectSnapshot(activeProject, 'قبل إصلاح الأخطاء');
     const ctxSummary = buildProjectContextSummary(activeProject);
-    const prompt = ctxSummary + '\n\nلديك كود تطبيق HTML/CSS/JS كامل ظهرت فيه الأخطاء التالية وقت التشغيل:\n' + errSummary + '\n\nالكود الحالي:\n' + bundle + '\n\nالمطلوب: أصلح كل هذه الأخطاء بدقة بدون حذف أو تعطيل أي ميزة أو دالة أو معرّف DOM، وممنوع alert/prompt/confirm. أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح.';
+    const prompt = ctxSummary + '\n\nلديك كود تطبيق HTML/CSS/JS كامل ظهرت فيه الأخطاء التالية:\n' + errSummary + '\n\nالكود الحالي:\n' + bundle + '\n\nقواعد إلزامية للإصلاح:\n1. أصلح كل هذه الأخطاء بدقة بدون حذف أو تعطيل أي ميزة أو تنسيق سابق (مثل الوضع الداكن Dark Mode أو شريط التنقل).\n2. استخدم Optional Chaining أو تحقق null قبل أي .classList.\n3. ممنوع alert/prompt/confirm أو // TODO أو أي اختصار.\n4. تحذير صارم: ممنوع منعاً باتاً كتابة أي شرح أو تحليل أو تفكير عربي أو إنجليزي أو وسوم <think> أو رموز Markdown (** أو ` أو ```). أعد كود HTML النقي فقط يبدأ مباشرةً بـ <!DOCTYPE html> وينتهي بـ </html>.';
     const fixed = await callGemini(key, prompt, {
       onModel: (m, isStream) => setDbgStatus('🩹 ' + (isStream ? 'بث حي' : 'جارٍ الإصلاح') + ' عبر ' + m + '...'),
       onChunk: (fullTxt) => {
@@ -3947,16 +4051,26 @@ async function fixErrorsWithAI(specificIdx = null) {
   }
 }
 
+const THINKING_LEAK_RE = /(?:سأحلل|السبب الجذري|سأقوم الآن|التحليل\s*:|المشكلة\s*:|الحل\s*:|إليك الكود|هذا هو الكود|فيما يلي الكود|ملخص التعديل|خطوات الإصلاح|i['’]ll start by|let me analyze|let['’]s fix|root cause|here is the (?:fixed|updated|complete|corrected)|to fix this|explanation\s*:|analysis\s*:|thinking\s*:)/i;
+const MARKDOWN_LEAK_RE = /\*\*[^*\n]{1,200}\*\*|```|`[^`\n]+`/;
+
 /**
- * تنقية مخرجات HTML الصادرة عن نموذج الذكاء الاصطناعي.
- * - يقتصر الإخراج على الجزء بين <!DOCTYPE html> و </html>.
- * - يزيل أي نص غير HTML داخل <body> مثل رسائل التفكير أو مسارات الملفات.
- * @param {string} html مخرجات النموذج
- * @returns {string} HTML نظيف أو سلسلة فارغة إذا كان غير صالح
+ * تنقية صارمة لمخرجات HTML الصادرة عن نموذج الذكاء الاصطناعي.
+ * - تزيل كتل التفكير (<think>/<analysis>) وأسوار Markdown خارج وداخل HTML.
+ * - تقتصر على النطاق بين <!DOCTYPE html> و </html> مع الحفاظ الدائم على DOCTYPE.
+ * - تزيل أي نص تفكير/تحليل عربي أو إنجليزي أو رموز Markdown (** أو `) مسرّبة داخل <body>.
  */
 function sanitizeHtmlOutput(html) {
   if (!html) return '';
-  const lower = html.toLowerCase();
+  let raw = String(html)
+    .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '')
+    .replace(/<analysis\b[^>]*>[\s\S]*?<\/analysis>/gi, '')
+    .replace(/<reasoning\b[^>]*>[\s\S]*?<\/reasoning>/gi, '')
+    .replace(/^```(?:html|htm)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  const lower = raw.toLowerCase();
   const doctypeIdx = lower.indexOf('<!doctype html');
   const htmlStartIdx = lower.indexOf('<html');
   let startIdx = -1;
@@ -3965,39 +4079,88 @@ function sanitizeHtmlOutput(html) {
   else return '';
   const endIdx = lower.lastIndexOf('</html>');
   if (endIdx === -1) return '';
-  let extracted = html.slice(startIdx, endIdx + 7); // 7 = length of </html>
-
-  // Helper to detect markdown symbols or analysis phrases
-  const containsMarkdownOrPhrases = (text) => {
-    const txt = text.toLowerCase();
-    if (txt.includes('**') || txt.includes('`')) return true;
-    const phrases = ['سأحلل', 'السبب الجذري', "i'll start by", 'here is', "let's fix"];
-    return phrases.some(p => txt.includes(p));
-  };
-
-  // Parse the extracted HTML
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(extracted, 'text/html');
-  const body = doc.body;
-  if (body) {
-    // Remove direct text nodes that are not whitespace
-    const bodyChildren = Array.from(body.childNodes);
-    bodyChildren.forEach(node => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        if (node.textContent.trim() !== '') {
-          node.parentNode.removeChild(node);
-        }
-      } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'P') {
-        const txt = node.textContent;
-        if (containsMarkdownOrPhrases(txt)) {
-          node.parentNode.removeChild(node);
-        }
-      }
-    });
+  let extracted = raw.slice(startIdx, endIdx + 7);
+  if (!/^<!doctype\s+html/i.test(extracted)) {
+    extracted = '<!DOCTYPE html>\n' + extracted;
   }
 
-  const cleaned = doc.documentElement.outerHTML;
-  return cleaned.trim();
+  const containsLeak = (text) => {
+    const t = String(text || '');
+    if (!t.trim()) return false;
+    return MARKDOWN_LEAK_RE.test(t) || THINKING_LEAK_RE.test(t);
+  };
+
+  // Pure-regex cleanup inside <body> (also works in Node/non-DOM tests!)
+  const scrubBodyRegex = (src) => {
+    return src.replace(/(<body\b[^>]*>)([\s\S]*?)(<\/body>)/i, (full, openTag, bodyInner, closeTag) => {
+      // Protect <script>, <style>, <textarea>, <pre> code blocks by placeholders
+      const saved = [];
+      const mask = (m) => {
+        const key = '__AF_SAN_MASK_' + saved.length + '__';
+        saved.push(m);
+        return key;
+      };
+      let b = bodyInner.replace(/<(script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi, mask);
+      // Remove <think> / fenced markdown blocks leaked inside body
+      b = b.replace(/```[\s\S]*?```/g, '');
+      // Remove leaf prose tags containing thinking phrases or markdown leaks
+      b = b.replace(/<(p|div|span|blockquote|li|small|em|strong|code)\b[^>]*>([^<>]*)<\/\1>/gi, (tagFull, tagName, innerText) => {
+        if (innerText.includes('__AF_SAN_MASK_')) return tagFull;
+        if (containsLeak(innerText)) return '';
+        return tagFull;
+      });
+      // Strip stray raw markdown tokens (** or `) left in visible text
+      b = b.replace(/\*\*/g, '').replace(/`/g, '');
+      // Restore protected tags
+      b = b.replace(/__AF_SAN_MASK_(\d+)__/g, (_, i) => saved[Number(i)] || '');
+      return openTag + b + closeTag;
+    });
+  };
+
+  // Use DOMParser when available in browser for structural precision
+  if (typeof DOMParser !== 'undefined' && typeof Node !== 'undefined') {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(extracted, 'text/html');
+      const body = doc.body;
+      if (body) {
+        // 1. Remove direct non-whitespace text nodes leaked into <body>
+        Array.from(body.childNodes).forEach(node => {
+          if (node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '') {
+            node.parentNode.removeChild(node);
+          }
+        });
+        // 2. Remove prose/wrapper elements whose text is purely leaked thinking/Markdown
+        const protectedSel = 'script,style,textarea,input,select,button,form,canvas,table,nav,main,svg';
+        const candidates = Array.from(body.querySelectorAll('p,div,span,section,pre,blockquote,code,li,h1,h2,h3,h4,h5,h6'));
+        candidates.forEach(el => {
+          if (!el.parentNode) return;
+          if (el.closest('script,style,textarea,svg')) return;
+          if (el.querySelector(protectedSel)) return;
+          const txt = el.textContent || '';
+          if (containsLeak(txt)) {
+            el.parentNode.removeChild(el);
+          }
+        });
+        // 3. Scrub stray ** or ` inside remaining non-script text nodes
+        const walker = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        while (walker.nextNode()) textNodes.push(walker.currentNode);
+        textNodes.forEach(tn => {
+          const p = tn.parentElement;
+          if (p && /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(p.tagName)) return;
+          if (/[*`]/.test(tn.nodeValue || '') && (tn.nodeValue.includes('**') || tn.nodeValue.includes('`'))) {
+            tn.nodeValue = tn.nodeValue.replace(/\*\*/g, '').replace(/`/g, '');
+          }
+        });
+      }
+      return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML.trim();
+    } catch (_) {
+      // Fall through to regex sanitizer
+    }
+  }
+
+  return scrubBodyRegex(extracted).trim();
 }
 
 // === استقبال رسائل الكونسول والأخطاء من المعاينة (Debug Bridge + Auto-Heal) ===
@@ -4183,33 +4346,37 @@ async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
     return report;
   }
 
-  // First silent runtime probe in isolated background iframe
-  let probe = await probeBundleInHiddenIframe(compileProjectBundle(tempProject), signal);
-  if (probe.skipped) {
+  // First silent check: combine static pre-preview validation + isolated iframe runtime probe
+  const initialBundle = compileProjectBundle(tempProject);
+  const staticInitial = (typeof validateGeneratedCode === 'function' ? validateGeneratedCode(initialBundle, '') : [])
+    .map(msg => ({ msg: '[STATIC] ' + msg, line: 0, col: 0, source: 'validator', stack: '' }));
+  let probe = await probeBundleInHiddenIframe(initialBundle, signal);
+  if (probe.skipped && !staticInitial.length) {
     report.checked = false;
     logDiag('[Self-Heal] تم تخطي الفحص الصامت بالخلفية (بيئة iframe غير متاحة).');
     return report;
   }
 
-  if (!probe.errors.length) {
-    logDiag('✓ [Self-Heal] الفحص الصامت بالخلفية نجح بدون أي أخطاء وقت التشغيل.');
+  const combinedInitial = staticInitial.concat(probe.errors || []);
+  if (!combinedInitial.length) {
+    logDiag('✓ [Self-Heal] الفحص الصامت بالخلفية نجح بدون أي أخطاء وقت التشغيل أو الجودة.');
     return report;
   }
 
-  report.initialErrors = probe.errors.slice(0, 8);
-  report.remainingErrors = probe.errors.slice(0, 8);
+  report.initialErrors = combinedInitial.slice(0, 8);
+  report.remainingErrors = combinedInitial.slice(0, 8);
 
   if (!hasAnyAiKey()) {
-    logDiag('[Self-Heal] تم اكتشاف ' + probe.errors.length + ' خطأ لكن لا يوجد مفتاح AI للإصلاح التلقائي.');
+    logDiag('[Self-Heal] تم اكتشاف ' + combinedInitial.length + ' خطأ/ملاحظة لكن لا يوجد مفتاح AI للإصلاح التلقائي.');
     return report;
   }
 
-  logDiag('[Self-Heal] اكتشف الفحص الصامت ' + probe.errors.length + ' خطأ: ' + probe.errors.map(e => e.msg).slice(0, 3).join(' | ') + ' — بدء حلقة الإصلاح الذاتي...');
+  logDiag('[Self-Heal] اكتشف الفحص الصامت ' + combinedInitial.length + ' خطأ/ملاحظة: ' + combinedInitial.map(e => e.msg).slice(0, 3).join(' | ') + ' — بدء حلقة الإصلاح الذاتي...');
 
   const prevBusy = autoHealBusy;
   autoHealBusy = true;
   try {
-    let currentErrors = probe.errors.slice(0, 8);
+    let currentErrors = combinedInitial.slice(0, 8);
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       if (signal && signal.aborted) {
         const abortErr = new Error('تم إيقاف التوليد');
@@ -4230,10 +4397,10 @@ async function runSilentSelfHealLoop(apiKey, tempProject, opts = {}) {
       const snapshotCode = tempProject.code;
       const ctxSummary = buildProjectContextSummary(tempProject);
       const prompt = ctxSummary +
-        '\n\nتم تشغيل هذا التطبيق تلقائياً في بيئة معاينة معزولة (iframe) فظهرت أخطاء وقت التشغيل التالية:\n' +
+        '\n\nتم تشغيل وفحص هذا التطبيق تلقائياً فظهرت الأخطاء والملاحظات التالية:\n' +
         errSummary +
         '\n\nالكود الحالي:\n' + bundle +
-        '\n\nالمطلوب: أصلح كل هذه الأخطاء بدقة وجذرياً بدون حذف أو تبسيط أو تعطيل أي ميزة أو شاشة أو زر أو دالة أو معرّف DOM، وبدون تعليقات اختصار مثل // TODO أو alert/prompt/confirm. أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح.';
+        '\n\nقواعد إلزامية:\n1. أصلح كل هذه الأخطاء بدقة وجذرياً بدون حذف أو تبسيط أي ميزة أو تنسيق سابق (بما في ذلك الوضع الداكن Dark Mode).\n2. استخدم Optional Chaining أو تحقق null قبل أي استدعاء .classList.\n3. افرض padding-bottom: 88px عند وجود شريط تنقل سفلي ثابت.\n4. تحذير صارم: ممنوع منعاً باتاً كتابة أي شرح أو تحليل أو تفكير عربي أو إنجليزي أو <think> أو رموز Markdown (** أو ` أو ```). أعد كود HTML النقي فقط يبدأ بـ <!DOCTYPE html> وينتهي بـ </html>.';
 
       let fixed = '';
       try {
@@ -5400,6 +5567,15 @@ function setStudioStreamStatus(msg, show = true) {
   el.textContent = msg || '';
   el.classList.toggle('show', !!show && !!msg);
 }
+const PIPELINE_STRICT_RULES = [
+  '1. ممنوع الهياكل الفارغة أو الاختصارات (No Stubs): كل زر وتبويب ونموذج يجب أن يعمل فعلياً مع حفظ البيانات في localStorage (أو Supabase عند التفعيل).',
+  '2. عند التعديل على كود موجود، يُمنع منعاً باتاً حذف أو تبسيط أي ميزة أو دالة أو معرّف DOM أو تنسيق سابق (مثل الوضع الداكن Dark Mode) إلا بطلب صريح من المستخدم.',
+  '3. عند وجود شريط تنقل سفلي ثابت (bottom-nav / fixed bottom)، افرض padding-bottom: 88px (أو calc(88px + env(safe-area-inset-bottom))) على المحتوى الرئيسي حتى لا ينقطع أي عنصر خلف الشريط.',
+  '4. افرض تناسق حقول الإدخال (input, select, textarea) مع الوضع الداكن عند تفعيله (خلفية داكنة، نص واضح التباين، حدود مناسبة، placeholder مقروء، font-size:16px).',
+  '5. استخدم Optional Chaining أو تحقق null قبل أي استدعاء مثل document.getElementById(...)?.classList.',
+  '6. ممنوع alert() أو prompt() أو confirm() أو // TODO أو أي نص تفكير/شرح/Markdown خارج الكود الصافي.'
+].join('\n');
+
 async function refineActiveProject() {
   const reqEl = document.getElementById('refineInput');
   const req = reqEl ? reqEl.value.trim() : '';
@@ -5417,7 +5593,7 @@ async function refineActiveProject() {
     const bundle = compileProjectBundle(activeProject);
     await saveProjectSnapshot(activeProject, 'قبل تعديل: ' + req.slice(0, 30));
     const ctxSummary = buildProjectContextSummary(activeProject);
-    const refinePrompt = ctxSummary + '\n\nقواعد صارمة: نفّذ التعديل كاملاً بدون اختصار أو حذف أي ميزة سابقة. التزم بـ padding-bottom: 88px للمحتوى الرئيسي. ممنوع alert/prompt/confirm. استخدم escapeHtml. أعد الكود الكامل فقط:\n' + req + '\n\nالكود الحالي:\n' + bundle;
+    const refinePrompt = ctxSummary + '\n\n=== قواعد التعديل الصارمة ===\n' + PIPELINE_STRICT_RULES + '\n\nلديك كود HTML كامل يعمل حالياً. نفّذ هذا التعديل فقط بدون حذف أو تعطيل أي ميزة أو تنسيق سابق (بما في ذلك الوضع الداكن)، وأعد ملف HTML الكامل النقي فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح أو Markdown:\n' + req + '\n\nالكود الحالي:\n' + bundle;
     const updated = await callGemini(gemKey, refinePrompt, {
       onModel: (m, isStream) => {
         curModel = m;
@@ -5441,7 +5617,7 @@ async function refineActiveProject() {
     if (reqEl) reqEl.value = '';
     if (typeof openInStudio === 'function') openInStudio(activeProject);
     setStudioStreamStatus('', false);
-    toast('✓ تم التعديل الذكي بنجاح');
+    toast('✓ تم التعديل الذكي وفصل الملفات بنجاح');
   } catch (e) {
     setStudioStreamStatus('❌ تعذّر التعديل: ' + e.message, true);
     toast('تعذّر التعديل: ' + e.message);
@@ -5450,6 +5626,7 @@ async function refineActiveProject() {
   }
 }
 
+// === توليد المشروع مع مؤشر تقدم حي وبث تدريجي (SSE Streaming) ===
 function setGenProgress(show, pct, text) {
   const wrap = document.getElementById('genProgressWrap');
   const bar = document.getElementById('genProgressBar');
@@ -5486,6 +5663,7 @@ function cancelActiveGeneration() {
   }
 }
 
+// === نظام البناء على 3 مراحل متتالية (Multi-Step Generation Pipeline) ===
 function stripFence(txt) {
   return String(txt || '').replace(/^```[a-z0-9_-]*\s*/i, '').replace(/\s*```$/i, '').trim();
 }
@@ -5510,6 +5688,7 @@ function parseStage2DesignOutput(rawText) {
   const raw = String(rawText || '');
   let html = parseTaggedBlock(raw, 'FILE:index.html');
   let css = parseTaggedBlock(raw, 'FILE:style.css');
+
   if (!html) {
     const mHtml = raw.match(/```html\s*([\s\S]*?)```/i);
     if (mHtml) html = mHtml[1].trim();
@@ -5517,6 +5696,11 @@ function parseStage2DesignOutput(rawText) {
   if (!css) {
     const mCss = raw.match(/```css\s*([\s\S]*?)```/i);
     if (mCss) css = mCss[1].trim();
+  }
+  if (!html && /<html[\s>]/i.test(raw)) {
+    const parts = splitHtmlIntoFiles(stripFence(raw));
+    html = parts['index.html'] || '';
+    if (!css) css = parts['style.css'] || '';
   }
   return { html: String(html || '').trim(), css: String(css || '').trim() };
 }
@@ -5568,9 +5752,10 @@ function validateJsModule(jsCode) {
     return issues;
   }
   const cleaned = stripStringsAndComments(code);
-  if (/\balert\s*\(/i.test(cleaned)) issues.push('استخدام alert() الممنوعة');
-  if (/\bprompt\s*\(/i.test(cleaned)) issues.push('استخدام prompt() الممنوعة');
-  if (/\bconfirm\s*\(/i.test(cleaned)) issues.push('استخدام confirm() الممنوعة');
+  if (/\balert\s*\(/i.test(cleaned)) issues.push('استخدام alert() الممنوعة — استبدلها بنافذة Modal داخلية');
+  if (/\bprompt\s*\(/i.test(cleaned)) issues.push('استخدام prompt() الممنوعة — استبدلها بحقل إدخال داخل Modal');
+  if (/\bconfirm\s*\(/i.test(cleaned)) issues.push('استخدام confirm() الممنوعة — استبدلها بنافذة تأكيد Modal');
+  if (/[\u0400-\u04FF]/.test(code)) issues.push('يحتوي app.js على حروف غريبة/روسية');
   findLazinessIssues(code).forEach(msg => issues.push(msg));
   try {
     new Function(code);
@@ -5610,37 +5795,85 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     onUsedModel: trackModel
   };
 
+  // --- المرحلة 1/3: خطة الميزات وهيكل المشروع + schema.sql (تُتخطّى عند اعتماد خطة المبرمج المستشار) ---
   let planText = String(ctx.approvedPlan || '').trim();
   let finalSql = String(ctx.approvedSql || ctx.defaultSql || '');
-  
-  setGenStageUI(1, []);
-  if (cb.onStage) cb.onStage(1, 10, 'المرحلة 1/3: تخطيط هيكل المشروع...');
-  
-  const p1 = 'أنت مهندس معماري برمجي. أنتج خطة تنفيذية دقيقة ومختصرة لمشروع ويب عربي + مخطط SQL.\n'
-    + 'المشروع: ' + ctx.name + '\n'
-    + 'وصف المستخدم: ' + ctx.desc + '\n\n'
-    + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
-    + '<<<PLAN>>>\n- قائمة جميع الشاشات/التبويبات المطلوبة بدون اختصار\n- قائمة البطاقات والنماذج والنوافذ المنبثقة (Modals)\n- قائمة جميع الأزرار والدوال التفاعلية المطلوبة\n- نموذج البيانات ومفاتيح localStorage ببادئة app_' + ctx.pid + '_\n<<<END:PLAN>>>\n'
-    + '<<<SQL>>>\n' + finalSql + '\n<<<END:SQL>>>';
-    
-  const r1 = await callAiWithAutoContinue(gemKey, p1, Object.assign({}, baseOpts, {
-    temperature: 0.2,
-    maxOutputTokens: 8192,
-    maxContinuations: 1,
-    isComplete: (t) => t.includes('<<<END:SQL>>>')
-  }));
-  planText = parseTaggedBlock(r1.text, 'PLAN') || stripFence(r1.text);
+  if (planText) {
+    setGenStageUI(2, [1]);
+    logDiag('Stage 1/3 skipped (using approved Architect Mode plan, ' + planText.length + ' chars)');
+  } else {
+    setGenStageUI(1, []);
+    if (cb.onStage) cb.onStage(1, 10, 'المرحلة 1/3: تخطيط هيكل المشروع والميزات وملف schema.sql...');
+    try {
+      const p1 = 'أنت مهندس معماري برمجي. أنتج خطة تنفيذية دقيقة ومختصرة لمشروع ويب عربي + مخطط SQL.\n'
+        + 'المشروع: ' + ctx.name + '\n'
+        + 'القالب: ' + ctx.preset + '\n'
+        + 'النوع: ' + ctx.domain + '\n'
+        + 'المحرك: ' + ctx.engine + '\n'
+        + 'ربط Supabase: ' + (ctx.useSupabase ? 'مفعّل' : 'غير مفعّل') + (ctx.useAuth ? ' مع تسجيل دخول' : '') + '\n'
+        + (ctx.style ? 'طراز التصميم: ' + ctx.style + '\n' : '')
+        + (ctx.ecoContext || '')
+        + 'وصف المستخدم: ' + ctx.desc + '\n\n'
+        + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
+        + '<<<PLAN>>>\n'
+        + '- قائمة جميع الشاشات/التبويبات المطلوبة بدون اختصار\n'
+        + '- قائمة البطاقات والنماذج والنوافذ المنبثقة (Modals)\n'
+        + '- قائمة جميع الأزرار والدوال التفاعلية المطلوبة\n'
+        + '- نموذج البيانات ومفاتيح localStorage ببادئة app_' + ctx.pid + '_\n'
+        + '<<<END:PLAN>>>\n'
+        + '<<<SQL>>>\n'
+        + ((ctx.useSupabase || ctx.useEcosystem) ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS' + (ctx.useEcosystem ? (' ببادئة ' + ctx.ecoPrefix) : '') + ' وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
+        + '\n<<<END:SQL>>>';
+      const r1 = await callAiWithAutoContinue(gemKey, p1, Object.assign({}, baseOpts, {
+        temperature: 0.2,
+        maxOutputTokens: 8192,
+        maxContinuations: 1,
+        isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
+      }));
+      stageModels.push('1:' + r1.model);
+      planText = parseTaggedBlock(r1.text, 'PLAN') || stripFence(r1.text).slice(0, 2500);
+      const sqlCandidate = parseTaggedBlock(r1.text, 'SQL');
+      if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
+        finalSql = sqlCandidate;
+      }
+      if (ctx.useEcosystem && typeof ensureEcosystemPrefixInSql === 'function') {
+        finalSql = ensureEcosystemPrefixInSql(finalSql, ctx.ecoPrefix || 'eco_');
+      }
+      logDiag('Stage 1/3 complete (' + r1.model + ', plan=' + planText.length + ' chars)');
+    } catch (e1) {
+      if (e1 && e1.name === 'AbortError') throw e1;
+      logDiag('Stage 1/3 soft fallback: ' + e1.message);
+      planText = 'مشروع: ' + ctx.name + '\nالوصف: ' + ctx.desc + '\nالنوع: ' + ctx.domain + '\nالمحرك: ' + ctx.engine;
+    }
+  }
 
+  const primaryTable = extractPrimaryTableName(finalSql) || ctx.primaryTable || 'items';
+  const useModernUi = ctx.useModernUi !== false;
+  const modernUiRule2 = useModernUi
+    ? '- التصميم الاحترافي (Tailwind CSS + Lucide Icons): أضف داخل <head> كلا المكتبتين: <script src="https://cdn.tailwindcss.com"><\/script> و <script src="https://unpkg.com/lucide@latest"><\/script> واستخدم كلاسات Tailwind الحديثة (تدرجات، زجاجية backdrop-blur، حدود ناعمة border-slate-800، ظلال، شبكة grid/flex متجاوبة، تباين واضح) مع أيقونات <i data-lucide="..."></i> أنيقة في الهيدر والتبويبات والأزرار والبطاقات.\n'
+    : '';
+
+  // --- المرحلة 2/3: ملفات التصميم الكاملة (index.html + style.css) ---
   setGenStageUI(2, [1]);
-  if (cb.onStage) cb.onStage(2, 34, 'المرحلة 2/3: بناء التصميم الكامل (index.html + style.css)...');
-  const p2 = 'أنت مصمم واجهات محترف. ابنِ التصميم الكامل للتطبيق بناءً على الخطة التالية:\n\n'
+  if (cb.onStage) cb.onStage(2, 34, 'المرحلة 2/3: بناء التصميم الكامل (index.html + style.css) بدون اختصار...');
+  const p2 = 'أنت مصمم واجهات محترف. ابنِ التصميم الكامل للتطبيق بناءً على الخطة التالية، بدون أي اختصار أو تقليص لعدد التبويبات أو البطاقات أو النماذج:\n\n'
     + '=== خطة المشروع ===\n' + planText + '\n\n'
-    + '=== قواعد إلزامية ===\n'
-    + '- ممنوع منعاً باتاً أي اختصار أو تعليقات مثل // TODO.\n'
-    + '- التصميم: استخدم Tailwind CSS و Lucide Icons. كل شاشة، زر، نموذج، وModal يجب أن يكون موجوداً فعلياً.\n'
-    + '- التجاوب: عند استخدام شريط تنقل سفلي (fixed bottom)، يجب إضافة padding-bottom: 88px للمحتوى الرئيسي.\n'
-    + '- التوافق: viewport-fit=cover، min-height:100dvh، font-size:16px للحقول.\n'
-    + '- أعد الملفين بهذه الصيغة الحرفية فقط:\n'
+    + '=== مواصفات التصميم ===\n'
+    + '- اسم المشروع: ' + ctx.name + '\n'
+    + '- فكرة المستخدم الكاملة: ' + ctx.desc + '\n'
+    + '- اللغة: العربية بالكامل (lang="ar" dir="rtl")\n'
+    + '- الثيم: ' + (ctx.style || 'داكن أنيق (#070b14) ببطاقات (#0f172a) وأكسنت سماوي (#06b6d4)') + '\n'
+    + modernUiRule2
+    + (typeof GOLD_STANDARD_PROMPT_BLOCK === 'string' ? (GOLD_STANDARD_PROMPT_BLOCK + '\n') : '')
+    + '- شريط التنقل السفلي: عند استخدام شريط تنقل سفلي ثابت (bottom-nav / fixed bottom)، أضف padding-bottom: 88px (أو calc(88px + env(safe-area-inset-bottom))) للمحتوى الرئيسي حتى لا ينقطع أي عنصر خلف الشريط.\n'
+    + '- تناسق حقول الإدخال مع الوضع الداكن: عرّف تنسيقات واضحة لـ input, select, textarea في الوضع الداكن (خلفية داكنة، لون نص فاتح عالي التباين، حدود متناسقة، placeholder واضح، font-size:16px).\n'
+    + '- التجاوب: viewport-fit=cover، min-height:100dvh، env(safe-area-inset-top/bottom/left/right).\n'
+    + '- ضع جميع الشاشات والأقسام والتبويبات والبطاقات والنماذج والنوافذ المنبثقة (Modals) وحالات الفراغ في index.html بمعرّفات id واضحة.\n'
+    + '- اربط <link rel="stylesheet" href="style.css"> داخل <head> و <script src="app.js" defer><\/script> قبل </body>.\n'
+    + '- لا تكتب كود JavaScript التفاعلي هنا (سنولده كاملاً في المرحلة الثالثة)، لكن ضع onclick/ids الواضحة.\n'
+    + (ctx.preset === 'game2d' || ctx.engine === 'phaser' ? '- ضع <canvas id="gameCanvas"> متجاوب مع HUD للنقاط وأزرار تحكم باللمس وشاشة بداية/إعادة اللعب.\n' : '')
+    + '\nممنوع تماماً تعليقات مثل /* ... */ أو // TODO أو حذف أي قسم أو تسريب نص Markdown/تحليل.\n'
+    + 'أعد الملفين بهذه الصيغة الحرفية فقط:\n'
     + '<<<FILE:index.html>>>\n<!DOCTYPE html>...\n<<<END:FILE:index.html>>>\n'
     + '<<<FILE:style.css>>>\n/* كل التنسيقات الكاملة */\n<<<END:FILE:style.css>>>';
 
@@ -5648,36 +5881,83 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     temperature: 0.25,
     maxOutputTokens: 65536,
     maxContinuations: 2,
-    isComplete: (t) => t.includes('<<<END:FILE:style.css>>>')
+    isComplete: (t) => t.includes('<<<END:FILE:style.css>>>') || (/<\/html>/i.test(t) && (t.includes('<<<FILE:style.css>>>') || /<style/i.test(t)))
   }));
+  stageModels.push('2:' + r2.model);
   let design = parseStage2DesignOutput(r2.text);
-  design.html = ensureModernUiLibs(ensureLinkedAssets(design.html, true, true), true);
+  if (!design.html || !/<body/i.test(design.html)) {
+    throw new Error('المرحلة 2/3 لم تُرجِع بنية HTML كاملة');
+  }
+  design.html = ensureModernUiLibs(ensureLinkedAssets(design.html, true, true), useModernUi);
+  logDiag('Stage 2/3 complete (' + r2.model + ', html=' + design.html.length + ', css=' + design.css.length + ', modernUi=' + useModernUi + ')');
 
+  // --- المرحلة 3/3: ملف البرمجة الكامل (app.js) لربط كل زر وميزة ---
   setGenStageUI(3, [1, 2]);
-  if (cb.onStage) cb.onStage(3, 66, 'المرحلة 3/3: كتابة المنطق الكامل (app.js)...');
+  if (cb.onStage) cb.onStage(3, 66, 'المرحلة 3/3: كتابة المنطق الكامل (app.js) وربط جميع الأزرار...');
   const contract = extractDomContract(design.html);
-  let p3 = 'أنت مهندس JavaScript محترف. اكتب ملف app.js الكامل 100% لربط كل عنصر وزر وتبويب ونموذج وModal داخل index.html:\n\n'
+  const sbRule = ctx.useSupabase
+    ? ('- قاعدة بيانات Supabase مفعّلة: استخدم window.afDB.table("' + primaryTable + '") بالدوال async: list() و add(row) و update(id, patch) و remove(id) (تعود تلقائياً لـ localStorage عند عدم الاتصال).' + (ctx.useAuth ? ' واستخدم window.afAuth (signUp/signIn/signOut/getUser) لشاشة الحساب.' : '') + '\n')
+    : '- الحفظ المحلي: احفظ جميع البيانات في localStorage باستخدام البادئة app_' + ctx.pid + '_ (مع JSON.parse محمي بـ try/catch).\n';
+  const lucideRule = useModernUi
+    ? '- أيقونات Lucide: استدعِ `if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();` عند التحميل وبعد كل إعادة رسم للـ DOM.\n'
+    : '';
+
+  let p3 = 'أنت مهندس JavaScript محترف. اكتب ملف app.js الكامل 100% لربط كل عنصر وزر وتبويب ونموذج وModal داخل index.html بدون أي اختصار أو // TODO أو هياكل فارغة (No Stubs):\n\n'
+    + '=== خطة المشروع ===\n' + planText + '\n\n'
+    + '=== عقد العناصر (DOM Contract) المستخرج من index.html ===\n'
+    + 'المعرّفات (IDs): ' + (contract.ids.join(', ') || 'لا يوجد') + '\n'
+    + 'الدوال المطلوبة (inline handlers): ' + (contract.handlers.join(', ') || 'اربط عبر addEventListener') + '\n\n'
     + '=== قواعد إلزامية ===\n'
-    + '- ممنوع منعاً باتاً alert() أو prompt() أو confirm() — استخدم Modals وتنبيهات Toast.\n'
+    + sbRule
+    + lucideRule
+    + '- ممنوع الهياكل الفارغة (No Stubs): كل زر وتبويب ونموذج يجب أن يعمل فعلياً مع حفظ البيانات في localStorage.\n'
+    + '- حماية classList: استخدم دائماً Optional Chaining أو تحقق null قبل أي استدعاء مثل document.getElementById(id)?.classList.toggle(...).\n'
+    + '- ممنوع تماماً alert() أو prompt() أو confirm() — استخدم Modals وتنبيهات Toast داخلية.\n'
     + '- ممنوع تعليقات الكسل مثل // TODO أو // ... أو ترك أي دالة فارغة.\n'
     + '- استخدم escapeHtml() عند عرض أي نصوص من المستخدم داخل innerHTML.\n'
-    + '- احفظ جميع البيانات في localStorage ببادئة app_' + ctx.pid + '_.\n'
-    + '- اربط كل زر ودالة موجودة في: ' + contract.ids.join(', ') + '\n'
-    + 'أعد كود JavaScript الصافي فقط لملف app.js بدون وسوم <script> وبدون أي شرح:\n'
+    + '- إذا احتجت للصوت: أنشئ AudioContext واحد (singleton) مع resume() داخل تفاعل المستخدم، وللنطق استخدم speechSynthesis بانتظار 80ms بعد cancel().\n'
+    + '- تأكد من التوافق مع التحميل عبر DOMContentLoaded وتضمين بيانات تجريبية أولية مفيدة عند أول فتح حتى لا يبدو التطبيق فارغاً.\n'
+    + (ctx.preset === 'game2d' || ctx.engine === 'phaser' ? '- ابنِ حلقة اللعبة كاملة بـ requestAnimationFrame، تحكم باللمس والفأرة ولوحة المفاتيح، ضبط مقاس canvas عند resize، ونظام نقاط وإعادة اللعب.\n' : '')
+    + '\nأعد كود JavaScript الصافي فقط لملف app.js بدون وسوم <script> وبدون أي شرح أو Markdown:\n'
     + '<<<FILE:app.js>>>\n/* كود app.js الكامل */\n<<<END:FILE:app.js>>>';
 
   let appJs = '';
-  const r3 = await callAiWithAutoContinue(gemKey, p3, Object.assign({}, baseOpts, {
-    temperature: 0.1,
-    maxOutputTokens: 65536,
-    maxContinuations: 2,
-    isComplete: (t) => t.includes('<<<END:FILE:app.js>>>')
-  }));
-  appJs = parseTaggedBlock(r3.text, 'FILE:app.js') || stripFence(r3.text);
+  let lastJsIssues = [];
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const r3 = await callAiWithAutoContinue(gemKey, p3, Object.assign({}, baseOpts, {
+      temperature: attempt === 1 ? 0.2 : 0.1,
+      maxOutputTokens: 65536,
+      maxContinuations: 2,
+      isComplete: (t) => t.includes('<<<END:FILE:app.js>>>') || hasBalancedBracesRough(stripFence(parseTaggedBlock(t, 'FILE:app.js') || t))
+    }));
+    stageModels.push('3.' + attempt + ':' + r3.model);
+    let candidate = parseTaggedBlock(r3.text, 'FILE:app.js') || stripFence(r3.text);
+    candidate = candidate.replace(/^<script[^>]*>/i, '').replace(/<\/script>\s*$/i, '').trim();
+    lastJsIssues = validateJsModule(candidate);
+    appJs = candidate;
+    if (lastJsIssues.length === 0) {
+      logDiag('Stage 3/3 complete & JS PASSED (' + r3.model + ', ' + appJs.length + ' chars)');
+      break;
+    }
+    logDiag('Stage 3/3 attempt ' + attempt + ' issues: ' + lastJsIssues.join(' | '));
+    if (attempt < 2) {
+      p3 = 'الكود السابق لملف app.js احتوى على الأخطاء التالية:\n- ' + lastJsIssues.join('\n- ')
+        + '\n\nأعد كتابة ملف app.js كاملاً من الصفر بدون أي تعليقات اختصار وبدون alert/prompt/confirm وبصيغة JavaScript سليمة 100%.\n'
+        + 'المعرّفات: ' + contract.ids.join(', ') + '\nالدوال: ' + contract.handlers.join(', ');
+    }
+  }
+  if (lastJsIssues.length > 0 && /Syntax/.test(lastJsIssues.join(' '))) {
+    throw new Error('فشل التحقق من صيغة app.js: ' + lastJsIssues.join(' | '));
+  }
 
   setGenStageUI(0, [1, 2, 3]);
   return {
-    files: { 'index.html': design.html, 'style.css': design.css, 'app.js': appJs },
+    files: {
+      'index.html': design.html,
+      'style.css': design.css || '/* AppForge generated styles */\n*{box-sizing:border-box;}body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;}',
+      'app.js': appJs,
+      'PLAN.md': planText
+    },
     sql: finalSql,
     plan: planText,
     usedModel: lastModel,
@@ -5685,6 +5965,465 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     stageModels
   };
 }
+
+// === وضع "المبرمج المستشار" (Chat-Before-Code / Architect Mode - Phase 5A) ===
+let architectChat = [];
+let architectLastPlan = '';
+let architectBusy = false;
+
+function renderArchitectMessages() {
+  const box = document.getElementById('archMessages');
+  if (!box) return;
+  if (!architectChat.length) {
+    box.innerHTML = '<div class="hint">اضغط «🧠 المبرمج المستشار» لبدء مناقشة الخطة قبل كتابة الكود.</div>';
+    return;
+  }
+  box.innerHTML = architectChat.map(m =>
+    '<div class="arch-msg ' + (m.role === 'user' ? 'user' : 'ai') + '">' + escapeHtml(m.text) + '</div>'
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function closeArchitectPanel() {
+  const p = document.getElementById('architectPanel');
+  if (p) p.classList.remove('show');
+}
+
+async function runArchitectTurn(userMessage) {
+  if (architectBusy) return toast('انتظر رد المستشار الحالي...');
+  const gemKey = document.getElementById('geminiKey')?.value.trim() || '';
+  if (!hasAnyAiKey()) { go('vSettings'); return toast('أضف مفتاح Gemini أو OpenRouter أو Groq أولاً'); }
+
+  architectBusy = true;
+  const sendBtn = document.getElementById('btnArchSend');
+  const approveBtn = document.getElementById('btnArchApprove');
+  if (sendBtn) sendBtn.disabled = true;
+  architectChat.push({ role: 'user', text: userMessage });
+  renderArchitectMessages();
+
+  try {
+    const transcript = architectChat.map(m => (m.role === 'user' ? 'المستخدم: ' : 'المستشار: ') + m.text).join('\n\n');
+    const prompt = 'أنت "المبرمج المستشار" (Software Architect) تتحدث بالعربية الواضحة قبل كتابة أي كود.\n'
+      + 'ممنوع تماماً كتابة كود HTML/CSS/JS الآن! مهمتك فقط مناقشة الفكرة مع المستخدم وتقديم خطة هندسية منظمة تشمل:\n'
+      + '1. الشاشات والتبويبات المقترحة بالتفصيل.\n'
+      + '2. البطاقات والنماذج والنوافذ المنبثقة (Modals) وأهم الأزرار.\n'
+      + '3. جداول قاعدة البيانات (Supabase أو localStorage) وأعمدتها.\n'
+      + '4. سؤال أو سؤالين ذكيين لتخصيص المشروع إن لزم.\n'
+      + 'اجعل ردك منظماً بنقاط واضحة وقابلاً للاعتماد مباشرةً في البناء.\n\n'
+      + '=== المحادثة ===\n' + transcript;
+    const res = await generateWithFallback(gemKey, {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.35, maxOutputTokens: 4096 }
+    }, { stream: false, useSystemPrompt: false });
+    const reply = String(res.text || '').trim() || 'لم يصل رد من المستشار — حاول مرة أخرى.';
+    architectChat.push({ role: 'ai', text: reply });
+    architectLastPlan = reply;
+    if (approveBtn) approveBtn.disabled = false;
+    if (res.isLite) setLiteModelWarning(true, res.model);
+    renderArchitectMessages();
+  } catch (e) {
+    architectChat.push({ role: 'ai', text: '❌ تعذّر الاتصال بالمستشار: ' + e.message });
+    renderArchitectMessages();
+    toast('فشل رد المستشار: ' + e.message);
+  } finally {
+    architectBusy = false;
+    if (sendBtn) sendBtn.disabled = false;
+  }
+}
+
+async function startArchitectSession() {
+  const name = document.getElementById('pName')?.value.trim() || 'مشروع جديد';
+  const desc = document.getElementById('pDesc')?.value.trim() || '';
+  if (!desc) return toast('اكتب وصف فكرة مشروعك أولاً في الحقل رقم 5');
+  const useSupabase = !!document.getElementById('optSupabase')?.checked;
+  const useAuth = !!document.getElementById('optAuth')?.checked;
+  const useModernUi = document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true;
+  const panel = document.getElementById('architectPanel');
+  if (panel) {
+    panel.classList.add('show');
+    if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  architectChat = [];
+  architectLastPlan = '';
+  const approveBtn = document.getElementById('btnArchApprove');
+  if (approveBtn) approveBtn.disabled = true;
+  const initialMsg = 'أريد بناء مشروع باسم «' + name + '».\nالفكرة: ' + desc
+    + '\nالقالب: ' + selectedPreset + ' | المحرك: ' + selectedEngine
+    + ' | Supabase: ' + (useSupabase ? 'نعم' : 'لا') + ' | تسجيل دخول: ' + (useAuth ? 'نعم' : 'لا')
+    + ' | Tailwind+Lucide: ' + (useModernUi ? 'نعم' : 'لا')
+    + '\nاعرض عليّ خطة الشاشات والبطاقات والجداول المقترحة قبل كتابة الكود.';
+  await runArchitectTurn(initialMsg);
+}
+
+async function sendArchitectReply() {
+  const inp = document.getElementById('archInput');
+  const msg = inp ? inp.value.trim() : '';
+  if (!msg) return toast('اكتب ردك أو التعديل المطلوب على الخطة');
+  if (inp) inp.value = '';
+  await runArchitectTurn(msg);
+}
+
+async function approveArchitectAndBuild() {
+  if (!architectLastPlan) return toast('ناقش الخطة مع المستشار أولاً');
+  closeArchitectPanel();
+  toast('✅ تم اعتماد الخطة — بدء البناء الاحترافي الآن...');
+  await generateProject(architectLastPlan);
+}
+
+async function generateProject(approvedPlanOverride = null) {
+  if (activeGenController) return toast('يوجد توليد جارٍ حالياً — انتظر أو اضغط إيقاف');
+  const name = document.getElementById('pName').value.trim() || 'مشروع جديد';
+  const rawDomain = document.getElementById('pDomain').value;
+  const desc = document.getElementById('pDesc').value.trim();
+  const pStyleVal = document.getElementById('pStyle')?.value || '';
+  const useSupabase = document.getElementById('optSupabase').checked;
+  const useAuth = document.getElementById('optAuth').checked;
+  const useModernUi = document.getElementById('optTailwind') ? !!document.getElementById('optTailwind').checked : true;
+  const useEcosystem = !!document.getElementById('optEcosystem')?.checked;
+  const ecoPrefix = (typeof getSelectedEcoPrefix === 'function') ? getSelectedEcoPrefix() : 'eco_';
+  const ecoContext = (useEcosystem && typeof buildEcosystemPromptContext === 'function') ? await buildEcosystemPromptContext(ecoPrefix) : '';
+  const domain = detectDomain(rawDomain, desc, name);
+  const gemKey = document.getElementById('geminiKey').value.trim();
+  const pid = 'p_' + Date.now();
+  const defaultSql = buildSQL(domain, name, { useSupabase, useAuth, useEcosystem, ecoPrefix });
+  const primaryTable = extractPrimaryTableName(defaultSql);
+
+  const metaModel = document.getElementById('genMetaModel');
+  const metaElapsed = document.getElementById('genMetaElapsed');
+  const metaSize = document.getElementById('genMetaSize');
+  const liveEl = document.getElementById('genLiveCode');
+  const cancelBtn = document.getElementById('btnCancelGen');
+  const startMs = performance.now();
+  const elapsedTimer = setInterval(() => {
+    if (metaElapsed) metaElapsed.textContent = ((performance.now() - startMs) / 1000).toFixed(1) + 's';
+  }, 150);
+
+  if (metaModel) metaModel.textContent = 'model: —';
+  if (metaElapsed) metaElapsed.textContent = '0.0s';
+  if (metaSize) metaSize.textContent = '0 chars';
+  if (liveEl) liveEl.textContent = '';
+  setLiteModelWarning(false, '');
+  setGenStageUI(0, []);
+
+  setGenProgress(true, 6, approvedPlanOverride ? 'تم اعتماد خطة المستشار — جارٍ البناء مباشرةً...' : 'جارٍ بدء نظام البناء الاحترافي (3 مراحل)...');
+  let code = '';
+  let files = null;
+  let sqlText = defaultSql;
+  let planText = approvedPlanOverride || '';
+  let usedModel = '';
+  let usedLite = false;
+  let source = 'offline';
+  let selfHealReport = null;
+  let cancelled = false;
+
+  if (hasAnyAiKey() && desc) {
+    if (cancelBtn) cancelBtn.style.display = '';
+    activeGenController = new AbortController();
+    toast(approvedPlanOverride ? '⚡ جارٍ تنفيذ الخطة المعتمدة...' : '⚡ جارٍ البناء على 3 مراحل متتالية بدون اختصار...');
+    let rafId = null;
+    let latestText = '';
+    let activeModel = '';
+    let stageBasePct = 10;
+    let stageSpanPct = 22;
+    let stageLabel = 'المرحلة 1/3';
+    const flushStreamUI = () => {
+      rafId = null;
+      const len = latestText.length;
+      const lines = len ? (latestText.match(/\n/g) || []).length + 1 : 0;
+      const kb = (len / 1024).toFixed(1);
+      const pct = Math.min(stageBasePct + stageSpanPct, stageBasePct + Math.round(stageSpanPct * (1 - Math.exp(-len / 4500))));
+      setGenProgress(true, pct, stageLabel + ' · (' + lines + ' سطر)...');
+      if (metaSize) metaSize.textContent = kb + ' KB · ' + len + ' chars';
+      if (metaModel && activeModel) metaModel.textContent = 'model: ' + activeModel;
+      if (liveEl && streamPreviewOpen) {
+        liveEl.textContent = latestText.slice(-1400);
+        liveEl.scrollTop = liveEl.scrollHeight;
+      }
+    };
+    try {
+      const result = await runMultiStepGeneration(gemKey, {
+        pid, name, desc, domain, engine: selectedEngine, preset: selectedPreset,
+        style: pStyleVal, useSupabase, useAuth, useModernUi,
+        useEcosystem, ecoPrefix, ecoContext,
+        approvedPlan: approvedPlanOverride || '',
+        defaultSql, primaryTable,
+        signal: activeGenController.signal
+      }, {
+        onStage: (num, pct, text) => {
+          stageBasePct = pct;
+          stageSpanPct = num === 1 ? 20 : 28;
+          stageLabel = 'المرحلة ' + num + '/3';
+          latestText = '';
+          setGenProgress(true, pct, text);
+        },
+        onModel: (m, isStream) => {
+          activeModel = m;
+          if (metaModel) metaModel.textContent = 'model: ' + m + (isStream ? ' ⚡' : '');
+        },
+        onUsedModel: (m, isLite) => {
+          usedModel = m;
+          if (isLite) {
+            usedLite = true;
+            setLiteModelWarning(true, m);
+          }
+        },
+        onContinue: (c, maxC) => {
+          setGenProgress(true, stageBasePct + stageSpanPct - 2, '↻ إكمال الكود تلقائياً (' + c + '/' + maxC + ')...');
+        },
+        onChunk: (fullTxt) => {
+          latestText = fullTxt;
+          if (!rafId) rafId = requestAnimationFrame(flushStreamUI);
+        }
+      });
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      files = result.files;
+      sqlText = result.sql;
+      planText = result.plan;
+      usedModel = result.usedModel;
+      usedLite = result.usedLite;
+      source = 'gemini';
+
+      // Phase 6A: Silent Self-Healing Loop in isolated background iframe (max 3 attempts)
+      const selfHealDraft = {
+        id: pid, name, domain, desc, source, version: 1,
+        useSupabase, useAuth, useModernUi, engine: selectedEngine, preset: selectedPreset,
+        code: '',
+        files,
+        sql: sqlText,
+        plan: planText
+      };
+      selfHealDraft.code = compileProjectBundle(selfHealDraft);
+      if (typeof runSilentSelfHealLoop === 'function') {
+        setGenProgress(true, 93, '🧪 فحص صامت بالخلفية (بيئة معزولة) للتأكد من خلو التطبيق من الأخطاء...');
+        try {
+          selfHealReport = await runSilentSelfHealLoop(gemKey, selfHealDraft, {
+            signal: activeGenController.signal,
+            maxAttempts: 3,
+            onProgress: (attempt, maxAttempts, errs) => {
+              setGenProgress(true, Math.min(98, 93 + attempt * 2), '🩹 إصلاح ذاتي صامت بالخلفية (محاولة ' + attempt + '/' + maxAttempts + ' — ' + errs.length + ' خطأ)...');
+            },
+            onModel: (m) => {
+              if (metaModel) metaModel.textContent = 'model: ' + m + ' (self-heal)';
+            }
+          });
+          files = selfHealDraft.files;
+          code = selfHealDraft.code;
+        } catch (shErr) {
+          if (shErr && shErr.name === 'AbortError') throw shErr;
+          logDiag('[Self-Heal] خطأ غير متوقع في حلقة الفحص الصامت: ' + shErr.message);
+        }
+      }
+
+      setGenProgress(true, 98, 'اكتملت المراحل الـ 3 والفحص الصامت — جارٍ التجميع...');
+      if (usedLite) toast('⚠️ ' + LITE_MODEL_WARN_MSG);
+      else if (selfHealReport && selfHealReport.attempts > 0 && selfHealReport.fixed) {
+        toast('✓ اكتمل البناء وتم إصلاح ' + selfHealReport.initialErrors.length + ' خطأ تلقائياً بالخلفية!');
+      } else {
+        toast('✓ اكتمل البناء بنجاح (' + Object.keys(files).length + ' ملفات)');
+      }
+    } catch (e) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (e && e.name === 'AbortError') {
+        cancelled = true;
+      } else {
+        setGenProgress(true, 75, 'تعذّر الاتصال — جارٍ بناء قالب محلي بديل...');
+        logDiag('Pipeline fallback to offline: ' + e.message);
+        toast('تعذّر البناء بالذكاء الاصطناعي (' + e.message + ') — تم بناء قالب محلي');
+        code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
+        files = splitHtmlIntoFiles(code);
+      }
+    } finally {
+      activeGenController = null;
+      if (cancelBtn) cancelBtn.style.display = 'none';
+    }
+  } else {
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    if (metaModel) metaModel.textContent = 'model: offline-template';
+    setGenProgress(true, 70, 'جارٍ بناء قالب ذكي متعدد الملفات أوفلاين...');
+    code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
+    files = splitHtmlIntoFiles(code);
+    toast('تم بناء قالب ذكي متعدد الملفات ✓');
+  }
+
+  if (cancelled) {
+    clearInterval(elapsedTimer);
+    setGenProgress(false, 0, '');
+    return;
+  }
+
+  const project = {
+    id: pid, name, domain, desc, source, version: 1,
+    useSupabase, useAuth, useModernUi, useEcosystem, ecoPrefix, engine: selectedEngine, preset: selectedPreset,
+    code: code || '',
+    files: files || splitHtmlIntoFiles(code),
+    sql: sqlText,
+    plan: planText,
+    usedModel,
+    usedLiteModel: usedLite,
+    selfHeal: selfHealReport || null,
+    assets: [],
+    updatedAt: new Date().toLocaleString('ar-IQ')
+  };
+  if (typeof ensureGoldStandardProjectFiles === 'function') {
+    ensureGoldStandardProjectFiles(project);
+  }
+  project.code = compileProjectBundle(project);
+  try {
+    await idbPut('projects', project);
+    await saveProjectSnapshot(project, 'نسخة البناء الأولي v1');
+    if (useEcosystem && typeof registerProjectInEcosystem === 'function') {
+      await registerProjectInEcosystem(project);
+    }
+  } catch (dbErr) {
+    clearInterval(elapsedTimer);
+    setGenProgress(false, 0, '');
+    logDiag('IDB save error: ' + dbErr.message);
+    return toast('تعذّر حفظ المشروع محلياً: ' + dbErr.message);
+  }
+  clearInterval(elapsedTimer);
+  setGenProgress(true, 100, 'اكتمل البناء (' + Object.keys(project.files).length + ' ملفات)! جارٍ فتح الاستوديو...');
+  requestAnimationFrame(() => {
+    setTimeout(() => { setGenProgress(false, 0, ''); openInStudio(project); }, 200);
+  });
+}
+
+
+async function modifyCodeWithAI() {
+  if (!activeProject) return toast('افتح مشروعاً أولاً');
+  applyEditorToProject();
+  const reqEl = document.getElementById('refineInput');
+  const req = reqEl ? reqEl.value.trim() : '';
+  const gemKey = document.getElementById('geminiKey').value.trim();
+  if (!req) return toast('اكتب التعديل المطلوب أولاً');
+  if (!hasAnyAiKey()) { go('vSettings'); return toast('أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً'); }
+  toast('جارٍ تطبيق التعديل مع فحص الجودة...');
+  setStudioStreamStatus('⚡ جارٍ تطبيق التعديل بالذكاء الاصطناعي...');
+  try {
+    const bundle = compileProjectBundle(activeProject);
+    saveStudioHistory();
+    pushHistory(bundle, 'قبل تعديل AI');
+    await saveProjectSnapshot(activeProject, 'قبل تعديل AI: ' + req.slice(0, 28));
+    const ctxSummary = buildProjectContextSummary(activeProject);
+    const prompt = ctxSummary + '\n\n=== قواعد التعديل الصارمة ===\n' + PIPELINE_STRICT_RULES + '\n\nهذا كود HTML حالي:\n' + bundle + '\n\nالمطلوب تعديله أو إضافته:\n' + req + '\n\nأعد ملف HTML الكامل النقي بعد التعديل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح أو Markdown.';
+    const newCode = await callGemini(gemKey, prompt, {
+      onModel: (m, isStream) => setStudioStreamStatus((isStream ? '⚡ بث حي عبر ' : '⏳ تعديل عبر ') + m + '...')
+    });
+    syncProjectFromBundle(activeProject, newCode);
+    activeProject.source = 'gemini';
+    activeProject.version = (activeProject.version || 1) + 1;
+    activeCodeTab = 'index.html';
+    document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+    document.getElementById('codeEditor').value = activeProject.files['index.html'];
+    await saveCodeChanges(true);
+    if (reqEl) reqEl.value = '';
+    const srcEl = document.getElementById('studioSource');
+    if (srcEl) srcEl.textContent = '🤖 Gemini AI';
+    const verEl = document.getElementById('studioVer');
+    if (verEl) verEl.textContent = 'v' + activeProject.version;
+    updateCodeBreadcrumb();
+    renderFilesExplorer();
+    setStudioStreamStatus('', false);
+    toast('تم تعديل الكود واجتياز فحص الجودة ✓');
+  } catch (e) {
+    setStudioStreamStatus('❌ فشل التعديل: ' + e.message, true);
+    toast('فشل التعديل: ' + e.message);
+  }
+}
+
+function openInStudio(p) {
+  activeProject = p;
+  ensureProjectFiles(activeProject);
+  activeProject.code = compileProjectBundle(activeProject);
+  activeCodeTab = 'index.html';
+  if (!activeProject.version) activeProject.version = 1;
+  codeHistory = [];
+  const cnt = document.getElementById('histCount');
+  if (cnt) cnt.textContent = '0';
+  if (!activeProject.assets) activeProject.assets = [];
+  resetConsole();
+  toggleVisualEditMode(false, true);
+  if (typeof refreshEcosystemPreviewForActive === 'function') refreshEcosystemPreviewForActive();
+  setDbgStatus('', false);
+  if (p && p.selfHeal && p.selfHeal.checked) {
+    if (p.selfHeal.attempts > 0 && p.selfHeal.fixed) {
+      setDbgStatus('✓ [Self-Heal] تم فحص التطبيق بالخلفية وإصلاح ' + p.selfHeal.initialErrors.length + ' خطأ تلقائياً (خلال ' + p.selfHeal.attempts + ' محاولة) قبل العرض.');
+    } else if (p.selfHeal.attempts > 0 && p.selfHeal.remainingErrors && p.selfHeal.remainingErrors.length) {
+      setDbgStatus('⚠️ [Self-Heal] جرت ' + p.selfHeal.attempts + ' محاولة إصلاح ذاتي وبقي ' + p.selfHeal.remainingErrors.length + ' خطأ — يمكنك الضغط على «إصلاح بالذكاء».');
+    } else {
+      setDbgStatus('✓ [Self-Heal] اجتاز التطبيق الفحص الصامت بالخلفية بدون أخطاء.');
+    }
+  }
+  setStudioStreamStatus('', false);
+  setLiteModelWarning(!!(p && p.usedLiteModel), (p && p.usedModel) || '');
+  refreshSnapBadgeForActive();
+  document.getElementById('studioTitle').textContent = p.name;
+  document.getElementById('studioVer').textContent = 'v' + p.version;
+  document.getElementById('studioEngine').textContent = (p.engine || 'web').toUpperCase();
+  const srcEl = document.getElementById('studioSource');
+  if (srcEl) srcEl.textContent = p.source === 'gemini' ? '🤖 Gemini AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي');
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+  document.getElementById('codeEditor').value = activeProject.files['index.html'] || '';
+  updateCodeBreadcrumb();
+  updateCodeStats();
+  document.getElementById('sqlEditor').value = p.sql || '';
+  const dbTblInp = document.getElementById('dbTableInput');
+  const dbRowsBox = document.getElementById('dbRowsContainer');
+  const dbRowsSt = document.getElementById('dbRowsStatus');
+  const dbRowCnt = document.getElementById('dbRowCountTag');
+  if (dbTblInp) dbTblInp.value = '';
+  if (dbRowsBox) dbRowsBox.innerHTML = '';
+  if (dbRowsSt) dbRowsSt.textContent = 'أدخل اسم الجدول واضغط «جلب» لعرض السجلات الحقيقية من Supabase.';
+  if (dbRowCnt) dbRowCnt.textContent = '0 صف';
+  document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
+  renderFilesExplorer();
+  renderDatabaseTab();
+  renderAssets();
+  go('vStudio');
+  switchSub('preview');
+}
+
+async function saveCodeChanges(skipHistory = false) {
+  if (!activeProject) return toast('اختر مشروعاً أولاً');
+  if (!skipHistory) pushHistory(compileProjectBundle(activeProject), 'حفظ يدوي');
+  applyEditorToProject();
+  activeProject.code = compileProjectBundle(activeProject);
+  activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
+  await idbPut('projects', activeProject);
+  resetConsole();
+  document.getElementById('previewFrame').srcdoc = getPreviewSrcdoc(activeProject);
+  updateCodeStats();
+  renderFilesExplorer();
+  toast('تم الحفظ وتحديث المعاينة ✓');
+}
+async function undoCode() {
+  if (!activeProject || !codeHistory.length) return toast('لا توجد نسخة سابقة للتراجع');
+  const prev = codeHistory.shift();
+  const cnt = document.getElementById('histCount');
+  if (cnt) cnt.textContent = String(codeHistory.length);
+  syncProjectFromBundle(activeProject, prev.code);
+  activeCodeTab = 'index.html';
+  document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
+  document.getElementById('codeEditor').value = activeProject.files['index.html'] || '';
+  updateCodeBreadcrumb();
+  await saveCodeChanges(true);
+  resetVisualSelectionUI();
+  visualDirtyCount = 0;
+  updateVeSaveBadge();
+  toast('تم التراجع للنسخة السابقة ↩️');
+}
+async function copyCode() {
+  const txt = document.getElementById('codeEditor').value;
+  try { await navigator.clipboard.writeText(txt); toast('تم نسخ الكود ✓'); }
+  catch { document.getElementById('codeEditor').select(); document.execCommand('copy'); toast('تم النسخ ✓'); }
+}
+function clearCode() {
+  if (!activeProject) return;
+  pushHistory(activeProject.code, 'قبل المسح');
+  document.getElementById('codeEditor').value = '';
+  updateCodeStats();
+  toast('تم المسح (يمكنك الاستعادة من ↩️ تراجع أو نقاط الاستعادة)');
+}
+
 // === استوديو الفريق متعدد الوكلاء (Multi-Agent Studio — Phase 8A) ===
 let multiAgentBusy = false;
 let multiAgentLog = [];

@@ -34,7 +34,8 @@ const STRICT_SYSTEM_PROMPT = [
   '8. عند عرض أي بيانات نصية من المستخدم داخل HTML استخدم دالة escapeHtml لمنع XSS.',
   '9. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.',
   '10. تتوفر داخل التطبيق المولّد واجهة window.afNative الجاهزة لصلاحيات الهاتف مع بديل تلقائي للمتصفح: takePhoto()، notify(title, body)، share({title, text, url})، saveFile(filename, content, mimeType)، haptic(style)، isNative(). استخدمها بأمان عند طلب ميزات الكاميرا أو الإشعارات أو المشاركة أو حفظ الملفات أو الاهتزاز.',
-  '11. الأساس الهندسي الذهبي (Gold Standard Boilerplate): ابنِ كل تطبيق بنفس متانة AppForge: (أ) خط عربي نظيف Cairo مع fallback system-ui، (ب) تصميم Mobile-First متكامل مع شريط تنقل سفلي للهاتف أو جانبي للحاسوب، (ج) زر تبديل الوضع الليلي/النهاري محفوظ في localStorage، (د) التحقق الصارم من المدخلات مع رسائل خطأ واضحة داخل الواجهة وشريط تنبيه أخطاء نظيف، (هـ) حفظ محلي فوري (localStorage/IndexedDB) مع دعم جاهز للربط مع Supabase، (و) دعم التثبيت كـ PWA عبر manifest.json، (ز) فصل نظيف متعدد الملفات: index.html و style.css و app.js و schema.sql.'
+  '11. الأساس الهندسي الذهبي (Gold Standard Boilerplate): ابنِ كل تطبيق بنفس متانة AppForge: (أ) خط عربي نظيف Cairo مع fallback system-ui، (ب) تصميم Mobile-First متكامل مع شريط تنقل سفلي للهاتف أو جانبي للحاسوب، (ج) زر تبديل الوضع الليلي/النهاري محفوظ في localStorage، (د) التحقق الصارم من المدخلات مع رسائل خطأ واضحة داخل الواجهة وشريط تنبيه أخطاء نظيف، (هـ) حفظ محلي فوري (localStorage/IndexedDB) مع دعم جاهز للربط مع Supabase، (و) دعم التثبيت كـ PWA عبر manifest.json، (ز) فصل نظيف متعدد الملفات: index.html و style.css و app.js و schema.sql.',
+  '12. قواعد ثبات وجودة صارمة: (أ) ممنوع الهياكل الفارغة (No Stubs)، (ب) عند التعديل يُمنع حذف أي ميزة أو تنسيق سابق مثل الوضع الداكن إلا بطلب صريح، (ج) عند وجود شريط تنقل سفلي ثابت (bottom-nav) افرض padding-bottom: 88px للمحتوى الرئيسي، (د) اجعل حقول الإدخال (input, select, textarea) متناسقة تماماً مع الوضع الداكن، (هـ) احمِ كل استدعاء .classList باستخدام ?.classList أو تحقق null، (و) ممنوع تسريب أي نص تفكير أو Markdown (** أو ` أو ```) خارج أو داخل الكود.'
 ].join('\n');
 
 const GOLD_STANDARD_PROMPT_BLOCK = [
@@ -211,28 +212,84 @@ function findLazinessIssues(code) {
   return issues;
 }
 
-// === فلتر الجودة الذكي + فحص صيغة JS + منع الكسل ===
+// === فحص استدعاءات classList غير المحمية (بدون optional chaining أو تحقق null) ===
+function findUnsafeClassListCalls(jsCode) {
+  const issues = [];
+  const cleaned = stripStringsAndComments(String(jsCode || ''));
+  const re = /document\.(?:getElementById|querySelector)\s*\([^)]*\)\s*\.classList\b/g;
+  const matches = cleaned.match(re) || [];
+  if (matches.length) {
+    issues.push('استدعاء classList غير محمي (' + matches.length + ' موضع) — استخدم Optional Chaining مثل document.getElementById(...)?.classList أو تحقق من null');
+  }
+  return issues;
+}
+
+// === فحص إغلاق الوسوم الحرجة (<script>, </body>, </html>) ===
+function findUnclosedTagsIssues(html) {
+  const issues = [];
+  const src = String(html || '');
+  const lower = src.toLowerCase();
+  if (!lower.includes('<html')) issues.push('الملف لا يحتوي على وسم <html>');
+  if (!lower.includes('</html>')) issues.push('وسم </html> غير مغلق');
+  if (lower.includes('<body') && !lower.includes('</body>')) issues.push('وسم </body> غير مغلق');
+  const scriptOpens = (src.match(/<script\b[^>]*>/gi) || []).length;
+  const scriptCloses = (src.match(/<\/script\s*>/gi) || []).length;
+  if (scriptOpens !== scriptCloses) {
+    issues.push('وسوم <script> غير متوازنة أو غير مغلقة (فتح: ' + scriptOpens + '، إغلاق: ' + scriptCloses + ')');
+  }
+  return issues;
+}
+
+// === فحص تسريب نصوص Markdown أو الشروحات التحليلية داخل <body> ===
+function findBodyLeakIssues(html) {
+  const issues = [];
+  const src = String(html || '');
+  const bodyMatch = src.match(/<body\b[^>]*>([\s\S]*?)(?:<\/body>|$)/i);
+  const bodyInner = bodyMatch ? bodyMatch[1] : '';
+  if (/<think\b|<analysis\b|<reasoning\b/i.test(src)) {
+    issues.push('تم رصد كتل تفكير مسرّبة (<think>/<analysis>) داخل المخرج');
+  }
+  if (!bodyInner) return issues;
+  const visible = bodyInner
+    .replace(/<(script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  const plain = visible.replace(/<[^>]+>/g, ' ');
+  if (/```|\*\*[^*\n]{1,180}\*\*|`[^`\n]+`/.test(plain)) {
+    issues.push('تم رصد رموز Markdown مسرّبة (** أو ` أو ```) داخل <body>');
+  }
+  if (/(?:سأحلل|السبب الجذري|سأقوم الآن|إليك الكود|هذا هو الكود|i['’]ll start by|let me analyze|let['’]s fix|here is the (?:fixed|updated|complete))/i.test(plain)) {
+    issues.push('تم رصد نص تفكير/شرح مسرّب داخل <body> (يجب أن يكون HTML نقي فقط)');
+  }
+  return issues;
+}
+
+// === فلتر الجودة الذكي + فحص صيغة JS + منع الكسل + فحوصات ما قبل المعاينة ===
 function validateGeneratedCode(txt, finishReason) {
   const issues = [];
-  const lower = (txt || '').toLowerCase();
-  if (!lower.includes('<html')) issues.push('الملف لا يحتوي على وسم <html>');
-  if (!lower.includes('</html>') || finishReason === 'MAX_TOKENS') {
-    issues.push('الكود انقطع قبل نهايته </html> بسبب حجمه');
+  const raw = String(txt || '');
+  const lower = raw.toLowerCase();
+  if (finishReason === 'MAX_TOKENS') {
+    issues.push('الكود انقطع قبل نهايته </html> بسبب تجاوز حد المخرجات');
   }
-  if (/[\u0400-\u04FF]/.test(txt || "")) issues.push('يحتوي على حروف غريبة/روسية غير مسموحة في الكود');
+  findUnclosedTagsIssues(raw).forEach(msg => issues.push(msg));
+  findBodyLeakIssues(raw).forEach(msg => issues.push(msg));
+  if (/[\u0400-\u04FF]/.test(raw)) issues.push('يحتوي على حروف غريبة/روسية غير مسموحة في الكود');
   if (lower.includes('particlespeeds')) issues.push('استخدام خاصية particleSpeeds غير الموجودة في Phaser 3.60');
-  if (/\]\(https?:\/\//i.test(txt || '') || lower.includes('[https://')) issues.push('يحتوي على روابط Markdown مكسورة داخل الكود');
+  if (/\]\(https?:\/\//i.test(raw) || lower.includes('[https://')) issues.push('يحتوي على روابط Markdown مكسورة داخل الكود');
 
-  findLazinessIssues(txt).forEach(msg => issues.push(msg));
+  findLazinessIssues(raw).forEach(msg => issues.push(msg));
 
   const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
   let m, hasAlert = false, hasPrompt = false, hasConfirm = false;
-  while ((m = re.exec(txt || '')) !== null) {
+  while ((m = re.exec(raw)) !== null) {
     const rawJs = m[1] || '';
     const cleaned = stripStringsAndComments(rawJs);
     if (/\balert\s*\(/i.test(cleaned)) hasAlert = true;
     if (/\bprompt\s*\(/i.test(cleaned)) hasPrompt = true;
     if (/\bconfirm\s*\(/i.test(cleaned)) hasConfirm = true;
+    findUnsafeClassListCalls(rawJs).forEach(msg => {
+      if (!issues.includes(msg)) issues.push(msg);
+    });
     try {
       new Function(rawJs);
     } catch (synErr) {
