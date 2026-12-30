@@ -7,6 +7,7 @@ const COOLDOWN_KEY_MS = 120 * 1000;
 const AI_REQUEST_QUEUE_GAP_MS = 2000; // فاصل زمني 2000ms بين طلبات الوكلاء والذكاء الاصطناعي
 const GROQ_FREE_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
 const OPENROUTER_DEFAULT_MODEL = 'openrouter/free';
+const DEFAULT_CLOUD_PROXY_URL = 'https://appforge-ai.zaaz43707.workers.dev';
 // يستبعد النماذج المتوقفة/القديمة (مثل gemini-2.5-flash و gemini-2.5-pro و 2.0 و 1.5) والنماذج غير النصية لمنع 404
 const DEPRECATED_GEMINI_RE = /gemini-(?:1\.0|1\.5|2\.0)(?:-|$)|gemini-2\.5-(?:flash(?!-lite)|pro)(?:-|$)|tts|audio|image|imagen|veo|embedding|live|robotics|computer-use|nano-banana|lyria|customtools|aqa|bisect|learnlm|-exp(?:-|$)|exp-/i;
 
@@ -185,19 +186,38 @@ function getProviderKeys(provider) {
   return getGeminiKeys();
 }
 
+function getCloudProxyUrl() {
+  if (typeof document === 'undefined') return DEFAULT_CLOUD_PROXY_URL;
+  const el = document.getElementById('aiProxyUrl');
+  const raw = el ? String(el.value || '').trim() : '';
+  return (raw || DEFAULT_CLOUD_PROXY_URL).replace(/\/+$/, '');
+}
+
+function isCloudProxyEnabled() {
+  if (typeof document !== 'undefined') {
+    const el = document.getElementById('aiProxyEnabled');
+    if (el && !el.checked) return false;
+  }
+  return /^https?:\/\//i.test(getCloudProxyUrl());
+}
+
 function hasAnyAiKey() {
-  return getGeminiKeys().length > 0 || getProviderKeys('openrouter').length > 0 || getProviderKeys('groq').length > 0;
+  return isCloudProxyEnabled()
+    || getGeminiKeys().length > 0
+    || getProviderKeys('openrouter').length > 0
+    || getProviderKeys('groq').length > 0;
 }
 
 function getFallbackProviderOrder() {
-  const mode = document.getElementById('aiFallbackOrder')?.value || 'gemini_groq_openrouter';
+  const mode = (typeof document !== 'undefined' ? document.getElementById('aiFallbackOrder')?.value : '') || 'proxy_first';
   const map = {
-    gemini_groq_openrouter: ['gemini', 'groq', 'openrouter'],
-    gemini_openrouter_groq: ['gemini', 'openrouter', 'groq'],
-    openrouter_first: ['openrouter', 'groq', 'gemini'],
-    groq_first: ['groq', 'openrouter', 'gemini']
+    proxy_first: ['proxy', 'gemini', 'groq', 'openrouter'],
+    gemini_groq_openrouter: ['gemini', 'groq', 'openrouter', 'proxy'],
+    gemini_openrouter_groq: ['gemini', 'openrouter', 'groq', 'proxy'],
+    openrouter_first: ['openrouter', 'groq', 'gemini', 'proxy'],
+    groq_first: ['groq', 'openrouter', 'gemini', 'proxy']
   };
-  return map[mode] || map.gemini_groq_openrouter;
+  return map[mode] || map.proxy_first;
 }
 
 function isDeprecatedGeminiModel(modelName) {
@@ -951,6 +971,167 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
   throw new Error(lastErr || (strictMode ? STRICT_STRONG_BLOCK_MSG : ('فشل الاتصال بـ ' + provider)));
 }
 
+// === البروكسي السحابي الافتراضي (OpenAI Chat Completions POST بدون الحاجة لمفتاح API) ===
+function extractProxyText(data) {
+  if (!data) return { text: '', finishReason: 'STOP', model: '' };
+  if (typeof data === 'string') return { text: data, finishReason: 'STOP', model: '' };
+  const choice = data?.choices?.[0];
+  if (choice) {
+    const t = choice?.message?.content ?? choice?.text ?? choice?.delta?.content ?? '';
+    const fr = choice?.finish_reason === 'length' ? 'MAX_TOKENS' : 'STOP';
+    return { text: String(t || ''), finishReason: fr, model: String(data?.model || '') };
+  }
+  const gemText = data?.candidates?.[0]?.content?.parts?.map(p => (p && typeof p.text === 'string' ? p.text : '')).join('') || '';
+  if (gemText) {
+    return {
+      text: gemText,
+      finishReason: data?.candidates?.[0]?.finishReason || 'STOP',
+      model: String(data?.modelVersion || data?.model || '')
+    };
+  }
+  const fallbackTxt = data?.text ?? data?.response ?? data?.output ?? data?.content ?? '';
+  return { text: String(fallbackTxt || ''), finishReason: 'STOP', model: String(data?.model || '') };
+}
+
+async function callCloudProxyProvider(bodyObj, opts = {}) {
+  const endpoint = getCloudProxyUrl();
+  if (!/^https?:\/\//i.test(endpoint)) {
+    throw new Error('رابط البروكسي السحابي غير صالح');
+  }
+  const promptText = extractPromptTextFromBody(bodyObj);
+  const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
+  const messages = opts.useSystemPrompt !== false
+    ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
+    : [{ role: 'user', content: promptText }];
+  const reqBody = {
+    messages,
+    temperature: temp
+  };
+  const firstTimeoutMs = opts.firstResponseTimeoutMs || AI_FIRST_RESPONSE_TIMEOUT_MS;
+  const sig = combineSignals(opts.signal, firstTimeoutMs);
+  const t0 = Date.now();
+  const baseLabel = 'CloudProxy';
+
+  try {
+    if (opts.onModel) opts.onModel(baseLabel, false);
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(reqBody),
+      signal: sig.signal
+    });
+    if (!res.ok) {
+      let errDetail = '';
+      try { errDetail = (await res.text()).slice(0, 140); } catch (_) {}
+      const msg = 'HTTP ' + res.status + ' (' + baseLabel + ')' + (errDetail ? (': ' + errDetail) : '');
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: res.status, latencyMs: Date.now() - t0, error: msg });
+      logDiag('CloudProxy error: ' + msg);
+      if (res.status === 429) {
+        const hasBackupKeys = getGeminiKeys().length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0;
+        if (hasBackupKeys) setCooldown('model429::proxy::default', COOLDOWN_429_MS);
+        throw makeFastFailoverError(msg, 'RATE_LIMIT_429', 429);
+      }
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+
+    const cType = String(res.headers && res.headers.get ? (res.headers.get('content-type') || '') : '').toLowerCase();
+    let fullText = '';
+    let finishReason = 'STOP';
+    let reportedModel = '';
+    let streamed = false;
+
+    if (cType.includes('text/event-stream') && res.body && typeof res.body.getReader === 'function') {
+      streamed = true;
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const j = JSON.parse(payload);
+            const parsedChunk = extractProxyText(j);
+            if (parsedChunk.model) reportedModel = parsedChunk.model;
+            if (parsedChunk.text) {
+              sig.resetTimeout(AI_STREAM_IDLE_TIMEOUT_MS);
+              fullText += parsedChunk.text;
+              if (opts.onChunk) opts.onChunk(fullText, parsedChunk.text, reportedModel ? ('CloudProxy/' + reportedModel) : baseLabel);
+            }
+            if (parsedChunk.finishReason && parsedChunk.finishReason !== 'STOP') finishReason = parsedChunk.finishReason;
+          } catch (_) {}
+        }
+      }
+    } else {
+      const rawText = await res.text();
+      if (!rawText || !rawText.trim()) {
+        recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: '0CHARS', latencyMs: Date.now() - t0, error: 'empty_response_0chars' });
+        throw makeFastFailoverError('أعاد البروكسي السحابي 0 chars', 'EMPTY_STREAM', '0CHARS');
+      }
+      let parsedJson = null;
+      try { parsedJson = JSON.parse(rawText); } catch (_) {}
+      if (parsedJson && typeof parsedJson === 'object') {
+        if (parsedJson.error) {
+          const eMsg = typeof parsedJson.error === 'string' ? parsedJson.error : (parsedJson.error.message || JSON.stringify(parsedJson.error));
+          throw new Error('CloudProxy: ' + eMsg);
+        }
+        const ext = extractProxyText(parsedJson);
+        fullText = ext.text;
+        finishReason = ext.finishReason;
+        reportedModel = ext.model;
+      } else {
+        fullText = rawText;
+      }
+    }
+
+    if (!fullText || !fullText.trim()) {
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: '0CHARS', latencyMs: Date.now() - t0, error: 'empty_response_0chars' });
+      throw makeFastFailoverError('أعاد البروكسي السحابي 0 chars', 'EMPTY_STREAM', '0CHARS');
+    }
+
+    const label = reportedModel ? ('CloudProxy/' + reportedModel) : baseLabel;
+    const isLite = reportedModel ? isLiteModel(reportedModel) : false;
+    if (!streamed && opts.onChunk) opts.onChunk(fullText, fullText, label);
+    recordAiMetric({ provider: 'proxy', model: label, ok: true, status: '200', latencyMs: Date.now() - t0 });
+    if (opts.onUsedModel) opts.onUsedModel(label, isLite);
+    return {
+      provider: 'proxy',
+      model: label,
+      rawModel: reportedModel || 'proxy-default',
+      isLite,
+      text: fullText,
+      finishReason,
+      streamed,
+      data: { candidates: [{ finishReason, content: { parts: [{ text: fullText }] } }] }
+    };
+  } catch (e) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    if (sig.didTimeout()) {
+      const toErr = makeFastFailoverError('انتهت مهلة البروكسي السحابي (' + Math.round(firstTimeoutMs / 1000) + 's)', 'FIRST_RESPONSE_TIMEOUT', 'TIMEOUT');
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: 'TIMEOUT', latencyMs: Date.now() - t0, error: toErr.message });
+      throw toErr;
+    }
+    if (!e.fastFailover && e.status === undefined) {
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: 'NET', latencyMs: Date.now() - t0, error: e.message });
+    }
+    throw e;
+  } finally {
+    sig.cleanup();
+  }
+}
+
 async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
   const queue = opts.providerOnly ? [opts.providerOnly] : getFallbackProviderOrder().slice();
   const attempted = new Set();
@@ -984,7 +1165,23 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
       abortErr.name = 'AbortError';
       throw abortErr;
     }
-    if (provider === 'gemini') {
+    if (provider === 'proxy') {
+      if (!isCloudProxyEnabled() && opts.providerOnly !== 'proxy') continue;
+      if (opts.providerOnly !== 'proxy' && isOnCooldown('model429::proxy::default')) {
+        const hasOther = getGeminiKeys(apiKey).length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0;
+        if (hasOther) continue;
+      }
+      try {
+        return await callCloudProxyProvider(bodyObj, opts);
+      } catch (pxErr) {
+        if (pxErr && pxErr.name === 'AbortError') throw pxErr;
+        errors.push('CloudProxy: ' + pxErr.message);
+        logDiag('CloudProxy fallback -> next (' + pxErr.message + ')');
+        if (!opts.providerOnly && (getGeminiKeys(apiKey).length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0)) {
+          toast('⚠️ تعذّر البروكسي السحابي — جارٍ التحويل للمزوّد البديل...');
+        }
+      }
+    } else if (provider === 'gemini') {
       const keys = getGeminiKeys(apiKey);
       if (!keys.length) continue;
       const hasExternalFallback = !opts.providerOnly && (getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0);
@@ -1013,8 +1210,8 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
         if (fastReason) {
           promoteFastFailover(fastReason);
         } else {
-          const nextProv = queue.find(p => !attempted.has(p) && getProviderKeys(p).length > 0);
-          if (nextProv) toast('⚠️ استُنفدت مفاتيح Gemini — جارٍ التحويل التلقائي إلى ' + (nextProv === 'groq' ? 'Groq (openai/gpt-oss-120b)' : 'OpenRouter') + '...');
+          const nextProv = queue.find(p => !attempted.has(p) && (p === 'proxy' ? isCloudProxyEnabled() : getProviderKeys(p).length > 0));
+          if (nextProv) toast('⚠️ استُنفدت مفاتيح Gemini — جارٍ التحويل التلقائي إلى ' + (nextProv === 'groq' ? 'Groq (openai/gpt-oss-120b)' : (nextProv === 'proxy' ? 'البروكسي السحابي' : 'OpenRouter')) + '...');
         }
       }
     } else if (provider === 'openrouter' || provider === 'groq') {
@@ -1042,7 +1239,7 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
       logDiag('Retry Gemini with active unfrozen Flash model after external fallback failure.');
     }
   }
-  throw new Error(errors.length ? errors.join(' | ') : 'أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
+  throw new Error(errors.length ? errors.join(' | ') : 'فعّل البروكسي السحابي أو أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
 }
 
 async function generateWithFallback(apiKey, bodyObj, opts = {}) {
@@ -1221,5 +1418,23 @@ async function testFallbackProvider(provider) {
   } catch (e) {
     logDiag(title + ' ERROR -> ' + e.message);
     toast('فشل فحص ' + title + ': ' + e.message);
+  }
+}
+
+async function testCloudProxy() {
+  const url = getCloudProxyUrl();
+  if (!/^https?:\/\//i.test(url)) return toast('أدخل رابط بروكسي صحيح يبدأ بـ https://');
+  toast('جارٍ فحص البروكسي السحابي...');
+  logDiag('Testing Cloud AI Proxy: ' + url);
+  try {
+    const res = await callCloudProxyProvider({
+      contents: [{ parts: [{ text: 'قل: OK' }] }],
+      generationConfig: { temperature: 0 }
+    }, { useSystemPrompt: false });
+    logDiag('CloudProxy OK -> ' + res.model + ' (' + res.text.slice(0, 40) + ')');
+    toast('✓ البروكسي السحابي يعمل بنجاح (' + res.model + ')');
+  } catch (e) {
+    logDiag('CloudProxy ERROR -> ' + e.message);
+    toast('فشل فحص البروكسي السحابي: ' + e.message);
   }
 }
