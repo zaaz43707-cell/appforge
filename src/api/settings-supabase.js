@@ -1,6 +1,6 @@
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
-  ['aiProxyEnabled', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'aiStrictStrongMode', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
+  ['aiProxyEnabled', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'aiStrictStrongMode', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'customAiUrl', 'customAiKey', 'customAiModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = disabled;
   });
@@ -50,6 +50,7 @@ function refreshBadges() {
   const gCount = getGeminiKeys().length;
   const orCount = getProviderKeys('openrouter').length;
   const gqCount = getProviderKeys('groq').length;
+  const customOn = typeof hasCustomAiProvider === 'function' && hasCustomAiProvider();
   const pxOn = typeof isCloudProxyEnabled === 'function' ? isCloudProxyEnabled() : true;
   const t = document.getElementById('ghToken').value.trim();
   const u = document.getElementById('sbUrl').value.trim();
@@ -63,9 +64,11 @@ function refreshBadges() {
   setB('badgeProxy', pxOn, 'مفعّل افتراضياً ✓', 'معطّل');
   setB('badgeGem', gCount > 0, gCount > 1 ? (gCount + ' مفاتيح ✓') : 'مفتاح واحد ✓', 'اختياري');
   const fbParts = [];
+  if (customOn) fbParts.push('Custom');
   if (orCount) fbParts.push('OR');
   if (gqCount) fbParts.push('Groq');
   setB('badgeFallback', fbParts.length > 0, fbParts.join(' + ') + ' ✓', 'اختياري');
+  setB('badgeCustomAi', customOn, 'مربوط ✓', 'اختياري');
   const hint = document.getElementById('gemKeyCountHint');
   if (hint) {
     hint.textContent = gCount > 1
@@ -93,6 +96,9 @@ async function loadSettings() {
   if (document.getElementById('openrouterModel')) document.getElementById('openrouterModel').value = await getV('openrouterModel', OPENROUTER_DEFAULT_MODEL);
   if (document.getElementById('groqKey')) document.getElementById('groqKey').value = await getV('groqKey', '');
   if (document.getElementById('groqModel')) document.getElementById('groqModel').value = await getV('groqModel', GROQ_FREE_FALLBACK_MODELS[0]);
+  if (document.getElementById('customAiUrl')) document.getElementById('customAiUrl').value = await getV('customAiUrl', '');
+  if (document.getElementById('customAiKey')) document.getElementById('customAiKey').value = await getV('customAiKey', '');
+  if (document.getElementById('customAiModel')) document.getElementById('customAiModel').value = await getV('customAiModel', '');
   document.getElementById('ghRepo').value = await getV('ghRepo', 'zaaz43707-cell/appforge');
   document.getElementById('ghToken').value = await getV('ghToken', '');
   if (document.getElementById('expTargetBranch')) document.getElementById('expTargetBranch').value = await getV('expTargetBranch', 'main');
@@ -109,7 +115,7 @@ async function loadSettings() {
   setFieldsDisabled(true);
 }
 async function saveSettings() {
-  for (const k of ['sbUrl', 'sbKey', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder', 'tgChatId']) {
+  for (const k of ['sbUrl', 'sbKey', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'customAiUrl', 'customAiKey', 'customAiModel', 'ghRepo', 'ghToken', 'expTargetBranch', 'expGhFolder', 'tgChatId']) {
     const el = document.getElementById(k);
     if (el) await idbPut('settings', { k, v: el.value.trim() });
   }
@@ -120,7 +126,7 @@ async function saveSettings() {
   refreshBadges();
   setFieldsDisabled(true);
   if (typeof refreshPerfMonitorMetrics === 'function') refreshPerfMonitorMetrics(true);
-  logDiag('Settings saved and locked (CloudProxy: ' + (isCloudProxyEnabled() ? 'ON' : 'OFF') + ', StrictStrong: ' + (isStrictStrongMode() ? 'ON' : 'OFF') + ', Gemini keys: ' + getGeminiKeys().length + ', OR: ' + getProviderKeys('openrouter').length + ', Groq: ' + getProviderKeys('groq').length + ').');
+  logDiag('Settings saved and locked (CloudProxy: ' + (isCloudProxyEnabled() ? 'ON' : 'OFF') + ', CustomAI: ' + (hasCustomAiProvider() ? 'ON' : 'OFF') + ', StrictStrong: ' + (isStrictStrongMode() ? 'ON' : 'OFF') + ', Gemini keys: ' + getGeminiKeys().length + ', OR: ' + getProviderKeys('openrouter').length + ', Groq: ' + getProviderKeys('groq').length + ').');
   toast('تم الحفظ وقفل الإعدادات بنجاح ✓');
 }
 

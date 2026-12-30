@@ -249,7 +249,12 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     onStatus: cb.onStatus,
     onUsedModel: trackModel
   };
-  const safePlanForPrompt = (raw) => (typeof compactLargePrompt === 'function' ? compactLargePrompt(raw, 4500) : String(raw || '').slice(0, 4500));
+  const lowCap = typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive();
+  const safePlanForPrompt = (raw) => (typeof compactLargePrompt === 'function' ? compactLargePrompt(raw, lowCap ? 2200 : 4500) : String(raw || '').slice(0, lowCap ? 2200 : 4500));
+  const safeDescCap = lowCap ? 2400 : 4800;
+  const PIPE_SYS_PLAN = 'You are a concise software architect for Arabic RTL web apps. Output strictly <<<PLAN>>>...<<<END:PLAN>>> and <<<SQL>>>...<<<END:SQL>>> only.';
+  const PIPE_SYS_UI = 'You are a senior Arabic RTL UI engineer. Output strictly <<<FILE:index.html>>>...<<<END:FILE:index.html>>> and <<<FILE:style.css>>>...<<<END:FILE:style.css>>>. Mobile-first 100dvh, dark-mode inputs, padding-bottom:88px for fixed bottom-nav. No TODOs, no markdown.';
+  const PIPE_SYS_JS = 'You are a senior JavaScript engineer. Output strictly <<<FILE:app.js>>>...<<<END:FILE:app.js>>> with zero raw HTML or markdown. No stubs/TODOs, no alert/prompt/confirm, protect .classList with ?., use escapeHtml and localStorage/afDB.';
 
   // --- المرحلة 1/3: خطة الميزات وهيكل المشروع + schema.sql (تُتخطّى عند اعتماد خطة المبرمج المستشار) ---
   let planText = String(ctx.approvedPlan || '').trim();
@@ -262,7 +267,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
     setGenStageUI(1, []);
     if (cb.onStage) cb.onStage(1, 8, 'المرحلة 1/3: تجهيز هيكل المشروع والميزات وملف schema.sql...');
     try {
-      const safeDesc1 = typeof compactLargePrompt === 'function' ? compactLargePrompt(ctx.desc, 5000) : String(ctx.desc || '');
+      const safeDesc1 = typeof compactLargePrompt === 'function' ? compactLargePrompt(ctx.desc, safeDescCap) : String(ctx.desc || '');
       const p1 = 'أنت مهندس معماري برمجي. أنتج خطة تنفيذية دقيقة ومختصرة لمشروع ويب عربي + مخطط SQL.\n'
         + 'المشروع: ' + ctx.name + '\n'
         + 'القالب: ' + ctx.preset + '\n'
@@ -287,6 +292,7 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
         temperature: 0.2,
         maxOutputTokens: 8192,
         maxContinuations: 1,
+        systemPrompt: PIPE_SYS_PLAN,
         isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
       }));
       stageModels.push('1:' + r1.model);
@@ -339,9 +345,11 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
 
   if (cb.onMilestone) cb.onMilestone(36, 'المرحلة 2/3: إرسال طلب التصميم للمزوّد...');
   const r2 = await callAiWithAutoContinue(gemKey, p2, Object.assign({}, baseOpts, {
+    heavy: true,
     temperature: 0.25,
     maxOutputTokens: 65536,
     maxContinuations: 2,
+    systemPrompt: PIPE_SYS_UI,
     isComplete: (t) => t.includes('<<<END:FILE:style.css>>>') || (/<\/html>/i.test(t) && (t.includes('<<<FILE:style.css>>>') || /<style/i.test(t)))
   }));
   stageModels.push('2:' + r2.model);
@@ -389,9 +397,11 @@ async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (cb.onMilestone) cb.onMilestone(attempt === 1 ? 68 : 78, 'المرحلة 3/3: توليد منطق app.js (محاولة ' + attempt + '/2)...');
     const r3 = await callAiWithAutoContinue(gemKey, p3, Object.assign({}, baseOpts, {
+      heavy: true,
       temperature: attempt === 1 ? 0.2 : 0.1,
       maxOutputTokens: 65536,
       maxContinuations: 2,
+      systemPrompt: PIPE_SYS_JS,
       isComplete: (t) => t.includes('<<<END:FILE:app.js>>>') || hasBalancedBracesRough(stripFence(parseTaggedBlock(t, 'FILE:app.js') || t))
     }));
     stageModels.push('3.' + attempt + ':' + r3.model);

@@ -115,23 +115,23 @@ async function runMultiAgentBuild() {
     setGenProgress(true, 12, '🏗️ الوكيل 1/3 (المهندس المعماري): يصمم هيكل الملفات وملف schema.sql...');
     appendAgentMessage('architect', 'أهلاً! سأقوم بتحليل فكرة «' + name + '» وتصميم هيكل الملفات وخطة الشاشات وملف schema.sql' + (useEcosystem ? ' مترابطة ضمن المنظومة ببادئة ' + ecoPrefix : '') + '...', 'بدء التخطيط');
 
-    const archPrompt = 'أنت «المهندس المعماري (Architect)» ضمن فريق تطوير برمجي متعدد الوكلاء.\n'
-      + 'مهمتك: وضع مخطط معماري احترافي ومفصل لملفات مشروع عربي + مخطط SQL كامل.\n'
-      + 'المشروع: ' + name + '\n'
-      + 'القالب: ' + selectedPreset + ' | النوع: ' + domain + ' | المحرك: ' + selectedEngine + '\n'
-      + 'Supabase: ' + (useSupabase ? 'مفعّل' : 'محلي فقط') + (useAuth ? ' مع Auth' : '') + '\n'
-      + 'وصف المستخدم: ' + desc + '\n'
-      + ecoContext + '\n'
-      + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
-      + '<<<PLAN>>>\n'
-      + '- هيكل الملفات والمسؤوليات (index.html, style.css, app.js)\n'
-      + '- جميع الشاشات/التبويبات والبطاقات والنماذج والنوافذ المنبثقة المطلوبة\n'
-      + '- جميع الأزرار والعمليات التفاعلية وقواعد البيانات\n'
-      + '- نموذج البيانات ومفاتيح localStorage ببادئة app_' + pid + '_\n'
-      + '<<<END:PLAN>>>\n'
+    const lowCap = typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive();
+    const safePlanForAgent = (txt) => (typeof compactLargePrompt === 'function' ? compactLargePrompt(txt, lowCap ? 2000 : 4200) : String(txt || '').slice(0, lowCap ? 2000 : 4200));
+    const safeDescForAgent = (txt) => (typeof compactLargePrompt === 'function' ? compactLargePrompt(txt, lowCap ? 2200 : 4500) : String(txt || '').slice(0, lowCap ? 2200 : 4500));
+
+    const AGENT_ARCH_SYS = 'You are a concise software architect for Arabic RTL web apps. Output strictly <<<PLAN>>>...<<<END:PLAN>>> and <<<SQL>>>...<<<END:SQL>>> only.';
+    const AGENT_UI_SYS = 'You are a senior Arabic RTL UI engineer. Output strictly <<<FILE:index.html>>>...<<<END:FILE:index.html>>> and <<<FILE:style.css>>>...<<<END:FILE:style.css>>>. Mobile-first 100dvh, dark-mode inputs, padding-bottom:88px for fixed bottom-nav. No TODOs, no markdown.';
+    const AGENT_JS_SYS = 'You are a senior JavaScript engineer. Output strictly <<<FILE:app.js>>>...<<<END:FILE:app.js>>> with zero raw HTML or markdown. No stubs/TODOs, no alert/prompt/confirm, protect .classList with ?., use escapeHtml and localStorage/afDB.';
+    const AGENT_QA_SYS = 'You are a surgical JS QA engineer. Fix only the reported issues in app.js without removing features. Output strictly <<<FILE:app.js>>>...<<<END:FILE:app.js>>>.';
+
+    const archPrompt = 'المشروع: ' + name + ' | القالب: ' + selectedPreset + ' | النوع: ' + domain + ' | المحرك: ' + selectedEngine + '\n'
+      + 'Supabase: ' + (useSupabase ? 'نعم' : 'لا') + (useAuth ? ' مع Auth' : '') + '\n'
+      + 'الوصف: ' + safeDescForAgent(desc) + '\n'
+      + (ecoContext ? (ecoContext.slice(0, 600) + '\n') : '')
+      + 'أعد فقط:\n<<<PLAN>>>\n- الشاشات/التبويبات والنماذج والأزرار الأساسية\n- نموذج البيانات ومفاتيح localStorage ببادئة app_' + pid + '_\n<<<END:PLAN>>>\n'
       + '<<<SQL>>>\n'
       + ((useSupabase || useEcosystem)
-        ? ('مخطط PostgreSQL كامل بـ CREATE TABLE IF NOT EXISTS' + (useEcosystem ? (' ببادئة ' + ecoPrefix) : '') + ' مع ENABLE ROW LEVEL SECURITY وسياسات RLS' + (useAuth ? ' مرتبطة بـ auth.uid()' : ''))
+        ? ('CREATE TABLE IF NOT EXISTS' + (useEcosystem ? (' ببادئة ' + ecoPrefix) : '') + ' مع RLS')
         : '-- Local-first app')
       + '\n<<<END:SQL>>>';
 
@@ -147,13 +147,14 @@ async function runMultiAgentBuild() {
     const rArch = await callAiWithAutoContinue(gemKey, archPrompt, Object.assign({
       signal,
       temperature: 0.2,
-      maxOutputTokens: 8192,
-      maxContinuations: 1,
+      maxOutputTokens: 4096,
+      maxContinuations: 0,
+      systemPrompt: AGENT_ARCH_SYS,
       onUsedModel: trackModel,
-      isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
+      isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<END:PLAN>>>')
     }, queueFeedback('المهندس المعماري')));
 
-    const planText = parseTaggedBlock(rArch.text, 'PLAN') || stripFence(rArch.text).slice(0, 2600);
+    const planText = parseTaggedBlock(rArch.text, 'PLAN') || stripFence(rArch.text).slice(0, 2000);
     let finalSql = defaultSql;
     const sqlCandidate = parseTaggedBlock(rArch.text, 'SQL');
     if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
@@ -164,77 +165,123 @@ async function runMultiAgentBuild() {
     }
     const plannedTables = parseSqlTablesAndColumns(finalSql).map(t => t.name);
     setAgentStepState('architect', 'done', 'تم التصميم ✓');
-    appendAgentMessage('architect', planText.slice(0, 700) + (planText.length > 700 ? '\n...' : '') + (plannedTables.length ? ('\n\n🗄️ الجداول: ' + plannedTables.join(', ')) : ''), 'المعمارية جاهزة');
+    appendAgentMessage('architect', planText.slice(0, 600) + (planText.length > 600 ? '\n...' : '') + (plannedTables.length ? ('\n\n🗄️ الجداول: ' + plannedTables.join(', ')) : ''), 'المعمارية جاهزة');
 
     // ═══════════════════════════════════════════
-    // الوكيل 2: المصمم البصري والمطور (UI/UX Designer)
+    // الوكيل 2: المصمم البصري والمطور (مقسّم على دفعتين لمنع 413!)
     // ═══════════════════════════════════════════
-    setAgentStepState('designer', 'active', 'يبني الواجهة بـ Tailwind...');
-    setGenProgress(true, 40, '🎨 الوكيل 2/3 (المصمم البصري): يبني واجهات Tailwind CSS + Lucide مع RTL كامل...');
-    appendAgentMessage('designer', 'استلمت المخطط المعماري! سأبني واجهة حديثة متجاوبة (RTL) باستخدام Tailwind CSS وأيقونات Lucide، ثم أربط كل الأزرار والنماذج برمجياً.', 'تصميم وتطوير');
+    setAgentStepState('designer', 'active', 'يبني الواجهة (1/2)...');
+    setGenProgress(true, 38, '🎨 الوكيل 2/3 (المصمم البصري): يبني index.html + style.css...');
+    appendAgentMessage('designer', 'استلمت المخطط! سأبني التصميم أولاً (index.html + style.css) ثم أربط المنطق الكامل (app.js) بدفعات خفيفة لتفادي خطأ 413.', 'بناء على دفعتين');
 
     const primaryTable = extractPrimaryTableName(finalSql) || 'items';
     const modernUiRule = useModernUi
-      ? '- ضمّن Tailwind CSS (`<script src="https://cdn.tailwindcss.com"><\/script>`) وأيقونات Lucide (`<script src="https://unpkg.com/lucide@latest"><\/script>`) واستخدم <i data-lucide="..."></i> مع استدعاء lucide.createIcons().\n'
+      ? '- ضمّن Tailwind CSS (`<script src="https://cdn.tailwindcss.com"><\/script>`) وLucide (`<script src="https://unpkg.com/lucide@latest"><\/script>`).\n'
       : '';
-    const sbEcoRule = useSupabase
-      ? ('- استخدم window.afDB.table("' + primaryTable + '") (list/add/update/remove).' + (useEcosystem ? ' وتوجد دوال window.afEco (getTables/readTable) لقراءة الجداول المشتركة من المنظومة.' : '') + '\n')
-      : ('- احفظ البيانات محلياً في localStorage ببادئة app_' + pid + '_. ' + (useEcosystem ? 'واستفد من window.afEco.readTable(tableName) لقراءة جداول التطبيقات المرتبطة.' : '') + '\n');
 
-    const designPrompt = 'أنت «المصمم البصري (UI/UX Designer)» ضمن فريق متعدد الوكلاء.\n'
-      + 'مهمتك: تحويل المخطط المعماري التالي إلى تطبيق HTML/CSS/JS متكامل وفاخر وجاهز للإنتاج بدون أي اختصار أو // TODO:\n\n'
-      + '=== خطة المهندس المعماري ===\n' + planText + '\n'
-      + ecoContext + '\n'
-      + '=== مواصفات الواجهة ===\n'
-      + '- اسم المشروع: ' + name + '\n'
-      + '- الفكرة: ' + desc + '\n'
-      + '- اللغة: العربية بالكامل (lang="ar" dir="rtl")\n'
-      + '- الثيم: ' + (pStyleVal || 'داكن أنيق (#070b14) ببطاقات (#0f172a) وتدرجات سماوية وبنفسجية متوازنة') + '\n'
+    const uiPrompt = 'المشروع: ' + name + ' | الفكرة: ' + safeDescForAgent(desc) + '\n'
+      + 'الخطة:\n' + safePlanForAgent(planText) + '\n'
+      + 'المواصفات: العربية RTL، ثيم: ' + (pStyleVal || 'داكن أنيق #070b14 وبطاقات #0f172a وأكسنت سماوي') + '\n'
       + modernUiRule
-      + (typeof GOLD_STANDARD_PROMPT_BLOCK === 'string' ? (GOLD_STANDARD_PROMPT_BLOCK + '\n') : '')
-      + sbEcoRule
-      + '- متوافق مع Android وiOS (viewport-fit=cover، min-height:100dvh، safe-area-inset-*، حقول font-size:16px).\n'
-      + '- جميع الأزرار والتبويبات والنماذج يجب أن تعمل فعلياً مع بيانات أولية تجريبية عند أول فتح.\n'
-      + '- ممنوع alert/prompt/confirm — استخدم Modals وتنبيهات Toast داخلية، واستخدم escapeHtml لمنع XSS.\n'
-      + 'أعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>) بدون أي شرح أو ```.';
+      + '- اربط style.css وapp.js (defer). عند وجود bottom-nav أضف padding-bottom:88px. نسّق input/select/textarea للوضع الداكن (font-size:16px).\n'
+      + '- لا تكتب JavaScript التفاعلي هنا، فقط HTML الكامل مع معرّفات id واضحة + CSS الكامل.\n'
+      + 'أعد فقط:\n<<<FILE:index.html>>>\n<!DOCTYPE html>...\n<<<END:FILE:index.html>>>\n<<<FILE:style.css>>>\n/* التنسيقات */\n<<<END:FILE:style.css>>>';
 
-    let bundleHtml = await callGemini(gemKey, designPrompt, Object.assign({
+    const rUi = await callAiWithAutoContinue(gemKey, uiPrompt, Object.assign({
       signal,
-      onUsedModel: trackModel
+      heavy: true,
+      temperature: 0.25,
+      maxOutputTokens: 16384,
+      maxContinuations: 1,
+      systemPrompt: AGENT_UI_SYS,
+      onUsedModel: trackModel,
+      isComplete: (t) => t.includes('<<<END:FILE:style.css>>>') || (/<\/html>/i.test(t) && t.includes('<<<FILE:style.css>>>'))
     }, queueFeedback('المصمم البصري')));
-    bundleHtml = ensureModernUiLibs(bundleHtml, useModernUi);
-    let files = splitHtmlIntoFiles(bundleHtml);
+
+    const parsedDesign = parseStage2DesignOutput(rUi.text);
+    if (!parsedDesign.html || !/<body/i.test(parsedDesign.html)) {
+      throw new Error('لم يُرجع المصمم البصري بنية index.html صالحة');
+    }
+    parsedDesign.html = ensureModernUiLibs(ensureLinkedAssets(parsedDesign.html, true, true), useModernUi);
+    const domContract = extractDomContract(parsedDesign.html);
+
+    setAgentStepState('designer', 'active', 'يربط app.js (2/2)...');
+    setGenProgress(true, 60, '⚙️ الوكيل 2/3 (المصمم البصري): يكتب app.js لربط كل الأزرار...');
+    const sbEcoRule = useSupabase
+      ? ('استخدم window.afDB.table("' + primaryTable + '") (list/add/update/remove).' + (useEcosystem ? ' وتوجد window.afEco.' : ''))
+      : ('احفظ البيانات في localStorage ببادئة app_' + pid + '_.' + (useEcosystem ? ' واستفد من window.afEco.' : ''));
+    const jsPrompt = 'اكتب app.js كاملاً لربط مشروع «' + name + '» (' + safeDescForAgent(desc).slice(0, 900) + ').\n'
+      + 'المعرّفات (IDs): ' + (domContract.ids.slice(0, 60).join(', ') || '—') + '\n'
+      + 'الدوال المطلوبة: ' + (domContract.handlers.slice(0, 45).join(', ') || 'اربط عبر addEventListener') + '\n'
+      + sbEcoRule + '\n'
+      + (useModernUi ? 'استدعِ lucide.createIcons() بأمان عند التحميل وبعد الرسم.\n' : '')
+      + 'قواعد: بدون TODO أو دوال فارغة، بدون alert/prompt/confirm، احمِ classList بـ ?.، استخدم escapeHtml وبيانات أولية مفيدة.\n'
+      + 'أعد فقط:\n<<<FILE:app.js>>>\n// الكود\n<<<END:FILE:app.js>>>';
+
+    const rJs = await callAiWithAutoContinue(gemKey, jsPrompt, Object.assign({
+      signal,
+      heavy: true,
+      temperature: 0.2,
+      maxOutputTokens: 16384,
+      maxContinuations: 1,
+      systemPrompt: AGENT_JS_SYS,
+      onUsedModel: trackModel,
+      isComplete: (t) => t.includes('<<<END:FILE:app.js>>>') || hasBalancedBracesRough(stripFence(parseTaggedBlock(t, 'FILE:app.js') || t))
+    }, queueFeedback('المصمم البصري')));
+
+    let appJs = parseTaggedBlock(rJs.text, 'FILE:app.js') || stripFence(rJs.text);
+    appJs = appJs.replace(/^<script[^>]*>/i, '').replace(/<\/script>\s*$/i, '').trim();
+    let files = {
+      'index.html': parsedDesign.html,
+      'style.css': parsedDesign.css || '',
+      'app.js': appJs,
+      'schema.sql': finalSql
+    };
+    let bundleHtml = compileProjectBundle({ files });
     setAgentStepState('designer', 'done', 'تم البناء ✓');
-    appendAgentMessage('designer', 'تم تصميم وبناء واجهات «' + name + '» (' + Object.keys(files).length + ' ملفات، ' + (bundleHtml.length / 1024).toFixed(1) + ' KB) بتجاوب RTL كامل.', 'تم التسليم للفحص');
+    appendAgentMessage('designer', 'تم بناء «' + name + '» بدفعتين نظيفتين (' + Object.keys(files).length + ' ملفات، ' + (bundleHtml.length / 1024).toFixed(1) + ' KB).', 'تم التسليم للفحص');
 
     // ═══════════════════════════════════════════
-    // الوكيل 3: فاحص الجودة (QA Engineer)
+    // الوكيل 3: فاحص الجودة (إصلاح جراحي لـ app.js فقط لتجنب 413!)
     // ═══════════════════════════════════════════
     setAgentStepState('qa', 'active', 'يفحص الأخطاء والجودة...');
-    setGenProgress(true, 76, '🧪 الوكيل 3/3 (فاحص الجودة): يراجع الكود والأزرار والأخطاء...');
-    const domContract = extractDomContract(bundleHtml);
+    setGenProgress(true, 78, '🧪 الوكيل 3/3 (فاحص الجودة): يفحص الكود والأزرار...');
+    const jsIssues = typeof validateJsModule === 'function' ? validateJsModule(appJs) : [];
     const valIssues = validateGeneratedCode(bundleHtml, '');
-    const lazyIssues = findLazinessIssues(bundleHtml);
-    const allQaIssues = [...new Set([...valIssues, ...lazyIssues])];
+    const lazyIssues = findLazinessIssues(appJs);
+    const allQaIssues = [...new Set([...jsIssues, ...valIssues, ...lazyIssues])];
     let qaFixedCount = 0;
 
-    if (allQaIssues.length > 0) {
-      appendAgentMessage('qa', 'رصدت ' + allQaIssues.length + ' ملاحظة جودة/اختصار:\n- ' + allQaIssues.slice(0, 5).join('\n- ') + '\n\nجارٍ تنفيذ إصلاح فوري وإعادة الفحص...', 'إصلاح مطلوب');
-      const qaFixPrompt = 'أنت «فاحص الجودة (QA Engineer)». راجعت التطبيق التالي ووجدت الأخطاء التالية:\n- '
-        + allQaIssues.join('\n- ')
-        + '\n\nالمعرّفات الأساسية: ' + (domContract.ids.join(', ') || '—')
-        + '\nالدوال المطلوبة: ' + (domContract.handlers.join(', ') || '—')
-        + '\n\nالكود الحالي:\n' + bundleHtml
-        + '\n\nأصلح كل هذه الملاحظات بدقة بدون حذف أو تبسيط أي ميزة أو تبويب، وأعد ملف HTML الكامل فقط (من <!DOCTYPE html> إلى </html>).';
-      const qaFixed = await callGemini(gemKey, qaFixPrompt, Object.assign({
-        signal,
-        onUsedModel: trackModel
-      }, queueFeedback('فاحص الجودة')));
-      if (qaFixed && /<html/i.test(qaFixed)) {
-        bundleHtml = ensureModernUiLibs(qaFixed, useModernUi);
-        files = splitHtmlIntoFiles(bundleHtml);
-        qaFixedCount = allQaIssues.length;
+    if (allQaIssues.length > 0 && appJs.length <= (lowCap ? 5500 : 24000)) {
+      appendAgentMessage('qa', 'رصدت ' + allQaIssues.length + ' ملاحظة جودة:\n- ' + allQaIssues.slice(0, 4).join('\n- ') + '\n\nجارٍ إصلاح جراحي لملف app.js فقط...', 'إصلاح خفيف');
+      try {
+        const qaFixPrompt = 'أصلح هذه الأخطاء في app.js بدون حذف أي ميزة:\n- ' + allQaIssues.slice(0, 6).join('\n- ')
+          + '\nIDs: ' + (domContract.ids.slice(0, 50).join(', ') || '—')
+          + '\napp.js:\n' + appJs
+          + '\nأعد فقط:\n<<<FILE:app.js>>>\n// الكود المصلح\n<<<END:FILE:app.js>>>';
+        const rQa = await callAiWithAutoContinue(gemKey, qaFixPrompt, Object.assign({
+          signal,
+          heavy: true,
+          temperature: 0.1,
+          maxOutputTokens: 16384,
+          maxContinuations: 0,
+          systemPrompt: AGENT_QA_SYS,
+          onUsedModel: trackModel
+        }, queueFeedback('فاحص الجودة')));
+        let fixedJs = parseTaggedBlock(rQa.text, 'FILE:app.js') || stripFence(rQa.text);
+        fixedJs = fixedJs.replace(/^<script[^>]*>/i, '').replace(/<\/script>\s*$/i, '').trim();
+        if (fixedJs && fixedJs.length > 80 && (!validateJsModule || validateJsModule(fixedJs).length <= jsIssues.length)) {
+          appJs = fixedJs;
+          files['app.js'] = appJs;
+          bundleHtml = compileProjectBundle({ files });
+          qaFixedCount = allQaIssues.length;
+        }
+      } catch (qaErr) {
+        logDiag('[Multi-Agent QA] Surgical app.js fix skipped cleanly: ' + qaErr.message);
+        appendAgentMessage('qa', 'تم الاحتفاظ بالنسخة الحالية بعد تعذّر الإصلاح الآلي: ' + qaErr.message, 'تخطّي آمن');
       }
+    } else if (allQaIssues.length > 0) {
+      appendAgentMessage('qa', 'رصدت ' + allQaIssues.length + ' ملاحظة — تم تمريرها لتبويب الفحص (Console) حتى لا يتجاوز حجم الطلب سقف المزوّد المجاني.', 'تم التسجيل');
     }
 
     // تشغيل حلقة الإصلاح الذاتي الصامتة في iframe معزول

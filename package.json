@@ -6,6 +6,7 @@
   "description": "AppForge PRO — modular source build compiling into standalone index.html (GitHub Pages / Capacitor / Safe OTA compatible).",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node scripts/build.mjs --check"
+    "check": "node scripts/build.mjs --check",
+    "test": "node tests/verify.mjs"
   }
 }
