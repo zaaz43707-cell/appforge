@@ -258,8 +258,44 @@ const parsedMessy = sandbox.extractJsonObject(messyJson);
 assert.equal(parsedMessy.summary, 'إضافة فلترة');
 assert.ok(parsedMessy.patch.includes('+b'));
 
-// 8B) core.js seeds valid ISO createdAt timestamps (eliminates Invalid Date) and provides afFormatDate
-assert.ok(compOut.files['core.js'].includes('new Date().toISOString()') && compOut.files['core.js'].includes('function afFormatDate('));
+// Test 8B) core.js seeds valid ISO createdAt timestamps (eliminates Invalid Date) and provides afFormatDate + afGetList
+assert.ok(/"\d{4}-\d{2}-\d{2}T/.test(compOut.files['core.js']), 'core.js must seed ISO createdAt timestamps');
+assert.ok(compOut.files['core.js'].includes('function afFormatDate(') && compOut.files['core.js'].includes('function afGetList('));
 assert.ok(!compOut.files['core.js'].includes('createdAt:new Date().toLocaleDateString'));
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON & ISO Dates.`);
+// Test 9: Custom Domain Data Model & Cross-Screen Shared Contract (PR #33)
+const autoBp = sandbox.buildFallbackBlueprint('وصلة', 'تطبيق أتمتة عربي لربط التطبيقات ومسارات العمل', 'auto99');
+assert.ok(autoBp.stateKeys.flows && autoBp.stateKeys.connectors && autoBp.stateKeys.logs && autoBp.stateKeys.activeFlowId, 'Automation blueprint must use domain stateKeys instead of generic items');
+assert.equal(autoBp.screens.length, 5);
+const autoCore = sandbox.buildComponentCoreJs(autoBp, 'flows', false);
+assert.ok(autoCore.includes('AF_PRIMARY_LIST = "flows"') && autoCore.includes('AF_SEED_STATE'));
+new Function(autoCore);
+
+const capturedScreenPrompts = [];
+sandbox.callAiWithAutoContinue = async (_key, prompt) => {
+  if (prompt.includes('"stateKeys"')) {
+    return {
+      text: JSON.stringify({
+        title: 'وصلة',
+        accent: '#06b6d4',
+        sql: '-- auto',
+        stateKeys: { flows: [{ id: 'f1', title: 'طلب ← تلغرام' }], logs: [] },
+        sharedActions: ['afRunFlow(id)'],
+        screens: [
+          { id: 'builder', label: 'المسارات', icon: 'git-branch', desc: 'بناء', reads: ['flows'], writes: ['flows', 'logs'] },
+          { id: 'logs', label: 'السجل', icon: 'list', desc: 'عرض السجل', reads: ['logs'], writes: ['logs'] }
+        ]
+      })
+    };
+  }
+  capturedScreenPrompts.push(prompt);
+  if (prompt.includes('screen-builder.js')) {
+    return { text: 'window.afRunFlow = function(){ return true; }; window.afRender_builder = function(){ var el=document.getElementById("screen-builder"); if(el) el.innerHTML="ok"; };' };
+  }
+  return { text: 'window.afRender_logs = function(){ var el=document.getElementById("screen-logs"); if(el) el.innerHTML="ok"; };' };
+};
+const domainOut = await sandbox.runComponentByComponentBuild('', { pid: 'd1', name: 'وصلة', desc: 'أتمتة عربية', useModernUi: true });
+assert.ok(domainOut.files['core.js'].includes('"flows"') && domainOut.files['core.js'].includes('"logs"'));
+assert.ok(capturedScreenPrompts[1].includes('afState.flows[]') && capturedScreenPrompts[1].includes('afRunFlow'), 'Second screen must receive shared state contract AND exported functions from earlier screens!');
+
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates & Domain Contract.`);
