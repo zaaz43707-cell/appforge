@@ -35,7 +35,7 @@
   .splash-title{margin-top:12px;font-size:18px;font-weight:800;}
   .splash-sub{margin-top:4px;font-size:11.5px;color:var(--muted);text-align:center;padding:0 16px;}
 
-  .app{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg);}
+  .app{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg);overflow:hidden;}
   header{
     display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
     padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));
@@ -57,13 +57,14 @@
   }
 
   main{
-    flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
-    padding:12px calc(12px + env(safe-area-inset-right)) calc(86px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+    padding:12px calc(12px + env(safe-area-inset-right)) 28px calc(12px + env(safe-area-inset-left));
+    scroll-padding-bottom:28px;
   }
   body.kb-open main{padding-bottom:calc(20px + env(safe-area-inset-bottom));}
-  body.kb-open nav{transform:translateY(120%);pointer-events:none;opacity:0;}
+  body.kb-open nav{display:none!important;}
   .view{display:none;animation:fadeIn .18s ease;}
-  .view.active{display:block;}
+  .view.active{display:block;padding-bottom:12px;}
   @keyframes fadeIn{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
 
   .card{
@@ -199,12 +200,11 @@
   }
 
   nav{
-    position:fixed;bottom:0;left:0;right:0;z-index:100;
+    position:relative;flex-shrink:0;z-index:100;width:100%;
     min-height:66px;height:calc(66px + env(safe-area-inset-bottom));
-    background:rgba(15,23,42,.97);border-top:1px solid var(--line);
+    background:rgba(15,23,42,.98);border-top:1px solid var(--line);
     display:flex;align-items:center;justify-content:space-around;
     padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    transition:transform .2s ease,opacity .2s ease;
   }
   .nav-btn{
     flex:1;height:100%;min-height:52px;padding:6px 4px;background:none;border:none;color:var(--muted);
@@ -410,6 +410,24 @@
     margin-top:6px;padding:7px 9px;border-radius:9px;font-size:11px;line-height:1.45;
     background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.25);color:#bae6fd;
   }
+
+  /* === Multi-Step Pipeline + Lite Model Warning === */
+  .gen-stages{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0 6px;}
+  @media (max-width:380px){.gen-stages{grid-template-columns:1fr;}}
+  .gen-stage{
+    padding:5px 7px;border-radius:8px;font-size:10px;font-weight:700;text-align:center;
+    background:#050914;border:1px solid var(--line);color:var(--muted);transition:.18s;
+  }
+  .gen-stage.active{border-color:var(--accent);color:#67e8f9;background:rgba(6,182,212,.14);}
+  .gen-stage.done{border-color:var(--ok);color:#6ee7b7;background:rgba(16,185,129,.12);}
+  .lite-warn{
+    display:none;margin:8px 0;padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.45;
+    background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.45);color:#fde68a;
+    align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  }
+  .lite-warn.show{display:flex;}
+  .lite-warn strong{color:#fcd34d;}
+  #vStudio > .card:last-child{margin-bottom:20px;}
 </style>
 </head>
 <body style="background:#070b14;color:#f8fafc;margin:0;">
@@ -577,6 +595,14 @@
           <div style="width:100%;height:9px;background:#1e293b;border-radius:99px;overflow:hidden;">
             <div id="genProgressBar" class="gen-bar-anim" style="width:10%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s ease;"></div>
           </div>
+          <div id="genStages" class="gen-stages">
+            <div class="gen-stage" id="genStage1">1. الخطة و SQL</div>
+            <div class="gen-stage" id="genStage2">2. التصميم HTML/CSS</div>
+            <div class="gen-stage" id="genStage3">3. البرمجة app.js</div>
+          </div>
+          <div id="genLiteWarn" class="lite-warn">
+            <span>⚠️ تم استخدام نموذج خفيف (قد تكون النتيجة مبسطة) — أضف مفتاحاً ثانياً أو بدّل المزوّد لنتائج احترافية.</span>
+          </div>
           <div class="gen-meta">
             <span id="genMetaModel">model: —</span>
             <span id="genMetaElapsed">0.0s</span>
@@ -607,6 +633,10 @@
   <button class="btn btn-primary" type="button" onclick="refineActiveProject()" style="width:auto;margin-top:0;padding:8px 14px;white-space:nowrap;">تعديل</button>
 </div>
         <div id="studioStreamStatus" class="dbg-status"></div>
+        <div id="liteModelWarn" class="lite-warn">
+          <span id="liteModelWarnText">⚠️ تم استخدام نموذج خفيف (قد تكون النتيجة مبسطة) — أضف مفتاحاً ثانياً أو بدّل المزوّد لنتائج احترافية.</span>
+          <button type="button" class="btn btn-warn btn-sm" style="width:auto;" onclick="go('vSettings')">⚙️ الإعدادات</button>
+        </div>
 
         <div class="subtabs">
           <button class="subtab active" data-sub="preview" onclick="switchSub('preview')">👁️ معاينة</button>
@@ -2297,7 +2327,65 @@ function stripStringsAndComments(js) {
   });
 }
 
-// === فلتر الجودة الذكي + فحص صيغة JS ===
+// === برومبت نظام صارم ضد الاختصار والكسل (Strict Anti-Laziness System Prompt) ===
+const STRICT_SYSTEM_PROMPT = [
+  'أنت مهندس برمجيات خبير ومطور Full-Stack محترف لبناء تطبيقات وألعاب عربية كاملة بمستوى إنتاجي (Production-Ready).',
+  'قواعد نظام إلزامية لا يجوز مخالفتها تحت أي ظرف:',
+  '1. يُمنع منعاً باتاً كتابة أي تعليقات اختصار أو تخطٍ مثل: // TODO أو // FIXME أو // ... أو /* ... */ أو // rest of code أو // add more here أو "بقية الكود" أو "اختصاراً".',
+  '2. يُمنع تقليص أو حذف أي تبويب أو قسم أو بطاقة أو نموذج أو قالب أو ميزة طلبها المستخدم — نفّذ كل تفصيل بالكامل.',
+  '3. يُمنع إرجاع واجهة شكلية أو أزرار بدون دوال تفاعلية شغالة 100% — كل زر وأيقونة وتبويب وإعداد يجب أن يؤدي وظيفة حقيقية داخل التطبيق.',
+  '4. يُمنع تماماً استخدام alert() أو prompt() أو confirm() أو كلمة "قريباً" — استبدلها دائماً بنوافذ منبثقة (Modal) وتنبيهات (Toast) داخلية.',
+  '5. التزم بالتجاوب الكامل مع Android وiOS والكمبيوتر (viewport-fit=cover، box-sizing:border-box، min-height:100dvh، env(safe-area-inset-*)، وحقول font-size:16px لمنع تكبير iOS).',
+  '6. عند الحاجة للصوت استخدم Web Audio API (AudioContext واحد singleton مع resume) وwindow.speechSynthesis بأمان بدون روابط خارجية هشة.',
+  '7. عند عرض أي بيانات نصية من المستخدم داخل HTML استخدم دالة escapeHtml لمنع XSS.',
+  '8. أعد الكود الكامل المطلوب فقط بالصيغة المحددة بدون مقدمات أو اعتذارات أو شروحات خارجية.'
+].join('\n');
+
+const LITE_MODEL_WARN_MSG = 'تم استخدام نموذج خفيف (قد تكون النتيجة مبسطة) — أضف مفتاحاً ثانياً أو بدّل المزوّد لنتائج احترافية';
+
+function isLiteModel(modelLabel) {
+  return /(?:^|[/:_\-\s])(lite|flash-lite|nano|mini|tiny|flash-8b|1\.7b|3b|7b|8b)(?:[/:_\-\s()]|$)/i.test(String(modelLabel || ''));
+}
+
+function setLiteModelWarning(show, modelLabel) {
+  const txt = '⚠️ ' + LITE_MODEL_WARN_MSG + (modelLabel ? (' · النموذج: ' + modelLabel) : '');
+  const gEl = document.getElementById('genLiteWarn');
+  if (gEl) {
+    gEl.classList.toggle('show', !!show);
+    const sp = gEl.querySelector('span');
+    if (sp) sp.textContent = txt;
+  }
+  const sEl = document.getElementById('liteModelWarn');
+  const sTxt = document.getElementById('liteModelWarnText');
+  if (sEl) sEl.classList.toggle('show', !!show);
+  if (sTxt) sTxt.textContent = txt;
+}
+
+function setGenStageUI(activeStage, doneStages = []) {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById('genStage' + i);
+    if (!el) continue;
+    el.classList.toggle('done', doneStages.includes(i));
+    el.classList.toggle('active', activeStage === i && !doneStages.includes(i));
+  }
+}
+
+function findLazinessIssues(code) {
+  const src = String(code || '');
+  const issues = [];
+  if (/\/\/\s*(?:todo|fixme|\.\.\.|rest\s+of|add\s+more|implement\s+here|your\s+code|باقي\s+الكود|بقية\s+الكود|أكمل\s+هنا|اختصار)/i.test(src)) {
+    issues.push('يحتوي على تعليقات اختصار/كسل ممنوعة (مثل // TODO أو // ...)');
+  }
+  if (/\/\*\s*(?:\.\.\.|todo|fixme|rest\s+of|same\s+as|باقي\s+الكود|بقية\s+الكود|اختصار)/i.test(src)) {
+    issues.push('يحتوي على تعليق كتلة اختصار ممنوع (مثل /* ... */)');
+  }
+  if (/>\s*(?:قريباً|coming\s+soon)\s*</i.test(src)) {
+    issues.push('يحتوي على عناصر غير مكتملة تحمل نص "قريباً"');
+  }
+  return issues;
+}
+
+// === فلتر الجودة الذكي + فحص صيغة JS + منع الكسل ===
 function validateGeneratedCode(txt, finishReason) {
   const issues = [];
   const lower = (txt || '').toLowerCase();
@@ -2306,9 +2394,10 @@ function validateGeneratedCode(txt, finishReason) {
     issues.push('الكود انقطع قبل نهايته </html> بسبب حجمه');
   }
   if (/[\u0400-\u04FF]/.test(txt || "")) issues.push('يحتوي على حروف غريبة/روسية غير مسموحة في الكود');
-if (lower.includes('particlespeeds')) issues.push('استخدام خاصية particleSpeeds غير الموجودة في Phaser 3.60');
-if (/\]\(https?:\/\//i.test(txt || '') || lower.includes('[https://')) issues.push('يحتوي على روابط Markdown مكسورة داخل الكود');
+  if (lower.includes('particlespeeds')) issues.push('استخدام خاصية particleSpeeds غير الموجودة في Phaser 3.60');
+  if (/\]\(https?:\/\//i.test(txt || '') || lower.includes('[https://')) issues.push('يحتوي على روابط Markdown مكسورة داخل الكود');
 
+  findLazinessIssues(txt).forEach(msg => issues.push(msg));
 
   const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
   let m, hasAlert = false, hasPrompt = false, hasConfirm = false;
@@ -2591,6 +2680,18 @@ async function streamGeminiRequest(apiKey, model, bodyObj, opts = {}) {
   }
 }
 
+function buildGeminiRequestBody(bodyObj, opts, tokenCap) {
+  const cloned = Object.assign({}, bodyObj || {});
+  if (opts.useSystemPrompt !== false && !cloned.systemInstruction) {
+    cloned.systemInstruction = { parts: [{ text: STRICT_SYSTEM_PROMPT }] };
+  }
+  const gc = Object.assign({}, cloned.generationConfig || {});
+  const desired = gc.maxOutputTokens || 65536;
+  gc.maxOutputTokens = tokenCap ? Math.min(desired, tokenCap) : desired;
+  cloned.generationConfig = gc;
+  return cloned;
+}
+
 async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {}) {
   const fp = keyFingerprint(apiKey);
   const models = await getCandidateModels(apiKey, !!opts.forceRefreshModels);
@@ -2609,15 +2710,19 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
     }
     const label = keyLabel ? (model + ' (' + keyLabel + ')') : model;
     const callOpts = Object.assign({}, opts, { displayLabel: label });
+    let reqBody = buildGeminiRequestBody(bodyObj, opts, null);
 
     if (useStream) {
       try {
-        const sRes = await streamGeminiRequest(apiKey, model, bodyObj, callOpts);
+        const sRes = await streamGeminiRequest(apiKey, model, reqBody, callOpts);
         saveModelsCache(apiKey, models, model);
+        const isLite = isLiteModel(sRes.model);
+        if (opts.onUsedModel) opts.onUsedModel(label, isLite);
         return {
           provider: 'gemini',
           model: label,
           rawModel: sRes.model,
+          isLite,
           text: sRes.text,
           finishReason: sRes.finishReason,
           streamed: true,
@@ -2642,24 +2747,31 @@ async function generateWithSingleGeminiKey(apiKey, keyLabel, bodyObj, opts = {})
             authErr.status = se.status;
             throw authErr;
           }
-          if (se.status === 400 || se.status === 503) continue;
+          if (se.status === 400) {
+            // Retry safely with lower token cap and without systemInstruction if rejected
+            reqBody = buildGeminiRequestBody(bodyObj, opts, 16384);
+          } else if (se.status === 503) {
+            continue;
+          }
         }
       }
     }
 
-    const sig = combineSignals(opts.signal, 32000);
+    const sig = combineSignals(opts.signal, 55000);
     try {
       if (opts.onModel) opts.onModel(label, false);
       const res = await fetch(
         'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey),
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyObj), signal: sig.signal }
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reqBody), signal: sig.signal }
       );
       if (res.ok) {
         const data = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const finishReason = data?.candidates?.[0]?.finishReason || '';
         saveModelsCache(apiKey, models, model);
-        return { provider: 'gemini', model: label, rawModel: model, text, finishReason, streamed: false, data };
+        const isLite = isLiteModel(model);
+        if (opts.onUsedModel) opts.onUsedModel(label, isLite);
+        return { provider: 'gemini', model: label, rawModel: model, isLite, text, finishReason, streamed: false, data };
       }
       lastErr = 'HTTP ' + res.status + ' (' + label + ')';
       logDiag('Skipped ' + lastErr);
@@ -2719,7 +2831,8 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
     : Array.from(new Set([configuredModel, ...GROQ_FREE_FALLBACK_MODELS].filter(Boolean)));
   const promptText = extractPromptTextFromBody(bodyObj);
   const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
-  const maxTokens = Math.min(isOR ? 16384 : 8192, bodyObj?.generationConfig?.maxOutputTokens || 8192);
+  const requestedMax = bodyObj?.generationConfig?.maxOutputTokens || 65536;
+  const maxTokens = Math.min(isOR ? 32768 : 16384, requestedMax);
   const useStream = opts.stream !== false && typeof ReadableStream !== 'undefined';
 
   let lastErr = '';
@@ -2747,9 +2860,12 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
         throw abortErr;
       }
       const label = (isOR ? 'OR/' : 'Groq/') + model + (keyTag ? ' (' + keyTag + ')' : '');
-      const reqBody = {
+      const messages = opts.useSystemPrompt !== false
+        ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
+        : [{ role: 'user', content: promptText }];
+      let reqBody = {
         model,
-        messages: [{ role: 'user', content: promptText }],
+        messages,
         temperature: temp,
         max_tokens: maxTokens,
         stream: useStream
@@ -2794,10 +2910,13 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
             }
           }
           if (!fullText) throw new Error('EMPTY_STREAM');
+          const isLite = isLiteModel(model);
+          if (opts.onUsedModel) opts.onUsedModel(label, isLite);
           return {
             provider,
             model: label,
             rawModel: model,
+            isLite,
             text: fullText,
             finishReason,
             streamed: true,
@@ -2822,7 +2941,11 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
               }
               continue;
             }
-            if (se.status === 400 || se.status === 503) continue;
+            if (se.status === 400) {
+              reqBody = Object.assign({}, reqBody, { max_tokens: Math.min(maxTokens, 8192) });
+            } else if (se.status === 503) {
+              continue;
+            }
           }
         } finally {
           sig.cleanup();
@@ -2830,7 +2953,7 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
       }
 
       // Non-streaming fallback
-      const sig = combineSignals(opts.signal, 38000);
+      const sig = combineSignals(opts.signal, 55000);
       try {
         if (opts.onModel) opts.onModel(label, false);
         const res = await fetch(endpoint, {
@@ -2844,10 +2967,13 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
           const text = data?.choices?.[0]?.message?.content || '';
           const fr = data?.choices?.[0]?.finish_reason === 'length' ? 'MAX_TOKENS' : 'STOP';
           if (!text) throw new Error('رد فارغ من ' + label);
+          const isLite = isLiteModel(model);
+          if (opts.onUsedModel) opts.onUsedModel(label, isLite);
           return {
             provider,
             model: label,
             rawModel: model,
+            isLite,
             text,
             finishReason: fr,
             streamed: false,
@@ -2923,10 +3049,90 @@ async function generateWithFallback(apiKey, bodyObj, opts = {}) {
   throw new Error(errors.length ? errors.join(' | ') : 'أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
 }
 
-// === توليد الكود مع إعادة المحاولة والتصحيح التلقائي والبث الحي ===
+// === دمج الإكمال التلقائي بدون تكرار الأجزاء ===
+function stitchContinuation(baseText, additionText) {
+  const base = String(baseText || '');
+  let add = String(additionText || '')
+    .replace(/^```(?:html|css|js|javascript|sql|markdown|md)?\s*/i, '')
+    .replace(/\s*```$/i, '');
+  if (!add) return base;
+  const maxOverlap = Math.min(400, base.length, add.length);
+  for (let len = maxOverlap; len >= 18; len--) {
+    if (base.endsWith(add.slice(0, len))) {
+      return base + add.slice(len);
+    }
+  }
+  return base + add;
+}
+
+// === استدعاء AI بسقف أقصى للمخرجات (65536) وإكمال تلقائي (Auto-Continue) عند الانقطاع ===
+async function callAiWithAutoContinue(apiKey, prompt, opts = {}) {
+  const maxContinuations = typeof opts.maxContinuations === 'number' ? opts.maxContinuations : 2;
+  const maxOut = opts.maxOutputTokens || 65536;
+  const temp = typeof opts.temperature === 'number' ? opts.temperature : 0.25;
+  let lastModel = '';
+  let usedLite = false;
+  let lastFinish = '';
+  let anyStreamed = false;
+
+  const firstRes = await generateWithFallback(apiKey, {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { temperature: temp, maxOutputTokens: maxOut }
+  }, opts);
+
+  let accumulated = String(firstRes.text || '');
+  lastModel = firstRes.model || '';
+  usedLite = !!firstRes.isLite || isLiteModel(firstRes.rawModel || firstRes.model);
+  lastFinish = firstRes.finishReason || '';
+  anyStreamed = !!firstRes.streamed;
+
+  let continuations = 0;
+  while (continuations < maxContinuations) {
+    if (opts.signal && opts.signal.aborted) {
+      const abortErr = new Error('تم إيقاف التوليد');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+    const truncatedByLimit = lastFinish === 'MAX_TOKENS' || lastFinish === 'length';
+    const incompleteByCheck = typeof opts.isComplete === 'function' ? !opts.isComplete(accumulated, lastFinish) : false;
+    if (!truncatedByLimit && !incompleteByCheck) break;
+
+    continuations++;
+    logDiag('Auto-Continue (' + continuations + '/' + maxContinuations + ') triggered (finish=' + (lastFinish || 'incomplete') + ', len=' + accumulated.length + ')');
+    if (opts.onContinue) opts.onContinue(continuations, maxContinuations, accumulated.length);
+    const tail = accumulated.slice(-900);
+    const contPrompt = 'توقف المخرج قبل نهايته. أكمل الكود مباشرةً من بعد آخر سطر بالضبط بدون إعادة ما سبق، وبدون أي شرح أو مقدمات أو ```:\n\nآخر جزء من المخرج:\n' + tail;
+    const baseSnapshot = accumulated;
+    const contOpts = Object.assign({}, opts, {
+      onChunk: opts.onChunk ? (chunkTxt, added, m) => opts.onChunk(stitchContinuation(baseSnapshot, chunkTxt), added, m) : undefined
+    });
+    const contRes = await generateWithFallback(apiKey, {
+      contents: [{ parts: [{ text: contPrompt }] }],
+      generationConfig: { temperature: 0.15, maxOutputTokens: maxOut }
+    }, contOpts);
+    accumulated = stitchContinuation(accumulated, contRes.text || '');
+    lastModel = contRes.model || lastModel;
+    if (contRes.isLite || isLiteModel(contRes.rawModel || contRes.model)) usedLite = true;
+    lastFinish = contRes.finishReason || '';
+    if (contRes.streamed) anyStreamed = true;
+  }
+
+  return {
+    text: accumulated,
+    model: lastModel,
+    isLite: usedLite,
+    finishReason: lastFinish,
+    streamed: anyStreamed,
+    continuations
+  };
+}
+
+// === توليد الكود مع إعادة المحاولة والتصحيح التلقائي والبث الحي + الإكمال التلقائي ===
 async function callGemini(apiKey, prompt, opts = {}) {
   let currentPrompt = prompt;
   let lastErr = '';
+  let usedModel = '';
+  let usedLite = false;
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (opts.signal && opts.signal.aborted) {
       const abortErr = new Error('تم إيقاف التوليد');
@@ -2934,16 +3140,20 @@ async function callGemini(apiKey, prompt, opts = {}) {
       throw abortErr;
     }
     if (opts.onAttempt) opts.onAttempt(attempt);
-    const { model, text, finishReason, streamed } = await generateWithFallback(apiKey, {
-      contents: [{ parts: [{ text: currentPrompt }] }],
-      generationConfig: { temperature: attempt === 1 ? 0.3 : 0.15, maxOutputTokens: 16384 }
-    }, opts);
-    logDiag('Attempt ' + attempt + ' generated with ' + model + (streamed ? ' (SSE stream)' : ''));
-    let txt = String(text || '');
+    const res = await callAiWithAutoContinue(apiKey, currentPrompt, Object.assign({}, opts, {
+      temperature: attempt === 1 ? 0.25 : 0.15,
+      maxOutputTokens: 65536,
+      isComplete: (t) => /<\/html>/i.test(t)
+    }));
+    usedModel = res.model;
+    usedLite = !!res.isLite;
+    logDiag('Attempt ' + attempt + ' generated with ' + res.model + (res.streamed ? ' (SSE stream)' : '') + (res.continuations ? ' (continued x' + res.continuations + ')' : ''));
+    let txt = String(res.text || '');
     txt = txt.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-    const finish = finishReason || '';
-    const issues = validateGeneratedCode(txt, finish);
+    const issues = validateGeneratedCode(txt, res.finishReason || '');
     if (issues.length === 0) {
+      setLiteModelWarning(usedLite, usedModel);
+      if (usedLite) toast('⚠️ ' + LITE_MODEL_WARN_MSG);
       logDiag('Auto-Validator & Syntax PASSED (attempt ' + attempt + ')');
       return txt;
     }
@@ -2951,7 +3161,7 @@ async function callGemini(apiKey, prompt, opts = {}) {
     logDiag('Validator FAILED (attempt ' + attempt + '): ' + lastErr);
     if (attempt < 2) {
       toast('🔄 جارٍ التصحيح التلقائي لضمان عمل كل الأزرار...');
-      currentPrompt = 'الكود السابق فشل في فحص الجودة للأسباب التالية:\n- ' + issues.join('\n- ') + '\n\nأعد كتابة ملف HTML الكامل (من <!DOCTYPE html> إلى </html>) بعد إصلاح كل الأخطاء تماماً وبدون أي alert/prompt/confirm أو أزرار شكلية:\n\nالطلب الأصلي:\n' + prompt;
+      currentPrompt = 'الكود السابق فشل في فحص الجودة للأسباب التالية:\n- ' + issues.join('\n- ') + '\n\nأعد كتابة ملف HTML الكامل (من <!DOCTYPE html> إلى </html>) بعد إصلاح كل الأخطاء تماماً وبدون أي تعليقات اختصار أو alert/prompt/confirm أو أزرار شكلية:\n\nالطلب الأصلي:\n' + prompt;
     }
   }
   throw new Error('فشل فحص الجودة بعد محاولتين: ' + lastErr);
@@ -3508,7 +3718,7 @@ async function generateSmartSqlWithAI() {
       + '\nاسم المشروع: ' + activeProject.name + '\nالوصف: ' + (activeProject.desc || '') + '\nالكود:\n' + bundle;
     const { text } = await generateWithFallback(gemKey, {
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 2048 }
+      generationConfig: { temperature: 0.2, maxOutputTokens: 8192 }
     }, { stream: false });
     const sqlClean = String(text || '').replace(/^```sql\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
     if (!/CREATE\s+TABLE/i.test(sqlClean)) throw new Error('لم يُرجِع الذكاء الاصطناعي أوامر CREATE TABLE صالحة');
@@ -3797,6 +4007,286 @@ function cancelActiveGeneration() {
   }
 }
 
+// === نظام البناء على 3 مراحل متتالية (Multi-Step Generation Pipeline) ===
+function stripFence(txt) {
+  return String(txt || '').replace(/^```[a-z0-9_-]*\s*/i, '').replace(/\s*```$/i, '').trim();
+}
+
+function parseTaggedBlock(raw, tag) {
+  const s = String(raw || '');
+  const startMarker = '<<<' + tag + '>>>';
+  const startIdx = s.indexOf(startMarker);
+  if (startIdx === -1) return '';
+  const bodyStart = startIdx + startMarker.length;
+  const endMarker = '<<<END:' + tag + '>>>';
+  let endIdx = s.indexOf(endMarker, bodyStart);
+  if (endIdx === -1) endIdx = s.indexOf('<<<END>>>', bodyStart);
+  if (endIdx === -1) {
+    const nextTag = s.indexOf('<<<', bodyStart);
+    endIdx = nextTag !== -1 ? nextTag : s.length;
+  }
+  return stripFence(s.slice(bodyStart, endIdx));
+}
+
+function parseStage2DesignOutput(rawText) {
+  const raw = String(rawText || '');
+  let html = parseTaggedBlock(raw, 'FILE:index.html');
+  let css = parseTaggedBlock(raw, 'FILE:style.css');
+
+  if (!html) {
+    const mHtml = raw.match(/```html\s*([\s\S]*?)```/i);
+    if (mHtml) html = mHtml[1].trim();
+  }
+  if (!css) {
+    const mCss = raw.match(/```css\s*([\s\S]*?)```/i);
+    if (mCss) css = mCss[1].trim();
+  }
+  if (!html && /<html[\s>]/i.test(raw)) {
+    const parts = splitHtmlIntoFiles(stripFence(raw));
+    html = parts['index.html'] || '';
+    if (!css) css = parts['style.css'] || '';
+  }
+  return { html: String(html || '').trim(), css: String(css || '').trim() };
+}
+
+function ensureLinkedAssets(html, hasCss, hasJs) {
+  let out = String(html || '');
+  if (hasCss && !/href=["'](?:\.\/)?style\.css["']/i.test(out)) {
+    const linkTag = '<link rel="stylesheet" href="style.css">';
+    if (/<\/head>/i.test(out)) out = out.replace(/<\/head>/i, () => linkTag + '\n</head>');
+    else out = linkTag + '\n' + out;
+  }
+  if (hasJs && !/src=["'](?:\.\/)?app\.js["']/i.test(out)) {
+    const scriptTag = '<script src="app.js" defer><\/script>';
+    if (/<\/body>/i.test(out)) out = out.replace(/<\/body>/i, () => scriptTag + '\n</body>');
+    else out = out + '\n' + scriptTag;
+  }
+  return out;
+}
+
+function extractDomContract(html) {
+  const src = String(html || '');
+  const ids = [];
+  const idSeen = new Set();
+  const idRe = /\bid\s*=\s*["']([^"']+)["']/gi;
+  let m;
+  while ((m = idRe.exec(src)) !== null) {
+    if (!idSeen.has(m[1])) { idSeen.add(m[1]); ids.push(m[1]); }
+  }
+  const fns = [];
+  const fnSeen = new Set();
+  const builtIns = new Set(['if', 'event', 'this', 'window', 'document', 'console', 'return', 'true', 'false', 'null']);
+  const hRe = /\bon(?:click|input|change|submit)\s*=\s*["']([^"']+)["']/gi;
+  while ((m = hRe.exec(src)) !== null) {
+    const fnRe = /(?:^|[;({!\s&|?,:])([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(/g;
+    let fm;
+    while ((fm = fnRe.exec(m[1])) !== null) {
+      const fn = fm[1];
+      if (!builtIns.has(fn) && !fnSeen.has(fn)) { fnSeen.add(fn); fns.push(fn); }
+    }
+  }
+  return { ids: ids.slice(0, 120), handlers: fns.slice(0, 80) };
+}
+
+function validateJsModule(jsCode) {
+  const issues = [];
+  const code = String(jsCode || '').trim();
+  if (!code || code.length < 80) {
+    issues.push('ملف app.js فارغ أو مختصر جداً');
+    return issues;
+  }
+  const cleaned = stripStringsAndComments(code);
+  if (/\balert\s*\(/i.test(cleaned)) issues.push('استخدام alert() الممنوعة — استبدلها بنافذة Modal داخلية');
+  if (/\bprompt\s*\(/i.test(cleaned)) issues.push('استخدام prompt() الممنوعة — استبدلها بحقل إدخال داخل Modal');
+  if (/\bconfirm\s*\(/i.test(cleaned)) issues.push('استخدام confirm() الممنوعة — استبدلها بنافذة تأكيد Modal');
+  if (/[\u0400-\u04FF]/.test(code)) issues.push('يحتوي app.js على حروف غريبة/روسية');
+  findLazinessIssues(code).forEach(msg => issues.push(msg));
+  try {
+    new Function(code);
+  } catch (synErr) {
+    issues.push('خطأ Syntax في app.js: ' + synErr.message);
+  }
+  return issues;
+}
+
+function hasBalancedBracesRough(code) {
+  const cleaned = stripStringsAndComments(String(code || ''));
+  let depth = 0;
+  for (let i = 0; i < cleaned.length; i++) {
+    if (cleaned[i] === '{') depth++;
+    else if (cleaned[i] === '}') depth--;
+  }
+  return depth === 0 && cleaned.includes('{');
+}
+
+async function runMultiStepGeneration(gemKey, ctx, cb = {}) {
+  const stageModels = [];
+  let usedLite = false;
+  let lastModel = '';
+  const trackModel = (m, isLite) => {
+    lastModel = m || lastModel;
+    if (isLite || isLiteModel(m)) {
+      usedLite = true;
+      setLiteModelWarning(true, m);
+    }
+    if (cb.onUsedModel) cb.onUsedModel(m, isLite);
+  };
+  const baseOpts = {
+    signal: ctx.signal,
+    onModel: cb.onModel,
+    onChunk: cb.onChunk,
+    onContinue: cb.onContinue,
+    onUsedModel: trackModel
+  };
+
+  // --- المرحلة 1/3: خطة الميزات وهيكل المشروع + schema.sql ---
+  setGenStageUI(1, []);
+  if (cb.onStage) cb.onStage(1, 10, 'المرحلة 1/3: تخطيط هيكل المشروع والميزات وملف schema.sql...');
+  let planText = '';
+  let finalSql = ctx.defaultSql;
+  try {
+    const p1 = 'أنت مهندس معماري برمجي. أنتج خطة تنفيذية دقيقة ومختصرة لمشروع ويب عربي + مخطط SQL.\n'
+      + 'المشروع: ' + ctx.name + '\n'
+      + 'القالب: ' + ctx.preset + '\n'
+      + 'النوع: ' + ctx.domain + '\n'
+      + 'المحرك: ' + ctx.engine + '\n'
+      + 'ربط Supabase: ' + (ctx.useSupabase ? 'مفعّل' : 'غير مفعّل') + (ctx.useAuth ? ' مع تسجيل دخول' : '') + '\n'
+      + (ctx.style ? 'طراز التصميم: ' + ctx.style + '\n' : '')
+      + 'وصف المستخدم: ' + ctx.desc + '\n\n'
+      + 'أعد النتيجة بهذه الصيغة الحرفية فقط:\n'
+      + '<<<PLAN>>>\n'
+      + '- قائمة جميع الشاشات/التبويبات المطلوبة بدون اختصار\n'
+      + '- قائمة البطاقات والنماذج والنوافذ المنبثقة (Modals)\n'
+      + '- قائمة جميع الأزرار والدوال التفاعلية المطلوبة\n'
+      + '- نموذج البيانات ومفاتيح localStorage ببادئة app_' + ctx.pid + '_\n'
+      + '<<<END:PLAN>>>\n'
+      + '<<<SQL>>>\n'
+      + (ctx.useSupabase ? ('مخطط PostgreSQL كامل مع CREATE TABLE IF NOT EXISTS وENABLE ROW LEVEL SECURITY وسياسات RLS' + (ctx.useAuth ? ' مرتبطة بـ auth.uid()' : '')) : '-- Local-first app (يمكنك إبقاء هذا التعليق أو كتابة جدول احتياطي)')
+      + '\n<<<END:SQL>>>';
+    const r1 = await callAiWithAutoContinue(gemKey, p1, Object.assign({}, baseOpts, {
+      temperature: 0.2,
+      maxOutputTokens: 8192,
+      maxContinuations: 1,
+      isComplete: (t) => t.includes('<<<END:SQL>>>') || t.includes('<<<PLAN>>>')
+    }));
+    stageModels.push('1:' + r1.model);
+    planText = parseTaggedBlock(r1.text, 'PLAN') || stripFence(r1.text).slice(0, 2500);
+    const sqlCandidate = parseTaggedBlock(r1.text, 'SQL');
+    if (sqlCandidate && /CREATE\s+TABLE/i.test(sqlCandidate)) {
+      finalSql = sqlCandidate;
+    }
+    logDiag('Stage 1/3 complete (' + r1.model + ', plan=' + planText.length + ' chars)');
+  } catch (e1) {
+    if (e1 && e1.name === 'AbortError') throw e1;
+    logDiag('Stage 1/3 soft fallback: ' + e1.message);
+    planText = 'مشروع: ' + ctx.name + '\nالوصف: ' + ctx.desc + '\nالنوع: ' + ctx.domain + '\nالمحرك: ' + ctx.engine;
+  }
+
+  const primaryTable = extractPrimaryTableName(finalSql) || ctx.primaryTable || 'items';
+
+  // --- المرحلة 2/3: ملفات التصميم الكاملة (index.html + style.css) ---
+  setGenStageUI(2, [1]);
+  if (cb.onStage) cb.onStage(2, 34, 'المرحلة 2/3: بناء التصميم الكامل (index.html + style.css) بدون اختصار...');
+  const p2 = 'أنت مصمم واجهات محترف. ابنِ التصميم الكامل للتطبيق بناءً على الخطة التالية، بدون أي اختصار أو تقليص لعدد التبويبات أو البطاقات أو النماذج:\n\n'
+    + '=== خطة المشروع ===\n' + planText + '\n\n'
+    + '=== مواصفات التصميم ===\n'
+    + '- اسم المشروع: ' + ctx.name + '\n'
+    + '- فكرة المستخدم الكاملة: ' + ctx.desc + '\n'
+    + '- اللغة: العربية بالكامل (lang="ar" dir="rtl")\n'
+    + '- الثيم: ' + (ctx.style || 'داكن أنيق (#070b14) ببطاقات (#0f172a) وأكسنت سماوي (#06b6d4)') + '\n'
+    + '- التجاوب: viewport-fit=cover، min-height:100dvh، env(safe-area-inset-top/bottom/left/right)، input/select/textarea font-size:16px لمنع التكبير التلقائي في iOS.\n'
+    + '- ضع جميع الشاشات والأقسام والتبويبات والبطاقات والنماذج والنوافذ المنبثقة (Modals) وحالات الفراغ في index.html بمعرّفات id واضحة.\n'
+    + '- اربط <link rel="stylesheet" href="style.css"> داخل <head> و <script src="app.js" defer><\/script> قبل </body>.\n'
+    + '- لا تكتب كود JavaScript التفاعلي هنا (سنولده كاملاً في المرحلة الثالثة)، لكن ضع onclick/ids الواضحة.\n'
+    + (ctx.preset === 'game2d' || ctx.engine === 'phaser' ? '- ضع <canvas id="gameCanvas"> متجاوب مع HUD للنقاط وأزرار تحكم باللمس وشاشة بداية/إعادة اللعب.\n' : '')
+    + '\nممنوع تماماً تعليقات مثل /* ... */ أو // TODO أو حذف أي قسم.\n'
+    + 'أعد الملفين بهذه الصيغة الحرفية فقط:\n'
+    + '<<<FILE:index.html>>>\n<!DOCTYPE html>...\n<<<END:FILE:index.html>>>\n'
+    + '<<<FILE:style.css>>>\n/* كل التنسيقات الكاملة */\n<<<END:FILE:style.css>>>';
+
+  const r2 = await callAiWithAutoContinue(gemKey, p2, Object.assign({}, baseOpts, {
+    temperature: 0.25,
+    maxOutputTokens: 65536,
+    maxContinuations: 2,
+    isComplete: (t) => t.includes('<<<END:FILE:style.css>>>') || (/<\/html>/i.test(t) && (t.includes('<<<FILE:style.css>>>') || /<style/i.test(t)))
+  }));
+  stageModels.push('2:' + r2.model);
+  let design = parseStage2DesignOutput(r2.text);
+  if (!design.html || !/<body/i.test(design.html)) {
+    throw new Error('المرحلة 2/3 لم تُرجِع بنية HTML كاملة');
+  }
+  design.html = ensureLinkedAssets(design.html, true, true);
+  logDiag('Stage 2/3 complete (' + r2.model + ', html=' + design.html.length + ', css=' + design.css.length + ')');
+
+  // --- المرحلة 3/3: ملف البرمجة الكامل (app.js) لربط كل زر وميزة ---
+  setGenStageUI(3, [1, 2]);
+  if (cb.onStage) cb.onStage(3, 66, 'المرحلة 3/3: كتابة المنطق الكامل (app.js) وربط جميع الأزرار...');
+  const contract = extractDomContract(design.html);
+  const sbRule = ctx.useSupabase
+    ? ('- قاعدة بيانات Supabase مفعّلة: استخدم window.afDB.table("' + primaryTable + '") بالدوال async: list() و add(row) و update(id, patch) و remove(id) (تعود تلقائياً لـ localStorage عند عدم الاتصال).' + (ctx.useAuth ? ' واستخدم window.afAuth (signUp/signIn/signOut/getUser) لشاشة الحساب.' : '') + '\n')
+    : '- الحفظ المحلي: احفظ جميع البيانات في localStorage باستخدام البادئة app_' + ctx.pid + '_ (مع JSON.parse محمي بـ try/catch).\n';
+
+  let p3 = 'أنت مهندس JavaScript محترف. اكتب ملف app.js الكامل 100% لربط EVERY عنصر وزر وتبويب ونموذج وModal داخل index.html بدون أي اختصار أو // TODO:\n\n'
+    + '=== خطة المشروع ===\n' + planText + '\n\n'
+    + '=== عقد العناصر (DOM Contract) المستخرج من index.html ===\n'
+    + 'المعرّفات (IDs): ' + (contract.ids.join(', ') || 'لا يوجد') + '\n'
+    + 'الدوال المطلوبة (inline handlers): ' + (contract.handlers.join(', ') || 'اربط عبر addEventListener') + '\n\n'
+    + '=== قواعد إلزامية ===\n'
+    + sbRule
+    + '- ممنوع تماماً alert() أو prompt() أو confirm() — استخدم Modals وتنبيهات Toast داخلية.\n'
+    + '- ممنوع تعليقات الكسل مثل // TODO أو // ... أو ترك أي دالة فارغة.\n'
+    + '- استخدم escapeHtml() عند عرض أي نصوص من المستخدم داخل innerHTML.\n'
+    + '- إذا احتجت للصوت: أنشئ AudioContext واحد (singleton) مع resume() داخل تفاعل المستخدم، وللنطق استخدم speechSynthesis بانتظار 80ms بعد cancel().\n'
+    + '- تأكد من التوافق مع التحميل عبر DOMContentLoaded وتضمين بيانات تجريبية أولية مفيدة عند أول فتح حتى لا يبدو التطبيق فارغاً.\n'
+    + (ctx.preset === 'game2d' || ctx.engine === 'phaser' ? '- ابنِ حلقة اللعبة كاملة بـ requestAnimationFrame، تحكم باللمس والفأرة ولوحة المفاتيح، ضبط مقاس canvas عند resize، ونظام نقاط وإعادة اللعب.\n' : '')
+    + '\nأعد كود JavaScript الصافي فقط لملف app.js بدون وسوم <script> وبدون أي شرح أو Markdown:\n'
+    + '<<<FILE:app.js>>>\n/* كود app.js الكامل */\n<<<END:FILE:app.js>>>';
+
+  let appJs = '';
+  let lastJsIssues = [];
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const r3 = await callAiWithAutoContinue(gemKey, p3, Object.assign({}, baseOpts, {
+      temperature: attempt === 1 ? 0.2 : 0.1,
+      maxOutputTokens: 65536,
+      maxContinuations: 2,
+      isComplete: (t) => t.includes('<<<END:FILE:app.js>>>') || hasBalancedBracesRough(stripFence(parseTaggedBlock(t, 'FILE:app.js') || t))
+    }));
+    stageModels.push('3.' + attempt + ':' + r3.model);
+    let candidate = parseTaggedBlock(r3.text, 'FILE:app.js') || stripFence(r3.text);
+    candidate = candidate.replace(/^<script[^>]*>/i, '').replace(/<\/script>\s*$/i, '').trim();
+    lastJsIssues = validateJsModule(candidate);
+    appJs = candidate;
+    if (lastJsIssues.length === 0) {
+      logDiag('Stage 3/3 complete & JS PASSED (' + r3.model + ', ' + appJs.length + ' chars)');
+      break;
+    }
+    logDiag('Stage 3/3 attempt ' + attempt + ' issues: ' + lastJsIssues.join(' | '));
+    if (attempt < 2) {
+      p3 = 'الكود السابق لملف app.js احتوى على الأخطاء التالية:\n- ' + lastJsIssues.join('\n- ')
+        + '\n\nأعد كتابة ملف app.js كاملاً من الصفر بدون أي تعليقات اختصار وبدون alert/prompt/confirm وبصيغة JavaScript سليمة 100%.\n'
+        + 'المعرّفات: ' + contract.ids.join(', ') + '\nالدوال: ' + contract.handlers.join(', ');
+    }
+  }
+  if (lastJsIssues.length > 0 && /Syntax/.test(lastJsIssues.join(' '))) {
+    throw new Error('فشل التحقق من صيغة app.js: ' + lastJsIssues.join(' | '));
+  }
+
+  setGenStageUI(0, [1, 2, 3]);
+  return {
+    files: {
+      'index.html': design.html,
+      'style.css': design.css || '/* AppForge generated styles */\n*{box-sizing:border-box;}body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;}',
+      'app.js': appJs,
+      'PLAN.md': planText
+    },
+    sql: finalSql,
+    plan: planText,
+    usedModel: lastModel,
+    usedLite,
+    stageModels
+  };
+}
+
 async function generateProject() {
   if (activeGenController) return toast('يوجد توليد جارٍ حالياً — انتظر أو اضغط إيقاف');
   const name = document.getElementById('pName').value.trim() || 'مشروع جديد';
@@ -3808,8 +4298,8 @@ async function generateProject() {
   const domain = detectDomain(rawDomain, desc, name);
   const gemKey = document.getElementById('geminiKey').value.trim();
   const pid = 'p_' + Date.now();
-  const sqlText = buildSQL(domain, name, { useSupabase, useAuth });
-  const primaryTable = extractPrimaryTableName(sqlText);
+  const defaultSql = buildSQL(domain, name, { useSupabase, useAuth });
+  const primaryTable = extractPrimaryTableName(defaultSql);
 
   const metaModel = document.getElementById('genMetaModel');
   const metaElapsed = document.getElementById('genMetaElapsed');
@@ -3825,27 +4315,36 @@ async function generateProject() {
   if (metaElapsed) metaElapsed.textContent = '0.0s';
   if (metaSize) metaSize.textContent = '0 chars';
   if (liveEl) liveEl.textContent = '';
+  setLiteModelWarning(false, '');
+  setGenStageUI(0, []);
 
-  setGenProgress(true, 10, 'جارٍ تحليل الفكرة وتجهيز الهيكل...');
+  setGenProgress(true, 6, 'جارٍ بدء نظام البناء الاحترافي (3 مراحل)...');
   let code = '';
+  let files = null;
+  let sqlText = defaultSql;
+  let planText = '';
+  let usedModel = '';
+  let usedLite = false;
   let source = 'offline';
   let cancelled = false;
 
   if (hasAnyAiKey() && desc) {
     if (cancelBtn) cancelBtn.style.display = '';
     activeGenController = new AbortController();
-    toast('⚡ جارٍ البناء السريع بالبث الحي...');
+    toast('⚡ جارٍ البناء على 3 مراحل متتالية بدون اختصار...');
     let rafId = null;
     let latestText = '';
     let activeModel = '';
+    let stageBasePct = 10;
+    let stageSpanPct = 22;
+    let stageLabel = 'المرحلة 1/3';
     const flushStreamUI = () => {
       rafId = null;
       const len = latestText.length;
       const lines = len ? (latestText.match(/\n/g) || []).length + 1 : 0;
       const kb = (len / 1024).toFixed(1);
-      // Smooth asymptotic progress from 25% -> 90% based on real streamed volume
-      const pct = Math.min(90, 25 + Math.round(65 * (1 - Math.exp(-len / 5500))));
-      setGenProgress(true, pct, 'جارٍ كتابة الكود مباشرةً (' + lines + ' سطر)...');
+      const pct = Math.min(stageBasePct + stageSpanPct, stageBasePct + Math.round(stageSpanPct * (1 - Math.exp(-len / 4500))));
+      setGenProgress(true, pct, stageLabel + ' · (' + lines + ' سطر)...');
       if (metaSize) metaSize.textContent = kb + ' KB · ' + len + ' chars';
       if (metaModel && activeModel) metaModel.textContent = 'model: ' + activeModel;
       if (liveEl && streamPreviewOpen) {
@@ -3854,26 +4353,31 @@ async function generateProject() {
       }
     };
     try {
-      const sbPromptRule = useSupabase
-        ? '8. قاعدة بيانات Supabase: اربط عمليات الحفظ والقراءة والتعديل والحذف باستخدام window.afDB.table(\'' + (primaryTable || 'items') + '\') بالدوال async: list() و add(row) و update(id, patch) و remove(id) (هذه الطبقة تتصل بـ Supabase تلقائياً وتعود إلى localStorage عند انقطاع الاتصال).' + (useAuth ? ' وفعّل شاشة تسجيل الدخول/إنشاء الحساب باستخدام window.afAuth (signUp/signIn/signOut/getUser).\n' : '\n')
-        : '';
-      const gamePromptRule = (selectedPreset === 'game2d' || selectedEngine === 'phaser')
-        ? '9. قالب لعبة 2D: استخدم عنصر <canvas> متجاوب يملأ الشاشة بأمان (مع مراعاة safe-area)، حلقة حركة سلسة عبر requestAnimationFrame، تحكم باللمس والفأرة ولوحة المفاتيح، شاشة نقاط واضحة (Score) وزر إعادة اللعب الفوري (Restart) عند الخسارة.\n'
-        : '';
-      const prompt = 'أنت مبرمج تطبيقات ويب محترف. اكتب ملف HTML واحد كامل ومتكامل (HTML + CSS + JS) باللغة العربية (dir="rtl") وثيم داكن (#070b14).\nقواعد إلزامية لا يجوز مخالفتها:\n1. ممنوع تماماً استخدام alert() أو prompt() أو confirm() في أي مكان.\n2. ممنوع أي زر شكلي أو مؤقت (placeholder) أو نص مثل "قريباً".\n3. كل زر وأيقونة وتبويب وإعداد يجب أن يفتح نافذة منبثقة (Modal) أو صفحة داخلية حقيقية تعمل فعلياً.\n4. احفظ كل البيانات في localStorage باستخدام البادئة app_' + pid + '_ حتى لا تتداخل بيانات المشاريع.\n5. الصوت والنطق (إلزامي عند الحاجة لأي صوت في أي مجال): لا تعتمد على روابط صوت خارجية قد تفشل. للنطق والكلام بأي لغة استخدم window.speechSynthesis مع اختيار الصوت المناسب عبر getVoices() وانتظار voiceschanged عند الحاجة، وبعد cancel() انتظر 80ms عبر setTimeout قبل speak() مع استدعاء resume() إذا كان متوقفاً مؤقتاً، وللمؤثرات الصوتية استخدم Web Audio API بإنشاء AudioContext واحد يُعاد استخدامه (singleton) مع استدعاء audioCtx.resume() عندما تكون state === "suspended" داخل حدث تفاعل المستخدم، وأضف playsinline لأي وسم audio/video.\n6. التجاوب التام مع كل الأجهزة (Android / iPhone / Tablet): صمّم الواجهة لتعمل على جميع المقاسات بدون تداخل أو قصّ. استخدم viewport-fit=cover و box-sizing:border-box و min-height:100dvh و overflow-y:auto و padding-top/bottom بـ env(safe-area-inset-top/bottom) واجعل البطاقات والأزرار مرنة (max-width:100%, width:100% عند الحاجة) و font-size:16px للحقول لتجنب التكبير التلقائي في iOS.\n7. التنقل والرجوع: كل شاشة أو نافذة داخلية يجب أن تحتوي على زر رجوع/إغلاق واضح داخل التطبيق بالإضافة إلى دعم زر الرجوع في الهاتف.\n' + sbPromptRule + gamePromptRule + 'اسم المشروع: ' + name + '\nالقالب المختار: ' + selectedPreset + '\nالنوع: ' + domain + '\nالمحرك: ' + selectedEngine + '\nالفكرة: ' + desc + '\nأعد ملف HTML الكامل فقط بدون أي شرح.' + (pStyleVal ? ' طراز التصميم: ' + pStyleVal : '');
-      const firstGemKey = getGeminiKeys(gemKey)[0] || '';
-      const cached = firstGemKey ? loadModelsCache(firstGemKey) : null;
-      const firstProv = getFallbackProviderOrder().find(p => getProviderKeys(p).length > 0) || 'gemini';
-      setGenProgress(true, 18, firstProv === 'gemini' && cached ? ('الاتصال المباشر بـ ' + (cached.preferred || cached.models[0]) + '...') : ('اكتشاف أسرع نموذج متاح (' + firstProv + ')...'));
-      code = await callGemini(gemKey, prompt, {
-        signal: activeGenController.signal,
-        onAttempt: (a) => {
-          if (a > 1) setGenProgress(true, 30, '🔄 تصحيح تلقائي لضمان خلو الكود من الأخطاء...');
+      const result = await runMultiStepGeneration(gemKey, {
+        pid, name, desc, domain, engine: selectedEngine, preset: selectedPreset,
+        style: pStyleVal, useSupabase, useAuth, defaultSql, primaryTable,
+        signal: activeGenController.signal
+      }, {
+        onStage: (num, pct, text) => {
+          stageBasePct = pct;
+          stageSpanPct = num === 1 ? 20 : 28;
+          stageLabel = 'المرحلة ' + num + '/3';
+          latestText = '';
+          setGenProgress(true, pct, text);
         },
         onModel: (m, isStream) => {
           activeModel = m;
           if (metaModel) metaModel.textContent = 'model: ' + m + (isStream ? ' ⚡' : '');
-          setGenProgress(true, 24, isStream ? ('بث مباشر من ' + m + '...') : ('انتظار رد ' + m + '...'));
+        },
+        onUsedModel: (m, isLite) => {
+          usedModel = m;
+          if (isLite) {
+            usedLite = true;
+            setLiteModelWarning(true, m);
+          }
+        },
+        onContinue: (c, maxC) => {
+          setGenProgress(true, stageBasePct + stageSpanPct - 2, '↻ إكمال الكود تلقائياً (' + c + '/' + maxC + ')...');
         },
         onChunk: (fullTxt) => {
           latestText = fullTxt;
@@ -3881,18 +4385,25 @@ async function generateProject() {
         }
       });
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      setGenProgress(true, 92, 'تم اجتياز فحص الجودة — جارٍ فصل الملفات...');
+      files = result.files;
+      sqlText = result.sql;
+      planText = result.plan;
+      usedModel = result.usedModel;
+      usedLite = result.usedLite;
       source = 'gemini';
-      toast('تم البناء وفصل الملفات بنجاح ✓');
+      setGenProgress(true, 95, 'اكتملت المراحل الـ 3 بنجاح — جارٍ التجميع...');
+      if (usedLite) toast('⚠️ ' + LITE_MODEL_WARN_MSG);
+      else toast('✓ اكتمل البناء على 3 مراحل بنجاح (' + Object.keys(files).length + ' ملفات)');
     } catch (e) {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       if (e && e.name === 'AbortError') {
         cancelled = true;
       } else {
         setGenProgress(true, 75, 'تعذّر الاتصال — جارٍ بناء قالب محلي بديل...');
-        logDiag('Fallback to offline: ' + e.message);
-        toast('تعذّر Gemini (' + e.message + ') — تم بناء قالب محلي');
+        logDiag('Pipeline fallback to offline: ' + e.message);
+        toast('تعذّر البناء بالذكاء الاصطناعي (' + e.message + ') — تم بناء قالب محلي');
         code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
+        files = splitHtmlIntoFiles(code);
       }
     } finally {
       activeGenController = null;
@@ -3903,6 +4414,7 @@ async function generateProject() {
     if (metaModel) metaModel.textContent = 'model: offline-template';
     setGenProgress(true, 70, 'جارٍ بناء قالب ذكي متعدد الملفات أوفلاين...');
     code = buildSmartOfflineCode(name, desc, domain, selectedEngine, pid);
+    files = splitHtmlIntoFiles(code);
     toast('تم بناء قالب ذكي متعدد الملفات ✓');
   }
 
@@ -3912,13 +4424,16 @@ async function generateProject() {
     return;
   }
 
-  const files = splitHtmlIntoFiles(code);
   const project = {
     id: pid, name, domain, desc, source, version: 1,
     useSupabase, useAuth, engine: selectedEngine, preset: selectedPreset,
-    code,
-    files,
-    sql: sqlText, assets: [],
+    code: code || '',
+    files: files || splitHtmlIntoFiles(code),
+    sql: sqlText,
+    plan: planText,
+    usedModel,
+    usedLiteModel: usedLite,
+    assets: [],
     updatedAt: new Date().toLocaleString('ar-IQ')
   };
   project.code = compileProjectBundle(project);
@@ -3992,6 +4507,7 @@ function openInStudio(p) {
   toggleVisualEditMode(false, true);
   setDbgStatus('', false);
   setStudioStreamStatus('', false);
+  setLiteModelWarning(!!(p && p.usedLiteModel), (p && p.usedModel) || '');
   document.getElementById('studioTitle').textContent = p.name;
   document.getElementById('studioVer').textContent = 'v' + p.version;
   document.getElementById('studioEngine').textContent = (p.engine || 'web').toUpperCase();
@@ -4410,6 +4926,7 @@ async function delProj(id) {
     toggleVisualEditMode(false, true);
     setDbgStatus('', false);
     setStudioStreamStatus('', false);
+    setLiteModelWarning(false, '');
     updateCodeBreadcrumb();
     updateCodeStats();
     const dbTblInp = document.getElementById('dbTableInput');
