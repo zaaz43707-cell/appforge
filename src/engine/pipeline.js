@@ -91,10 +91,15 @@ async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
   }
   const parsed = extractJsonObject(res.text);
   const patchText = String(parsed.patch || '').trim();
-  if (!patchText || !/@@\s+-\d+/.test(patchText)) {
-    throw new Error('لم تُرجع الاستجابة مقطع Unified Diff صالحاً');
+  const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
+  let nextContent = '';
+  if (patchText && /@@\s+-\d+/.test(patchText)) {
+    nextContent = applyUnifiedDiffPatch(origContent, patchText);
+  } else if (fullAlt && fullAlt.length > 20) {
+    nextContent = fullAlt;
+  } else {
+    throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو محتوى صالحاً للتعديل — أعد المحاولة.');
   }
-  const nextContent = applyUnifiedDiffPatch(origContent, patchText);
   if (targetFile.endsWith('.js')) {
     if (/<\/script\s*>/i.test(nextContent)) throw new Error('تم رصد وسم إغلاق سكربت غير مهرب');
     new Function(nextContent);

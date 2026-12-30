@@ -251,4 +251,15 @@ assert.equal(workerMod.isRateLimited('test-ip-limit', 2, 3000), true);
 const cors = workerMod.buildCorsHeaders('https://zaaz43707-cell.github.io', 'https://zaaz43707-cell.github.io,https://localhost');
 assert.equal(cors['Access-Control-Allow-Origin'], 'https://zaaz43707-cell.github.io');
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker.`);
+// Test 8: Regression tests from real phone screenshot (PR #32)
+// 8A) extractJsonObject handles trailing commentary + extra braces (was throwing Unexpected non-whitespace character after JSON)
+const messyJson = 'إليك التعديل:\n{"summary":"إضافة فلترة","patch":"@@ -1,1 +1,1 @@\\n-a\\n+b"}\nمثال للاستخدام: { ok: true }';
+const parsedMessy = sandbox.extractJsonObject(messyJson);
+assert.equal(parsedMessy.summary, 'إضافة فلترة');
+assert.ok(parsedMessy.patch.includes('+b'));
+
+// 8B) core.js seeds valid ISO createdAt timestamps (eliminates Invalid Date) and provides afFormatDate
+assert.ok(compOut.files['core.js'].includes('new Date().toISOString()') && compOut.files['core.js'].includes('function afFormatDate('));
+assert.ok(!compOut.files['core.js'].includes('createdAt:new Date().toLocaleDateString'));
+
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON & ISO Dates.`);
