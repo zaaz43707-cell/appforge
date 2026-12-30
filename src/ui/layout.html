@@ -89,13 +89,13 @@
 
 <div id="afSelfEditOverlay" onclick="if(event.target===this) closeSelfEditModal()">
   <div class="af-modal se-modal" role="dialog" aria-modal="true">
-    <h3>🛠️ وضع التطوير الذاتي الاحترافي (Multi-File Self-Edit)</h3>
-    <p>اطلب تطوير ميزة أو إصلاح خطأ في <strong>AppForge نفسه</strong>. يكتشف النظام الملفات المعنية تلقائياً، يولّد <strong>Unified Diff / Patch</strong> للأسطر المتغيرة فقط لتقليل زمن الاستجابة ومنع انقطاع الاتصال، يعرض الفروقات ويحذّر من أي حذف مفرط، ثم يرفعها ذرّياً في <strong>Branch + PR واحد</strong> (ممنوع الدفع لـ <code>main</code>).</p>
+    <h3>🛠️ التطوير الذاتي (Self-Edit)</h3>
+    <p>اكتب التعديل المطلوب على <strong>AppForge نفسه</strong>. يختار النظام الملفات تلقائياً، يولّد تعديلاً خفيفاً، ويعرض لك الفروقات قبل فتح <strong>Pull Request</strong> آمن (دون تعديل <code>main</code> مباشرة).</p>
 
     <label style="margin-top:0;">وضع اختيار الملفات</label>
     <select id="selfEditMode" onchange="onSelfEditModeChange()">
-      <option value="auto" selected>🤖 تحديد الملفات تلقائياً (Smart Multi-File — موصى به)</option>
-      <option value="manual">🎯 تحديد ملف واحد يدوياً (اختياري)</option>
+      <option value="auto" selected>🤖 تحديد تلقائي للملفات (موصى به)</option>
+      <option value="manual">🎯 اختيار ملف واحد يدوياً</option>
     </select>
 
     <div id="selfEditManualWrap" style="display:none;margin-top:6px;">
@@ -712,137 +712,148 @@
         <button class="btn btn-warn" id="btnToggleLock" style="width:auto;margin:0;padding:8px 14px;" onclick="toggleSettingsLock()">🔓 فتح التعديل</button>
       </div>
 
-      <div class="card" id="perfMonitorCard">
-        <div class="proj-head">
-          <h2>📊 مراقبة الأداء والتشغيل بدون إنترنت</h2>
-          <span class="tag" id="pmAiModeBadge">الوضع الصارم ✓</span>
-        </div>
-        <div class="hint">يراقب سرعة الواجهة (FPS)، الذاكرة، حالة الشبكة، الكاش (Service Worker)، ومقاييس الذكاء الاصطناعي لحظة بلحظة. يتوقف عداد FPS تلقائياً خارج هذه الشاشة لتوفير البطارية.</div>
-        <div class="pm-grid">
-          <div class="pm-tile"><span>سرعة الواجهة</span><strong id="pmFpsVal">— FPS</strong></div>
-          <div class="pm-tile"><span>الذاكرة (Heap)</span><strong id="pmMemVal">—</strong></div>
-          <div class="pm-tile"><span>حالة الشبكة</span><strong id="pmNetVal">—</strong></div>
-          <div class="pm-tile"><span>Service Worker</span><strong id="pmSwVal">—</strong></div>
-          <div class="pm-tile"><span>ملفات الكاش</span><strong id="pmCacheVal">—</strong></div>
-          <div class="pm-tile"><span>IndexedDB</span><strong id="pmIdbVal">—</strong></div>
-        </div>
-        <div class="pm-ai-box">
-          <div class="pm-ai-row"><span>آخر نموذج:</span><strong id="pmAiModelVal" dir="ltr">—</strong></div>
-          <div class="pm-ai-row"><span>زمن الاستجابة:</span><strong id="pmAiLatencyVal" dir="ltr">—</strong></div>
-          <div class="pm-ai-row"><span>الإحصائيات:</span><strong id="pmAiStatsVal">—</strong></div>
-        </div>
-        <div class="row wrap-row" style="margin-top:8px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="checkSwUpdate()">↻ فحص تحديث أوفلاين</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="refreshPerfMonitorMetrics()">📊 تحديث القراءات</button>
-          <button type="button" class="btn btn-danger btn-sm" onclick="clearAppCache()">🧹 مسح الكاش</button>
-        </div>
-        <button type="button" class="btn btn-ok btn-sm" id="btnApplySwUpdate" style="display:none;margin-top:6px;" onclick="applySwUpdateNow()">✨ تفعيل الإصدار الجديد المحمّل الآن</button>
-      </div>
-
-      <div class="af-sec-label">🔑 الربط الأساسي للذكاء الاصطناعي والسحابة</div>
-
       <div class="card" id="cloudProxyCard">
         <div class="proj-head">
-          <h2>☁️ البروكسي السحابي الافتراضي (يعمل فوراً بدون مفاتيح)</h2>
+          <h2>☁️ الذكاء الاصطناعي (جاهز فوراً بدون مفاتيح)</h2>
           <span class="tag" id="badgeProxy" style="color:#10b981;border-color:rgba(16,185,129,.4);">مفعّل افتراضياً ✓</span>
         </div>
-        <div class="hint">يرسل جميع طلبات الذكاء الاصطناعي تلقائياً بصيغة <code>OpenAI Chat Completions</code> (<code>POST</code> مع <code>messages</code> و<code>temperature</code>) دون الحاجة لإدخال أي مفتاح API داخل التطبيق.</div>
+        <div class="hint">يعمل التطبيق مباشرة عبر البروكسي السحابي دون الحاجة لإدخال أي مفتاح API. أضف مفاتيح احتياطية بالأسفل فقط إذا أردت بديلاً إضافياً.</div>
         <label class="toggle-row" style="margin-top:8px;border-color:rgba(6,182,212,.45);background:rgba(6,182,212,.09);">
           <input type="checkbox" id="aiProxyEnabled" checked disabled>
-          <span>⚡ تفعيل البروكسي السحابي كخيار أساسي وافتراضي</span>
+          <span>⚡ تفعيل البروكسي السحابي كخيار أساسي</span>
         </label>
         <label>رابط البروكسي السحابي (Cloudflare Worker)</label>
         <input id="aiProxyUrl" type="url" dir="ltr" value="https://appforge-ai.zaaz43707.workers.dev" placeholder="https://appforge-ai.zaaz43707.workers.dev" disabled>
-        <button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="testCloudProxy()">🧪 فحص البروكسي السحابي</button>
-      </div>
-
-      <div class="card">
-        <div class="proj-head">
-          <h2>✨ مفاتيح Gemini احتياطية (اختياري — Multi-Key)</h2>
-          <span class="tag" id="badgeGem">اختياري</span>
-        </div>
-        <div class="hint">تم استبعاد النماذج القديمة/المتوقفة (مثل <code>gemini-2.5-flash</code> و<code>gemini-2.5-pro</code> و<code>2.0</code>/<code>1.5</code>) لمنع أخطاء <strong>HTTP 404</strong>، مع تدوير تلقائي للمفاتيح عند <strong>HTTP 429</strong> وتجاهل النماذج المعطوبة مؤقتاً (Cooldown).</div>
-        <label class="toggle-row" style="margin-top:8px;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08);">
-          <input type="checkbox" id="aiStrictStrongMode" checked disabled>
-          <span>🛡️ منع النماذج الخفيفة (<code>flash-lite</code> / <code>mini</code> / <code>8b</code>) والاعتماد على النماذج القوية فقط</span>
-        </label>
-        <label>المفتاح الأساسي (Gemini API Key)</label>
-        <div class="row" style="margin-top:0;">
-          <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('geminiKey',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-        <label>مفاتيح Gemini إضافية للتدوير التلقائي (API Key Rotation)</label>
-        <textarea id="geminiKeysExtra" dir="ltr" placeholder="AIza... (مفتاح في كل سطر أو مفصول بفاصلة)" style="min-height:68px;font-family:ui-monospace,monospace;font-size:13px;" disabled></textarea>
-        <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">اختياري — التطبيق يعمل فوراً عبر البروكسي السحابي، ويمكنك إضافة مفاتيح Gemini كنسخة احتياطية إضافية.</div>
-        <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 فحص جميع مفاتيح Gemini واكتشاف النماذج النشطة</button>
-      </div>
-
-      <div class="card">
-        <div class="proj-head">
-          <h2>🛟 مزوّدات بديلة مجانية (Auto-Fallback)</h2>
-          <span class="tag" id="badgeFallback">اختياري</span>
-        </div>
-        <div class="hint">تعمل تلقائياً عند تعذّر البروكسي السحابي أو نفاد حصة Gemini (429)، كما يمكنك تغيير الأولوية من هنا.</div>
-        <label>أولوية المزوّدات (Fallback Order)</label>
-        <select id="aiFallbackOrder" disabled>
-          <option value="proxy_first" selected>البروكسي السحابي أولاً ← Gemini ← Groq ← OpenRouter</option>
-          <option value="gemini_groq_openrouter">Gemini ← Groq (120B) ← OpenRouter</option>
-          <option value="gemini_openrouter_groq">Gemini ← OpenRouter ← Groq</option>
-          <option value="groq_first">Groq (120B) ← OpenRouter ← Gemini</option>
-          <option value="openrouter_first">OpenRouter ← Groq ← Gemini</option>
-        </select>
-        <div class="hint" style="margin-top:4px;">عند انتهاء مهلة 35 ثانية أو <code>0 chars</code> أو خطأ <code>429</code> يحوّل المحرك تلقائياً وفوراً إلى <strong>Groq (openai/gpt-oss-120b)</strong> ثم <strong>OpenRouter</strong> (إن وُجدت مفاتيح احتياطية).</div>
-
-        <label style="margin-top:10px;">OpenRouter API Key (مجاني — يبدأ بـ sk-or-)</label>
-        <div class="row" style="margin-top:0;">
-          <input id="openrouterKey" type="password" dir="ltr" placeholder="sk-or-v1-..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('openrouterKey',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-        <label>نموذج OpenRouter (الافتراضي: <code>openrouter/free</code>)</label>
-        <input id="openrouterModel" dir="ltr" placeholder="openrouter/free" disabled>
-        <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('openrouter')">🧪 فحص OpenRouter</button>
-
-        <label style="margin-top:10px;">Groq API Key (مجاني وسريع — يبدأ بـ gsk_)</label>
-        <div class="row" style="margin-top:0;">
-          <input id="groqKey" type="password" dir="ltr" placeholder="gsk_..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('groqKey',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-        <label>نموذج Groq (الافتراضي: <code>openai/gpt-oss-120b</code>)</label>
-        <input id="groqModel" dir="ltr" placeholder="openai/gpt-oss-120b" disabled>
-        <div class="hint" style="margin-top:4px;">إذا رجع النموذج 404/429 يتنقل Groq تلقائياً بين النماذج القوية: <code>openai/gpt-oss-120b</code>، <code>llama-3.3-70b-versatile</code>، <code>qwen/qwen3.8-27b</code> أو النماذج المتاحة من الحساب.</div>
-        <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('groq')">🧪 فحص Groq</button>
-      </div>
-
-      <div class="card">
-        <div class="proj-head">
-          <h2>🚀 بناء APK وتحديثات OTA (GitHub API)</h2>
-          <span class="tag" id="badgeGh">غير مضاف</span>
-        </div>
-        <label>اسم المستودع (Owner/Repo)</label>
-        <input id="ghRepo" dir="ltr" placeholder="zaaz43707-cell/appforge" disabled>
-        <label>GitHub Token (يبدأ بـ ghp_)</label>
-        <div class="row" style="margin-top:0;">
-          <input id="ghToken" type="password" dir="ltr" placeholder="ghp_..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('ghToken',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="proj-head">
-          <h2>🗄️ Supabase (اختياري للمزامنة السحابية)</h2>
-          <span class="tag" id="badgeSb">افتراضي</span>
-        </div>
-        <label>Project URL</label>
-        <input id="sbUrl" dir="ltr" placeholder="https://xxxx.supabase.co" disabled>
-        <label>Publishable / Anon Key</label>
-        <div class="row" style="margin-top:0;">
-          <input id="sbKey" type="password" dir="ltr" placeholder="sb_publishable_..." disabled>
-          <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('sbKey',this)" title="إظهار/إخفاء">👁️</button>
-        </div>
-        <button class="btn btn-ghost" onclick="testSupabaseConnection()">🔌 فحص اتصال Supabase واكتشاف الجداول</button>
+        <button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="testCloudProxy()">🧪 فحص الاتصال بالذكاء الاصطناعي</button>
       </div>
 
       <button class="btn btn-primary" id="btnSaveSet" onclick="saveSettings()" disabled style="margin-bottom:10px;">💾 حفظ وقفل الإعدادات</button>
+
+      <details class="af-adv-group" id="settingsBackupKeysGroup" style="margin-bottom:10px;">
+        <summary>🔑 مفاتيح احتياطية اختيارية (Gemini · Groq · OpenRouter)</summary>
+        <div class="af-adv-body">
+          <div class="card">
+            <div class="proj-head">
+              <h2>✨ مفاتيح Gemini احتياطية (Multi-Key)</h2>
+              <span class="tag" id="badgeGem">اختياري</span>
+            </div>
+            <div class="hint">تُستخدم تلقائياً كبديل عند انشغال البروكسي، مع تدوير تلقائي للمفاتيح عند <strong>429</strong> وتجاهل النماذج القديمة.</div>
+            <label class="toggle-row" style="margin-top:8px;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08);">
+              <input type="checkbox" id="aiStrictStrongMode" checked disabled>
+              <span>🛡️ منع النماذج الخفيفة والاعتماد على النماذج القوية فقط</span>
+            </label>
+            <label>المفتاح الأساسي (Gemini API Key)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('geminiKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <label>مفاتيح Gemini إضافية للتدوير التلقائي</label>
+            <textarea id="geminiKeysExtra" dir="ltr" placeholder="AIza... (مفتاح في كل سطر أو مفصول بفاصلة)" style="min-height:68px;font-family:ui-monospace,monospace;font-size:13px;" disabled></textarea>
+            <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">اختياري — التطبيق يعمل فوراً عبر البروكسي السحابي.</div>
+            <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 فحص مفاتيح Gemini</button>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="proj-head">
+              <h2>🛟 مزوّدات بديلة مجانية (Auto-Fallback)</h2>
+              <span class="tag" id="badgeFallback">اختياري</span>
+            </div>
+            <label>أولوية المزوّدات (Fallback Order)</label>
+            <select id="aiFallbackOrder" disabled>
+              <option value="proxy_first" selected>البروكسي أولاً ← Gemini ← Groq ← OpenRouter</option>
+              <option value="gemini_groq_openrouter">Gemini ← Groq (120B) ← OpenRouter</option>
+              <option value="gemini_openrouter_groq">Gemini ← OpenRouter ← Groq</option>
+              <option value="groq_first">Groq (120B) ← OpenRouter ← Gemini</option>
+              <option value="openrouter_first">OpenRouter ← Groq ← Gemini</option>
+            </select>
+            <div class="hint" style="margin-top:4px;">عند انتهاء المهلة أو خطأ <code>429</code> يحوّل المحرك تلقائياً للمزوّد الاحتياطي المتاح.</div>
+
+            <label style="margin-top:10px;">OpenRouter API Key (اختياري)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="openrouterKey" type="password" dir="ltr" placeholder="sk-or-v1-..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('openrouterKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <label>نموذج OpenRouter</label>
+            <input id="openrouterModel" dir="ltr" placeholder="openrouter/free" disabled>
+            <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('openrouter')">🧪 فحص OpenRouter</button>
+
+            <label style="margin-top:10px;">Groq API Key (اختياري)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="groqKey" type="password" dir="ltr" placeholder="gsk_..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('groqKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <label>نموذج Groq</label>
+            <input id="groqModel" dir="ltr" placeholder="openai/gpt-oss-120b" disabled>
+            <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('groq')">🧪 فحص Groq</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="af-adv-group" id="settingsIntegrationsGroup" style="margin-bottom:10px;">
+        <summary>🔗 ربط GitHub وSupabase (اختياري للمزامنة والنشر)</summary>
+        <div class="af-adv-body">
+          <div class="card">
+            <div class="proj-head">
+              <h2>🚀 GitHub API (APK / OTA / Self-Edit)</h2>
+              <span class="tag" id="badgeGh">غير مضاف</span>
+            </div>
+            <label>اسم المستودع (Owner/Repo)</label>
+            <input id="ghRepo" dir="ltr" placeholder="zaaz43707-cell/appforge" disabled>
+            <label>GitHub Token (يبدأ بـ ghp_)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="ghToken" type="password" dir="ltr" placeholder="ghp_..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('ghToken',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="proj-head">
+              <h2>🗄️ Supabase (اختياري للمزامنة السحابية)</h2>
+              <span class="tag" id="badgeSb">افتراضي</span>
+            </div>
+            <label>Project URL</label>
+            <input id="sbUrl" dir="ltr" placeholder="https://xxxx.supabase.co" disabled>
+            <label>Publishable / Anon Key</label>
+            <div class="row" style="margin-top:0;">
+              <input id="sbKey" type="password" dir="ltr" placeholder="sb_publishable_..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('sbKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <button class="btn btn-ghost" onclick="testSupabaseConnection()">🔌 فحص اتصال Supabase واكتشاف الجداول</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="af-adv-group" id="settingsPerfGroup" style="margin-bottom:10px;">
+        <summary>📊 مراقبة الأداء والتشغيل بدون إنترنت</summary>
+        <div class="af-adv-body">
+          <div class="card" id="perfMonitorCard" style="margin-bottom:0;">
+            <div class="proj-head">
+              <h2>📊 الأداء والكاش والاتصال</h2>
+              <span class="tag" id="pmAiModeBadge">الوضع الصارم ✓</span>
+            </div>
+            <div class="hint">يراقب سرعة الواجهة والذاكرة والكاش وحالة الذكاء الاصطناعي لحظة بلحظة.</div>
+            <div class="pm-grid">
+              <div class="pm-tile"><span>سرعة الواجهة</span><strong id="pmFpsVal" dir="ltr">— FPS</strong></div>
+              <div class="pm-tile"><span>الذاكرة (Heap)</span><strong id="pmMemVal" dir="ltr">—</strong></div>
+              <div class="pm-tile"><span>حالة الشبكة</span><strong id="pmNetVal" dir="auto">—</strong></div>
+              <div class="pm-tile"><span>Service Worker</span><strong id="pmSwVal" dir="auto">—</strong></div>
+              <div class="pm-tile"><span>ملفات الكاش</span><strong id="pmCacheVal" dir="auto">—</strong></div>
+              <div class="pm-tile pm-tile-wide"><span>IndexedDB (المخزون المحلي)</span><strong id="pmIdbVal" dir="rtl">—</strong></div>
+            </div>
+            <div class="pm-ai-box">
+              <div class="pm-ai-row"><span>آخر نموذج:</span><strong id="pmAiModelVal" dir="ltr">—</strong></div>
+              <div class="pm-ai-row"><span>زمن الاستجابة:</span><strong id="pmAiLatencyVal" dir="ltr">—</strong></div>
+              <div class="pm-ai-row"><span>الإحصائيات:</span><strong id="pmAiStatsVal" dir="rtl">—</strong></div>
+            </div>
+            <div class="row wrap-row" style="margin-top:8px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkSwUpdate()">↻ فحص تحديث أوفلاين</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="refreshPerfMonitorMetrics()">📊 تحديث القراءات</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="clearAppCache()">🧹 مسح الكاش</button>
+            </div>
+            <button type="button" class="btn btn-ok btn-sm" id="btnApplySwUpdate" style="display:none;margin-top:6px;" onclick="applySwUpdateNow()">✨ تفعيل الإصدار الجديد المحمّل الآن</button>
+          </div>
+        </div>
+      </details>
 
       <details class="af-adv-group" id="settingsDevGroup" style="margin-bottom:10px;">
         <summary>🔧 أدوات المطور والتصدير والوكيل الذاتي (Export / Telegram / Self-Edit)</summary>

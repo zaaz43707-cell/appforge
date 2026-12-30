@@ -504,11 +504,15 @@ function parseSelfEditJsonResponse(rawText) {
   };
 }
 
+const SELF_EDIT_SYSTEM_PROMPT = 'You are a precise code-editing assistant for AppForge (modular src/ project). Return valid strict JSON only with no markdown or commentary. Never use alert/prompt/confirm or unescaped <' + '/script>.';
+
 // === استدعاء AI يفضّل دائماً أقوى نموذج متاح مع كشف النموذج الخفيف ===
 async function callSelfEditStrongAI(gemKey, prompt, opts = {}) {
   let usedModel = '';
   let usedLite = false;
-  const res = await callAiWithAutoContinue(gemKey, prompt, Object.assign({}, opts, {
+  const res = await callAiWithAutoContinue(gemKey, prompt, Object.assign({
+    systemPrompt: SELF_EDIT_SYSTEM_PROMPT
+  }, opts, {
     stream: opts.stream !== false,
     onUsedModel: (m, isLite) => {
       usedModel = m || usedModel;
@@ -760,12 +764,12 @@ async function generateSelfEditProposal() {
       return '=== FILE: ' + origObj.path + ' (' + lines.length + ' lines — focused context chunk) ===\n' + out.join('\n');
     };
 
-    const splitFilesIntoChunks = (list, maxChunkChars = 14000) => {
+    const splitFilesIntoChunks = (list, maxChunkChars = 5200) => {
       const batches = [];
       let curBatch = [];
       let curLen = 0;
       for (const o of list) {
-        const chunkText = buildCompactFileContextChunk(o, 6500, req);
+        const chunkText = buildCompactFileContextChunk(o, 3200, req);
         if (curBatch.length && (curLen + chunkText.length) > maxChunkChars) {
           batches.push(curBatch);
           curBatch = [];
@@ -778,7 +782,7 @@ async function generateSelfEditProposal() {
       return batches;
     };
 
-    const batches = splitFilesIntoChunks(originals, 14000);
+    const batches = splitFilesIntoChunks(originals, 5200);
     const mergedFiles = [];
     let prTitleAcc = '';
     const summaryAcc = [];
@@ -788,27 +792,21 @@ async function generateSelfEditProposal() {
       const batchLabel = batches.length > 1 ? (' (دفعة ' + (bi + 1) + '/' + batches.length + ')') : '';
       const contextBundle = batch.map(item => item.chunkText).join('\n\n');
 
-      setSelfEditStatus('🧠 3/4 جارٍ توليد Unified Diff / Patch' + batchLabel + ' (' + batch.length + ' ملف)...');
-      const editPrompt = 'أنت مهندس برمجيات رئيسي تطور تطبيق AppForge نفسه (معمارية modular داخل src/).\n'
-        + 'المهمة المطلوبة:\n' + req + '\n\n'
-        + (discoveryNote ? ('سبب اختيار الملفات: ' + discoveryNote + '\n\n') : '')
-        + (batches.length > 1 ? ('ملاحظة: هذه هي الدفعة ' + (bi + 1) + ' من أصل ' + batches.length + ' من ملفات المهمة.\n\n') : '')
-        + 'قواعد إلزامية صارمة:\n'
-        + '1. حافظ على الترابط الكامل بين جميع الملفات (الدوال، معرّفات DOM، CSS، الاستيرادات/التصديرات).\n'
-        + '2. ممنوع إعادة كتابة الملف كاملاً! أرسل **فقط مقاطع Unified Diff / Patch** للأسطر المتغيرة مع 3 أسطر سياق قبل/بعد كل تغيير (بدون بادئة رقم السطر مثل "12: ").\n'
-        + '3. ممنوع حذف أو اختصار أي دالة أو ميزة غير متعلقة بالطلب، وممنوع // TODO أو alert/prompt/confirm.\n'
-        + '4. إذا عدّلت ملف .js/.mjs يُمنع وجود وسم <' + '/script> خام — استخدم <\\/script>.\n'
-        + '5. يجب أن يبدأ كل مقطع patch بـ @@ -oldStart,oldCount +newStart,newCount @@ وأن يستخدم بادئة " " للسياق، "-" للمحذوف، و"+" للمضاف.\n'
-        + '6. أعد النتيجة بتنسيق JSON صرف فقط (بدون أي شرح أو تفكير أو Markdown خارج JSON) بهذه الصيغة:\n'
-        + '{"prTitle":"عنوان قصير بالعربي","overallSummary":"ملخص التعديلات بالعربي","files":[{"path":"مسار_الملف","summary":"ملخص ما تعدّل","patch":"@@ -10,4 +10,5 @@\\n context\\n-old\\n+new\\n context"}]}\n\n'
-        + 'سياق الملفات الحالية (أرقام الأسطر للمرجع فقط ولا تكتبها داخل الـ patch):\n' + contextBundle;
+      setSelfEditStatus('🧠 3/4 جارٍ توليد التعديل' + batchLabel + ' (' + batch.length + ' ملف)...');
+      const editPrompt = 'المهمة: ' + req + '\n'
+        + (discoveryNote ? ('السبب: ' + discoveryNote + '\n') : '')
+        + (batches.length > 1 ? ('الدفعة ' + (bi + 1) + '/' + batches.length + '\n') : '')
+        + 'أرجع JSON صرف فقط بدون Markdown:\n'
+        + '{"prTitle":"عنوان قصير","overallSummary":"ملخص مختصر","files":[{"path":"مسار","summary":"ملخص","patch":"@@ -10,4 +10,5 @@\\n context\\n-old\\n+new\\n context"}]}\n'
+        + 'القواعد: أرسل فقط Unified Diff مع 3 أسطر سياق بدون رقم السطر. ممنوع حذف دوال غير متعلقة أو استخدام alert/prompt/confirm أو <' + '/script> خام.\n\n'
+        + 'الملفات:\n' + contextBundle;
 
       const aiRes = await callSelfEditStrongAI(gemKey, editPrompt, {
         temperature: 0.1,
-        maxOutputTokens: 16384,
+        maxOutputTokens: 4096,
         maxContinuations: 1,
         queueGapMs: 2000,
-        maxPromptChars: 18000,
+        maxPromptChars: 6500,
         onStatus: (msg) => setSelfEditStatus(msg, 'warn'),
         onUsedModel: trackModel
       });

@@ -442,14 +442,52 @@ function extractPromptTextFromBody(bodyObj) {
 }
 
 // === تقسيم الحمولة الكبيرة وتلخيص السياق المنظم لمنع 413 / 429 ===
-const AI_SAFE_PROMPT_MAX_CHARS = 18000;
-const AI_413_RETRY_CAPS = [11000, 7000, 4500];
+const AI_SAFE_PROMPT_MAX_CHARS = 12000;
+const AI_PROXY_SAFE_PROMPT_MAX_CHARS = 9000;
+const AI_413_RETRY_CAPS = [6500, 4500, 3000];
 const AI_429_RETRY_DELAY_MS = 2500;
 
 function isPayloadTooLargeError(status, message) {
   if (Number(status) === 413) return true;
   const s = String(message || '').toLowerCase();
   return /413|payload too large|request entity too large|context[_ ]length[_ ]exceeded|maximum context length|too many tokens|tokens per minute|request too large|prompt is too long|exceeds.*token/.test(s);
+}
+
+function isRateLimitErrorText(status, message) {
+  if (Number(status) === 429) return true;
+  const s = String(message || '').toLowerCase();
+  return /(?:^|[\s:"'\[,])429(?:[\s:"'\],]|$)|rate[_ ]?limit|quota exceeded|resource[_ ]exhausted|too many requests/.test(s);
+}
+
+function formatFriendlyAiError(status, rawDetail, label = 'الذكاء الاصطناعي') {
+  const detail = String(rawDetail || '').trim();
+  let summary = '';
+  try {
+    const parsed = JSON.parse(detail);
+    if (parsed && typeof parsed === 'object') {
+      const parts = [];
+      if (parsed.error) parts.push(typeof parsed.error === 'string' ? parsed.error : (parsed.error.message || ''));
+      if (Array.isArray(parsed.details)) parts.push(parsed.details.join(' '));
+      summary = parts.filter(Boolean).join(' ');
+    }
+  } catch (_) {}
+  const checkText = summary || detail;
+  if (isPayloadTooLargeError(status, checkText)) {
+    return 'الطلب أكبر من الحد المسموح للنموذج الحالي (413). قلّل النص أو عدّل ملفاً واحداً في كل مرة.';
+  }
+  if (isRateLimitErrorText(status, checkText)) {
+    return 'وصل النموذج إلى حد الطلبات المؤقت (429). انتظر ثواني قليلة أو أضف مفتاحاً احتياطياً في الإعدادات.';
+  }
+  if (Number(status) === 503 || /all providers busy/i.test(checkText)) {
+    return 'جميع مزوّدات الذكاء الاصطناعي مشغولة الآن (503). أعد المحاولة بعد لحظات أو أضف مفتاح Gemini/Groq احتياطي.';
+  }
+  if (Number(status) === 401 || Number(status) === 403) {
+    return 'تعذّر التحقق من صلاحية الاتصال (' + status + '). راجع الإعدادات أو رابط البروكسي.';
+  }
+  if (Number(status) >= 500) {
+    return 'عطل مؤقت في خدمة ' + label + ' (' + status + '). أعد المحاولة بعد قليل.';
+  }
+  return 'تعذّر الاتصال بـ ' + label + (status ? (' (' + status + ')') : '') + (checkText ? (': ' + checkText.slice(0, 120)) : '');
 }
 
 function summarizeLargeContextText(rawText, maxChars = 4000) {
@@ -889,8 +927,9 @@ async function callOpenAICompatProvider(provider, bodyObj, opts = {}) {
       const label = (isOR ? 'OR/' : 'Groq/') + model + (keyTag ? ' (' + keyTag + ')' : '');
       const modelMaxCap = getMaxOutputTokensForModel(provider, model);
       const maxTokens = Math.min(modelMaxCap, requestedMax);
-      const messages = opts.useSystemPrompt !== false
-        ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
+      const sysText = typeof opts.systemPrompt === 'string' ? opts.systemPrompt : STRICT_SYSTEM_PROMPT;
+      const messages = (opts.useSystemPrompt !== false && sysText)
+        ? [{ role: 'system', content: sysText }, { role: 'user', content: promptText }]
         : [{ role: 'user', content: promptText }];
       let reqBody = {
         model,
@@ -1086,7 +1125,7 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
     throw new Error('رابط البروكسي السحابي غير صالح');
   }
   const rawPromptText = extractPromptTextFromBody(bodyObj);
-  const maxPromptCap = opts.maxPromptChars || AI_SAFE_PROMPT_MAX_CHARS;
+  const maxPromptCap = opts.maxPromptChars || AI_PROXY_SAFE_PROMPT_MAX_CHARS;
   const promptText = rawPromptText.length > maxPromptCap
     ? compactLargePrompt(rawPromptText, maxPromptCap)
     : rawPromptText;
@@ -1095,8 +1134,9 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
     if (opts.onStatus) opts.onStatus('📦 تم تلخيص الحمولة الكبيرة (' + rawPromptText.length + ' ← ' + promptText.length + ' حرف) لمنع خطأ 413...');
   }
   const temp = bodyObj?.generationConfig?.temperature ?? 0.3;
-  const messages = opts.useSystemPrompt !== false
-    ? [{ role: 'system', content: STRICT_SYSTEM_PROMPT }, { role: 'user', content: promptText }]
+  const sysText = typeof opts.systemPrompt === 'string' ? opts.systemPrompt : STRICT_SYSTEM_PROMPT;
+  const messages = (opts.useSystemPrompt !== false && sysText)
+    ? [{ role: 'system', content: sysText }, { role: 'user', content: promptText }]
     : [{ role: 'user', content: promptText }];
   const reqBody = {
     messages,
@@ -1117,23 +1157,24 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
     });
     if (!res.ok) {
       let errDetail = '';
-      try { errDetail = (await res.text()).slice(0, 180); } catch (_) {}
-      const msg = 'HTTP ' + res.status + ' (' + baseLabel + ')' + (errDetail ? (': ' + errDetail) : '');
-      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: res.status, latencyMs: Date.now() - t0, error: msg });
-      logDiag('CloudProxy error: ' + msg);
+      try { errDetail = (await res.text()).slice(0, 1200); } catch (_) {}
+      const rawLogMsg = 'HTTP ' + res.status + ' (' + baseLabel + ')' + (errDetail ? (': ' + errDetail.slice(0, 320)) : '');
+      const friendlyMsg = formatFriendlyAiError(res.status, errDetail, baseLabel);
+      recordAiMetric({ provider: 'proxy', model: baseLabel, ok: false, status: res.status, latencyMs: Date.now() - t0, error: rawLogMsg });
+      logDiag('CloudProxy error: ' + rawLogMsg);
       if (isPayloadTooLargeError(res.status, errDetail)) {
-        const pErr = new Error('حجم الطلب كبير جداً (' + res.status + ') — جارٍ تقليص السياق وإعادة المحاولة بأمان');
+        const pErr = new Error('حجم الطلب أكبر من الحد المسموح (413) — جارٍ تقليص السياق وإعادة المحاولة تلقائياً...');
         pErr.status = 413;
         pErr.code = 'PAYLOAD_TOO_LARGE';
         pErr.isPayloadTooLarge = true;
         throw pErr;
       }
-      if (res.status === 429) {
+      if (isRateLimitErrorText(res.status, errDetail)) {
         const hasBackupKeys = getGeminiKeys().length > 0 || getProviderKeys('groq').length > 0 || getProviderKeys('openrouter').length > 0;
         if (hasBackupKeys) setCooldown('model429::proxy::default', COOLDOWN_429_MS);
-        throw makeFastFailoverError(msg, 'RATE_LIMIT_429', 429);
+        throw makeFastFailoverError(friendlyMsg, 'RATE_LIMIT_429', 429);
       }
-      const err = new Error(msg);
+      const err = new Error(friendlyMsg);
       err.status = res.status;
       throw err;
     }
@@ -1183,14 +1224,18 @@ async function callCloudProxyProvider(bodyObj, opts = {}) {
       if (parsedJson && typeof parsedJson === 'object') {
         if (parsedJson.error) {
           const eMsg = typeof parsedJson.error === 'string' ? parsedJson.error : (parsedJson.error.message || JSON.stringify(parsedJson.error));
-          if (isPayloadTooLargeError(parsedJson.error.status || parsedJson.error.code, eMsg)) {
-            const pErr = new Error('حجم الطلب كبير جداً (413): ' + eMsg);
+          const wrappedDetail = rawText.slice(0, 1200);
+          if (isPayloadTooLargeError(parsedJson.error.status || parsedJson.error.code, wrappedDetail)) {
+            const pErr = new Error('حجم الطلب أكبر من الحد المسموح (413) — جارٍ تقليص السياق وإعادة المحاولة تلقائياً...');
             pErr.status = 413;
             pErr.code = 'PAYLOAD_TOO_LARGE';
             pErr.isPayloadTooLarge = true;
             throw pErr;
           }
-          throw new Error('CloudProxy: ' + eMsg);
+          const eCode = isRateLimitErrorText(parsedJson.error.status || parsedJson.error.code, wrappedDetail) ? 429 : (parsedJson.error.status || 0);
+          const fErr = new Error(formatFriendlyAiError(eCode, wrappedDetail, baseLabel));
+          if (eCode) fErr.status = eCode;
+          throw fErr;
         }
         const ext = extractProxyText(parsedJson);
         fullText = ext.text;
@@ -1253,17 +1298,21 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
 
   const tryCompactBodyFor413 = (err) => {
     const isTooLarge = err && (err.isPayloadTooLarge || isPayloadTooLargeError(err.status, err.message));
-    if (!isTooLarge || compactLevel >= AI_413_RETRY_CAPS.length) return false;
-    const cap = AI_413_RETRY_CAPS[compactLevel++];
+    if (!isTooLarge) return false;
     const origTxt = extractPromptTextFromBody(activeBody);
-    const nextTxt = compactLargePrompt(origTxt, cap);
-    if (nextTxt.length >= origTxt.length && compactLevel >= AI_413_RETRY_CAPS.length) return false;
-    activeBody = cloneBodyWithPrompt(activeBody, nextTxt);
-    const note = '📦 حجم الطلب تجاوز الحد (413) — إعادة المحاولة بسياق مختصر (' + nextTxt.length + ' حرف)...';
-    logDiag('Auto-compact 413 retry level ' + compactLevel + ': ' + origTxt.length + ' -> ' + nextTxt.length + ' chars');
-    if (opts.onStatus) opts.onStatus(note);
-    toast(note);
-    return true;
+    while (compactLevel < AI_413_RETRY_CAPS.length) {
+      const cap = AI_413_RETRY_CAPS[compactLevel++];
+      if (origTxt.length <= cap) continue;
+      const nextTxt = compactLargePrompt(origTxt, cap);
+      if (nextTxt.length >= origTxt.length) continue;
+      activeBody = cloneBodyWithPrompt(activeBody, nextTxt);
+      const note = '📦 حجم الطلب تجاوز الحد (413) — إعادة المحاولة بسياق مختصر (' + nextTxt.length + ' حرف)...';
+      logDiag('Auto-compact 413 retry level ' + compactLevel + ': ' + origTxt.length + ' -> ' + nextTxt.length + ' chars');
+      if (opts.onStatus) opts.onStatus(note);
+      toast(note);
+      return true;
+    }
+    return false;
   };
 
   const promoteFastFailover = (reasonLabel) => {
@@ -1396,7 +1445,13 @@ async function generateWithFallbackCore(apiKey, bodyObj, opts = {}) {
       logDiag('Retry Gemini with active unfrozen Flash model after external fallback failure.');
     }
   }
-  throw new Error(errors.length ? errors.join(' | ') : 'فعّل البروكسي السحابي أو أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
+  let finalErrMsg = errors.length === 1
+    ? String(errors[0]).replace(/^(?:CloudProxy|Gemini(?:\[K\d+\])?|groq|openrouter):\s*/i, '')
+    : (errors.length ? errors.join(' | ') : 'فعّل البروكسي السحابي أو أضف مفتاح Gemini أو OpenRouter أو Groq في الإعدادات أولاً');
+  if (/جارٍ تقليص السياق وإعادة المحاولة/.test(finalErrMsg)) {
+    finalErrMsg = 'الطلب أكبر من الحد المسموح للنموذج الحالي (413). قلّل الوصف أو عدّل ملفاً واحداً في كل مرة.';
+  }
+  throw new Error(finalErrMsg);
 }
 
 async function generateWithFallback(apiKey, bodyObj, opts = {}) {
