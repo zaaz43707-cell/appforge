@@ -1399,6 +1399,11 @@ async function callCustomOpenAiProvider(bodyObj, opts = {}) {
       recordAiMetric({ provider: 'custom', model: label, ok: false, status: 'TIMEOUT', latencyMs: Date.now() - t0, error: toErr.message });
       throw toErr;
     }
+    if (/failed to fetch|networkerror|load failed/i.test(String(e?.message || '')) && /^https?:\/\/api\.z\.ai\b/i.test(cfg.url)) {
+      const corsErr = new Error('خادم api.z.ai يحجب اتصال المتصفح المباشر (CORS Preflight). أضف مفتاح ZAI_API_KEY داخل Cloudflare Worker (worker/index.js) واستخدم البروكسي السحابي بدل الاتصال المباشر.');
+      recordAiMetric({ provider: 'custom', model: label, ok: false, status: 'CORS', latencyMs: Date.now() - t0, error: corsErr.message });
+      throw corsErr;
+    }
     throw e;
   } finally {
     sig.cleanup();

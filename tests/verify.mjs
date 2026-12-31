@@ -244,12 +244,26 @@ assert.ok(fakeProject.files['screen-logs.js'].includes('UNTOUCHED_LOGS'), 'Other
 // Test 7: Smart Cloudflare Worker router template
 const workerMod = await import('../worker/index.js');
 assert.deepEqual(workerMod.chooseProviderOrder(1000, { GROQ_API_KEY: 'g', GEMINI_API_KEY: 'm' }), ['groq', 'gemini']);
-assert.deepEqual(workerMod.chooseProviderOrder(9000, { GROQ_API_KEY: 'g', GEMINI_API_KEY: 'm', DEEPSEEK_API_KEY: 'd' }), ['gemini', 'deepseek', 'groq']);
+assert.deepEqual(workerMod.chooseProviderOrder(1000, { GROQ_API_KEY: 'g', ZAI_API_KEY: 'z', GEMINI_API_KEY: 'm' }), ['groq', 'zai', 'gemini']);
+assert.deepEqual(workerMod.chooseProviderOrder(9000, { GROQ_API_KEY: 'g', ZAI_API_KEY: 'z', GEMINI_API_KEY: 'm', DEEPSEEK_API_KEY: 'd' }), ['gemini', 'zai', 'deepseek', 'groq']);
 assert.equal(workerMod.isRateLimited('test-ip-limit', 2, 1000), false);
 assert.equal(workerMod.isRateLimited('test-ip-limit', 2, 2000), false);
 assert.equal(workerMod.isRateLimited('test-ip-limit', 2, 3000), true);
 const cors = workerMod.buildCorsHeaders('https://zaaz43707-cell.github.io', 'https://zaaz43707-cell.github.io,https://localhost');
 assert.equal(cors['Access-Control-Allow-Origin'], 'https://zaaz43707-cell.github.io');
+
+// Test 7B: api.z.ai browser CORS Failed to fetch produces actionable Arabic error
+domState.customAiUrl.value = 'https://api.z.ai/api/paas/v4';
+domState.customAiModel.value = 'glm-4.7-flash';
+domState.customAiKey.value = 'test-id.test-secret';
+mockFetch = async () => { throw new TypeError('Failed to fetch'); };
+await assert.rejects(
+  () => sandbox.callCustomOpenAiProvider({ contents: [{ parts: [{ text: 'قل: OK' }] }], generationConfig: {} }, { useSystemPrompt: false }),
+  (err) => err.message.includes('CORS') && err.message.includes('ZAI_API_KEY')
+);
+domState.customAiUrl.value = '';
+domState.customAiModel.value = '';
+domState.customAiKey.value = '';
 
 // Test 8: Regression tests from real phone screenshot (PR #32)
 // 8A) extractJsonObject handles trailing commentary + extra braces (was throwing Unexpected non-whitespace character after JSON)
