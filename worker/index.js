@@ -3,12 +3,15 @@
  *
  * المزايا:
  * 1) توجيه ذكي حسب حجم الطلب:
- *    - الطلبات الخفيفة (<= 5500 حرف): Groq السريع ← Gemini ← OpenRouter ← DeepSeek
- *    - الطلبات الثقيلة (> 5500 حرف): Gemini (1M سياق) ← DeepSeek ← OpenRouter ← Groq
+ *    - الطلبات الخفيفة (<= 5500 حرف): Groq السريع ← Z.ai ← Gemini ← OpenRouter ← DeepSeek
+ *    - الطلبات الثقيلة (> 5500 حرف): Gemini (1M سياق) ← Z.ai (200K سياق مجاني) ← DeepSeek ← OpenRouter ← Groq
  * 2) حماية ضد الإساءة: تحديد حجم الطلب + حد طلبات لكل IP بالدقيقة + قائمة CORS اختيارية.
  * 3) تحويل فوري عند 413 / 429 / 5xx مع إرجاع رسالة عربية نظيفة (بدون تسريب JSON خام).
+ * 4) يتجاوز حظر CORS في متصفحات الجوال لخادم api.z.ai عبر الطلب من السيرفر مباشرة.
  *
  * المتغيرات السرية (Cloudflare Dashboard -> Settings -> Variables and Secrets):
+ *   ZAI_API_KEY          (مجاني مع glm-4.7-flash — سياق 200K وبدون مشكلة CORS)
+ *   ZAI_MODEL            (اختياري — الافتراضي glm-4.7-flash)
  *   GEMINI_API_KEY       (موصى به جداً للطلبات الكبيرة)
  *   GROQ_API_KEY         (سريع جداً للطلبات الخفيفة)
  *   OPENROUTER_API_KEY   (اختياري)
@@ -57,10 +60,11 @@ export function isRateLimited(ip, limitPerMin = 30, now = Date.now()) {
 export function chooseProviderOrder(totalChars, env = {}) {
   const isHeavy = Number(totalChars || 0) > HEAVY_CHAR_THRESHOLD;
   const candidates = isHeavy
-    ? ['gemini', 'deepseek', 'openrouter', 'groq']
-    : ['groq', 'gemini', 'openrouter', 'deepseek'];
+    ? ['gemini', 'zai', 'deepseek', 'openrouter', 'groq']
+    : ['groq', 'zai', 'gemini', 'openrouter', 'deepseek'];
   return candidates.filter(p => {
     if (p === 'gemini') return !!(env.GEMINI_API_KEY || '').trim();
+    if (p === 'zai') return !!(env.ZAI_API_KEY || '').trim();
     if (p === 'groq') return !!(env.GROQ_API_KEY || '').trim();
     if (p === 'openrouter') return !!(env.OPENROUTER_API_KEY || '').trim();
     if (p === 'deepseek') return !!(env.DEEPSEEK_API_KEY || '').trim();
@@ -75,11 +79,12 @@ function jsonReply(obj, status, corsHeaders) {
   });
 }
 
-async function callOpenAiCompat(url, key, model, messages, temperature) {
+async function callOpenAiCompat(url, key, model, messages, temperature, extra = {}) {
+  const payload = { model, messages, temperature, ...extra };
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages, temperature })
+    body: JSON.stringify(payload)
   });
   if (!res.ok) {
     const err = new Error(`${model} HTTP ${res.status}`);
@@ -198,6 +203,14 @@ export default {
         let result;
         if (provider === 'gemini') {
           result = await callGemini(env.GEMINI_API_KEY.trim(), messages, temperature);
+        } else if (provider === 'zai') {
+          const zaiModel = String(env.ZAI_MODEL || 'glm-4.7-flash').trim() || 'glm-4.7-flash';
+          const zaiExtra = {};
+          if (/glm-4/i.test(zaiModel)) zaiExtra.thinking = { type: 'disabled' };
+          if (Number.isFinite(Number(parsed.max_tokens)) && Number(parsed.max_tokens) > 0) {
+            zaiExtra.max_tokens = Math.min(32768, Math.max(64, Math.floor(Number(parsed.max_tokens))));
+          }
+          result = await callOpenAiCompat('https://api.z.ai/api/paas/v4/chat/completions', env.ZAI_API_KEY.trim(), zaiModel, messages, temperature, zaiExtra);
         } else if (provider === 'groq') {
           result = await callOpenAiCompat('https://api.groq.com/openai/v1/chat/completions', env.GROQ_API_KEY.trim(), 'openai/gpt-oss-120b', messages, temperature);
         } else if (provider === 'openrouter') {
