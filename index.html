@@ -8489,13 +8489,27 @@ function pickBestEditableProjectFile(project, reqText) {
   for (const n of names) {
     if (low.includes(n.toLowerCase())) return n;
   }
+  // Header / bottom-nav / app shell keywords -> index.html
+  if (/(?:شريط علوي|الشريط العلوي|الهيدر|هيدر|رأس الصفحة|عنوان التطبيق|علامة الحفظ|شريط سفلي|الشريط السفلي|قائمة التنقل|زر المظهر|تبديل المظهر|\bheader\b|\bnavbar\b|top\s*bar|bottom\s*nav|\bfooter\b|\btitle\b)/i.test(low) && names.includes('index.html')) {
+    return 'index.html';
+  }
   // CSS/color/theme keywords -> style.css
   if (/(?:لون|ألوان|الوان|ثيم|داكن|نهاري|خط|تصميم|حجم|مسافة|padding|color|theme|dark|css|style|font)/i.test(low) && names.includes('style.css')) {
     return 'style.css';
   }
-  // Component screen match (screen-*.js)
+  // Component screen match (screen-*.js) — supports English IDs and Arabic labels
   const screenFiles = names.filter(n => /^screen-[a-z0-9_]+\.js$/i.test(n));
   if (screenFiles.length) {
+    const arScreenMap = [
+      ['catalog', /منتج|كتالوج/], ['cart', /سلة/], ['orders', /طلب/], ['stats', /تقرير|تقارير|إحصاء|احصاء/],
+      ['dash', /رئيسية|لوحة/], ['clients', /عميل|عملاء|زبون|زبائن/], ['inventory', /مخزون/], ['invoices', /فاتور|فواتير/],
+      ['builder', /مسار نشط|بناء/], ['flows', /مسارات/], ['vault', /خزينة|ربط|توكن/], ['logs', /سجل/],
+      ['tasks', /مهام|مهمة/], ['expenses', /مصروف|مصاريف/], ['summary', /ملخص|ميزانية/]
+    ];
+    for (const [id, re] of arScreenMap) {
+      const target = 'screen-' + id + '.js';
+      if (screenFiles.includes(target) && re.test(low)) return target;
+    }
     for (const sf of screenFiles) {
       const sid = sf.replace(/^screen-|\.js$/gi, '').toLowerCase();
       if (sid && low.includes(sid)) return sf;
@@ -8649,7 +8663,7 @@ async function refineActiveProject() {
       });
       syncProjectFromBundle(activeProject, updated);
     }
-    activeProject.source = activeProject.source === 'component-engine' ? 'component-engine' : 'gemini';
+    activeProject.source = activeProject.source === 'golden' ? 'golden' : (activeProject.source === 'component-engine' ? 'component-engine' : 'gemini');
     activeProject.version = (activeProject.version || 1) + 1;
     activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
     await idbPut('projects', activeProject);

@@ -389,6 +389,13 @@ assert.ok(fbRes.file === 'screen-home.js');
 const settingsSrc = fs.readFileSync('src/api/settings-supabase.js', 'utf8');
 assert.ok(settingsSrc.includes('.af-bottom-nav') && settingsSrc.includes('navEl.offsetHeight'), '#afOtaFab must auto-offset above fixed bottom nav bars');
 
+// Test 12B: Smart target file picker routes header/screen/style requests accurately
+const storeForPick = { files: sandbox.buildGoldenTemplateFiles('store', 'pick1') };
+sandbox.activeCodeTab = 'index.html';
+assert.equal(sandbox.pickBestEditableProjectFile(storeForPick, 'احذف علامة الحفظ في الشريط العلوي'), 'index.html');
+assert.equal(sandbox.pickBestEditableProjectFile(storeForPick, 'عدّل شاشة السلة وأضف ملاحظة'), 'screen-cart.js');
+assert.equal(sandbox.pickBestEditableProjectFile(storeForPick, 'غيّر اللون الرئيسي إلى أزرق'), 'style.css');
+
 // Test 13: Clean Focused UI layout invariants
 assert.ok(layout.indexOf("useGoldenTemplate('store')") < layout.indexOf('generateComponentProject()'), 'Golden Templates must sit above AI Builder');
 assert.ok(!layout.includes("useTemplate('store')"), 'Duplicate legacy store template card should be removed');
