@@ -245,9 +245,11 @@
   }
 
   /* === Files Explorer === */
-  .subtabs{padding-bottom:2px;scrollbar-width:none;}
+  .subtabs{padding-bottom:2px;scrollbar-width:none;gap:4px;}
   .subtabs::-webkit-scrollbar{display:none;}
-  .subtab{flex:0 0 auto;min-width:68px;padding:8px 9px;}
+  .subtab{flex:0 0 auto;min-width:58px;padding:7px 8px;font-size:10.5px;}
+  .af-compact-row{display:flex;gap:6px;align-items:stretch;}
+  .af-compact-row > .btn{flex:1 1 0;width:auto;min-width:0;padding:8px 6px;font-size:11.5px;white-space:nowrap;}
   .tab-badge{
     display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
     padding:0 5px;margin-right:3px;border-radius:99px;font-size:10px;font-weight:800;
@@ -854,9 +856,9 @@
       <div class="card">
         <h2>📁 مشاريعي المحفوظة</h2>
         <div class="hint">كل مشروع معزول البيانات ويدعم التصدير الفردي أو الكلي و<strong>التحديث الآمن عن بُعد (Safe OTA)</strong>.</div>
-        <div class="row wrap-row">
+        <div class="af-compact-row">
           <button class="btn btn-ghost btn-sm" onclick="backupAllProjects()">💾 نسخ الكل</button>
-          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()">📂 استيراد JSON</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()">📂 استيراد</button>
           <button class="btn btn-ghost btn-sm" onclick="jumpToLocalTemplates()">⭐ قوالبي (<span id="myTplBadge">0</span>)</button>
           <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreAllProjects(event)">
         </div>
@@ -866,26 +868,52 @@
     </section>
 
     <section id="vBuilder" class="view">
+      <div class="card" style="margin-bottom:10px;border-color:rgba(16,185,129,.45);">
+        <div class="proj-head">
+          <h2>🏆 قوالب هندسية متكاملة (0 أخطاء · أوفلاين 100%)</h2>
+          <span class="tag ok">ابدأ هنا</span>
+        </div>
+        <div class="hint">تطبيقات نظيفة متعددة الملفات تعمل فوراً بدون API أو أخطاء. اضغط أي قالب ثم عدّله من الاستوديو أو صدّره كمشروع <strong>Git + APK</strong> مستقل.</div>
+        <div class="tpl-grid">
+          <div class="tpl" onclick="useGoldenTemplate('store')" style="border-color:rgba(16,185,129,.4);">
+            <strong>🛒 متجري الذكي</strong>
+            <small>بحث، سلة، كوبون SAVE10، طلبات وتقارير</small>
+          </div>
+          <div class="tpl" onclick="useGoldenTemplate('admin')" style="border-color:rgba(6,182,212,.4);">
+            <strong>📊 إدارة مبيعات ومخزون</strong>
+            <small>أرباح، عملاء، فواتير بخصم المخزون ومصاريف</small>
+          </div>
+          <div class="tpl" onclick="useGoldenTemplate('automation')" style="border-color:rgba(139,92,246,.4);">
+            <strong>⚡ وصلة — أتمتة حقيقية</strong>
+            <small>شروط IF، متغيرات، HTTP، تلغرام وDiscord</small>
+          </div>
+          <div class="tpl" onclick="useGoldenTemplate('personal')" style="border-color:rgba(245,158,11,.4);">
+            <strong>✅ مهام ومصاريف يومية</strong>
+            <small>أولويات، شريط إنجاز، فئات وميزانية شهرية</small>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="proj-head">
-          <h2>⚡ اصنع تطبيق أو لعبة جديدة</h2>
+          <h2>⚡ بناء تطبيق جديد بالذكاء الاصطناعي</h2>
           <span class="tag" id="builderAiGuardTag">نماذج قوية فقط</span>
         </div>
-        <div class="hint">الخطوات السريعة: اختر النوع، اكتب الاسم والوصف، ثم اضغط <strong>توليد المشروع مباشرةً</strong>.</div>
+        <div class="hint">اكتب الاسم والوصف ثم اضغط <strong>بناء احترافي (شاشة بشاشة)</strong> لنتيجة منظمة بدون اختصار.</div>
 
-        <label style="margin-top:0;">نوع المشروع (قالب البناء السريع)</label>
+        <label style="margin-top:0;">نوع المشروع</label>
         <div class="presets" id="presetGrid">
           <button type="button" class="preset-card active" data-preset="web" onclick="selectProjectPreset('web')">
-            <strong>🌐 تطبيق ويب عادي</strong>
-            <small>واجهة سريعة وحفظ محلي (localStorage)</small>
+            <strong>🌐 تطبيق ويب / APK</strong>
+            <small>حفظ محلي (localStorage)</small>
           </button>
           <button type="button" class="preset-card" data-preset="db" onclick="selectProjectPreset('db')">
             <strong>🗄️ تطبيق مع قاعدة بيانات</strong>
-            <small>ربط Supabase + SQL/RLS + تسجيل دخول</small>
+            <small>مزامنة Supabase بين الهواتف</small>
           </button>
           <button type="button" class="preset-card" data-preset="game2d" onclick="selectProjectPreset('game2d')">
             <strong>🎮 لعبة 2D</strong>
-            <small>Canvas سريع متجاوب باللمس ولوحة المفاتيح</small>
+            <small>Canvas متجاوب باللمس</small>
           </button>
         </div>
         <div id="presetHint" class="preset-hint">الوضع الحالي: تطبيق ويب عادي متعدد الملفات (HTML/CSS/JS) مع حفظ محلي.</div>
@@ -896,9 +924,17 @@
         <label>2. اشرح فكرتك بالتفصيل <span class="hint" id="draftBadge" style="display:inline;"></span></label>
         <textarea id="pDesc" placeholder="اشرح التطبيق أو الفكرة بالتفصيل..." oninput="saveDraft()"></textarea>
 
+        <button type="button" class="btn btn-ok" style="margin-top:12px;" onclick="generateComponentProject()">🧱 بناء احترافي (شاشة بشاشة)</button>
+
         <details class="af-adv-group" style="margin-top:10px;">
-          <summary>⚙️ خيارات متقدمة (النوع، المحرك، Supabase، الطراز، المنظومة)</summary>
+          <summary>🛠️ أوضاع بناء وخيارات متقدمة (Supabase · طراز · محرك)</summary>
           <div class="af-adv-body">
+            <div class="row wrap-row" style="margin-bottom:10px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="generateProject()">⚡ توليد مباشر دفعة واحدة</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="runMultiAgentBuild()">👥 فريق الوكلاء</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="startArchitectSession()">🧠 المبرمج المستشار</button>
+            </div>
+
             <label style="margin-top:0;">نوع التطبيق (يفيدنا بتوليد قاعدة البيانات والقالب)</label>
             <select id="pDomain" onchange="saveDraft()">
               <option value="auto">🤖 اكتشف النوع تلقائياً من الوصف</option>
@@ -944,11 +980,11 @@
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="optAuth" onchange="saveDraft()">
-              <span>🔐 أضف شاشة تسجيل دخول وصلاحيات</span>
+              <span>🔐 قفل دخول تجريبي بسيط (admin / 1234)</span>
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="optTailwind" checked onchange="saveDraft()">
-              <span>✨ تصميم احترافي تلقائي (Tailwind CSS + أيقونات Lucide)</span>
+              <span>✨ تصميم حديث تلقائي (Tailwind CSS + Lucide)</span>
             </label>
             <label class="toggle-row">
               <input type="checkbox" id="optEcosystem" onchange="saveDraft()">
@@ -961,13 +997,6 @@
             </div>
           </div>
         </details>
-
-        <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="generateProject()">⚡ توليد المشروع مباشرةً</button>
-        <div class="row wrap-row" style="margin-top:6px;">
-          <button type="button" class="btn btn-ok btn-sm" onclick="generateComponentProject()">🧱 شاشة بشاشة (للتطبيقات الضخمة)</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="runMultiAgentBuild()">👥 فريق الوكلاء</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="startArchitectSession()">🧠 المبرمج المستشار</button>
-        </div>
 
         <div id="multiAgentPanel" class="ma-panel">
           <div class="proj-head">
@@ -999,38 +1028,12 @@
         </div>
       </div>
 
-      <div class="card" style="margin-top:10px;border-color:rgba(16,185,129,.45);">
-        <div class="proj-head">
-          <h2>🏆 قوالب هندسية متكاملة (0 أخطاء · أوفلاين 100%)</h2>
-          <span class="tag ok">بدون API</span>
-        </div>
-        <div class="hint">ابدأ بتطبيق نظيف متعدد الملفات يعمل فوراً بدون أي مفتاح ذكاء أو أخطاء، ثم عدّل أي شاشة من الاستوديو أو صدّره كمشروع <strong>Git + APK</strong> جاهز.</div>
-        <div class="tpl-grid">
-          <div class="tpl" onclick="useGoldenTemplate('store')" style="border-color:rgba(16,185,129,.4);">
-            <strong>🛒 متجر إلكتروني متكامل</strong>
-            <small>بحث، سلة، كوبون SAVE10، طلبات وتقارير</small>
-          </div>
-          <div class="tpl" onclick="useGoldenTemplate('admin')" style="border-color:rgba(6,182,212,.4);">
-            <strong>📊 إدارة مبيعات ومخزون</strong>
-            <small>أرباح، عملاء، فواتير بخصم المخزون ومصاريف</small>
-          </div>
-          <div class="tpl" onclick="useGoldenTemplate('automation')" style="border-color:rgba(139,92,246,.4);">
-            <strong>⚡ وصلة — أتمتة حقيقية</strong>
-            <small>شروط IF، متغيرات، HTTP، تلغرام وDiscord</small>
-          </div>
-          <div class="tpl" onclick="useGoldenTemplate('personal')" style="border-color:rgba(245,158,11,.4);">
-            <strong>✅ مهام ومصاريف يومية</strong>
-            <small>أولويات، شريط إنجاز، فئات وميزانية شهرية</small>
-          </div>
-        </div>
-      </div>
-
       <details class="af-adv-group" id="builderTemplatesGroup" style="margin-top:10px;">
-        <summary>📚 القوالب السريعة ومكتبة قوالبي الشخصية</summary>
+        <summary>📚 قوالب سريعة إضافية ومكتبة قوالبي الشخصية</summary>
         <div class="af-adv-body">
           <div class="card" style="margin-bottom:10px;">
-            <h2>⚡ قوالب سريعة للبدء (Quick Templates)</h2>
-            <div class="hint">اضغط على أي قالب لإنشائه فوراً أو تطويره بالذكاء الاصطناعي بدون البدء من الصفر.</div>
+            <h2>⚡ قوالب سريعة للبدء</h2>
+            <div class="hint">قوالب بسيطة إضافية (قالب المتجر الكامل موجود بالأعلى ضمن القوالب الهندسية).</div>
             <div class="tpl-grid">
               <div class="tpl" onclick="useTemplate('security')">
                 <strong>🛡️ لوحة بلاغات أمنية</strong>
@@ -1039,10 +1042,6 @@
               <div class="tpl" onclick="useTemplate('social')">
                 <strong>📸 تواصل ومنشورات</strong>
                 <small>قصص ولايكات وتعليقات</small>
-              </div>
-              <div class="tpl" onclick="useTemplate('store')">
-                <strong>🛒 متجر وسلة</strong>
-                <small>منتجات وسلة شراء</small>
               </div>
               <div class="tpl" onclick="useTemplate('medical')">
                 <strong>🏥 عيادة ومواعيد</strong>
@@ -1116,12 +1115,12 @@
 
       <div class="subtabs">
           <button class="subtab active" data-sub="preview" onclick="switchSub('preview')">👁️ معاينة</button>
-          <button class="subtab" data-sub="files" onclick="switchSub('files')">📁 الملفات</button>
-          <button class="subtab" data-sub="debug" onclick="switchSub('debug')">🐞 الأخطاء <span id="dbgTabBadge" class="tab-badge zero">0</span></button>
-          <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 الكود</button>
+          <button class="subtab" data-sub="files" onclick="switchSub('files')">📁 ملفات</button>
+          <button class="subtab" data-sub="debug" onclick="switchSub('debug')">🐞 أخطاء <span id="dbgTabBadge" class="tab-badge zero">0</span></button>
+          <button class="subtab" data-sub="code" onclick="switchSub('code')">💻 كود</button>
+          <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ DB</button>
           <span class="subtab-sep" aria-hidden="true"></span>
           <button class="subtab" data-sub="assets" onclick="switchSub('assets')">🖼️ صور</button>
-          <button class="subtab" data-sub="sql" onclick="switchSub('sql')">🗄️ Database</button>
           <button class="subtab" data-sub="python" onclick="switchSub('python')">🐍 Python</button>
         </div>
 
@@ -1224,21 +1223,21 @@
             </div>
           </div>
           <div id="consoleBox" class="console-box">Console ready (no errors).</div>
-          <div class="row wrap-row">
+          <div class="af-compact-row">
             <button class="btn btn-ok" onclick="exportZip()">📦 ZIP</button>
-            <button class="btn btn-primary" onclick="publishOTA()">📡 نشر تحديث OTA</button>
+            <button class="btn btn-primary" onclick="publishOTA()">📡 تحديث OTA</button>
             <button class="btn btn-warn" onclick="pushToGitHub()">🚀 APK</button>
           </div>
           <details class="af-adv-group" style="margin-top:8px;">
-            <summary>🌐 نشر وتصدير متقدم (Pages / Python / Flutter / GitHub)</summary>
+            <summary>🌐 نشر وتصدير متقدم (GitHub Pages · مجلد Git)</summary>
             <div class="af-adv-body">
               <div class="row wrap-row" style="margin-top:0;">
                 <button type="button" class="btn btn-primary btn-sm" onclick="deployToGitHubPages()">🌐 نشر GitHub Pages</button>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="openMultiLangExportModal()">🧩 Python / Flutter / Kotlin</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="pushProjectFilesToGitHub()">🐙 رفع المشروع لـ GitHub</button>
               </div>
               <div class="row wrap-row" style="margin-top:6px;">
-                <button type="button" class="btn btn-ghost btn-sm" onclick="pushProjectFilesToGitHub()">🐙 رفع المشروع لـ GitHub</button>
                 <button type="button" class="btn btn-ghost btn-sm" onclick="openExportSettings()">⚙️ إعدادات التصدير</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="openMultiLangExportModal()">🧩 هيكل ابتدائي (Python/Flutter)</button>
               </div>
             </div>
           </details>
@@ -1453,87 +1452,8 @@
 
       <button class="btn btn-primary" id="btnSaveSet" onclick="saveSettings()" disabled style="margin-bottom:10px;">💾 حفظ وقفل الإعدادات</button>
 
-      <details class="af-adv-group" id="settingsBackupKeysGroup" style="margin-bottom:10px;">
-        <summary>🔑 مفاتيح احتياطية اختيارية (Gemini · Groq · OpenRouter)</summary>
-        <div class="af-adv-body">
-          <div class="card">
-            <div class="proj-head">
-              <h2>✨ مفاتيح Gemini احتياطية (Multi-Key)</h2>
-              <span class="tag" id="badgeGem">اختياري</span>
-            </div>
-            <div class="hint">تُستخدم تلقائياً كبديل عند انشغال البروكسي، مع تدوير تلقائي للمفاتيح عند <strong>429</strong> وتجاهل النماذج القديمة.</div>
-            <label class="toggle-row" style="margin-top:8px;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08);">
-              <input type="checkbox" id="aiStrictStrongMode" checked disabled>
-              <span>🛡️ منع النماذج الخفيفة والاعتماد على النماذج القوية فقط</span>
-            </label>
-            <label>المفتاح الأساسي (Gemini API Key)</label>
-            <div class="row" style="margin-top:0;">
-              <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
-              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('geminiKey',this)" title="إظهار/إخفاء">👁️</button>
-            </div>
-            <label>مفاتيح Gemini إضافية للتدوير التلقائي</label>
-            <textarea id="geminiKeysExtra" dir="ltr" placeholder="AIza... (مفتاح في كل سطر أو مفصول بفاصلة)" style="min-height:68px;font-family:ui-monospace,monospace;font-size:13px;" disabled></textarea>
-            <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">اختياري — التطبيق يعمل فوراً عبر البروكسي السحابي.</div>
-            <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 فحص مفاتيح Gemini</button>
-          </div>
-
-          <div class="card" style="margin-bottom:0;">
-            <div class="proj-head">
-              <h2>🛟 مزوّدات بديلة مجانية (Auto-Fallback)</h2>
-              <span class="tag" id="badgeFallback">اختياري</span>
-            </div>
-            <label>أولوية المزوّدات (Fallback Order)</label>
-            <select id="aiFallbackOrder" disabled>
-              <option value="proxy_first" selected>البروكسي أولاً (ذكي للتطبيقات الكبيرة) ← Custom ← Gemini</option>
-              <option value="custom_first">المزوّد المخصّص أولاً ← Gemini ← OpenRouter ← Groq</option>
-              <option value="gemini_groq_openrouter">Gemini ← Groq (120B) ← OpenRouter</option>
-              <option value="gemini_openrouter_groq">Gemini ← OpenRouter ← Groq</option>
-              <option value="groq_first">Groq (120B) ← OpenRouter ← Gemini</option>
-              <option value="openrouter_first">OpenRouter ← Groq ← Gemini</option>
-            </select>
-            <div class="hint" style="margin-top:4px;">عند انتهاء المهلة أو خطأ <code>429</code> يحوّل المحرك تلقائياً للمزوّد الاحتياطي المتاح.</div>
-
-            <label style="margin-top:10px;">OpenRouter API Key (اختياري)</label>
-            <div class="row" style="margin-top:0;">
-              <input id="openrouterKey" type="password" dir="ltr" placeholder="sk-or-v1-..." disabled>
-              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('openrouterKey',this)" title="إظهار/إخفاء">👁️</button>
-            </div>
-            <label>نموذج OpenRouter</label>
-            <input id="openrouterModel" dir="ltr" placeholder="openrouter/free" disabled>
-            <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('openrouter')">🧪 فحص OpenRouter</button>
-
-            <label style="margin-top:10px;">Groq API Key (اختياري)</label>
-            <div class="row" style="margin-top:0;">
-              <input id="groqKey" type="password" dir="ltr" placeholder="gsk_..." disabled>
-              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('groqKey',this)" title="إظهار/إخفاء">👁️</button>
-            </div>
-            <label>نموذج Groq</label>
-            <input id="groqModel" dir="ltr" placeholder="openai/gpt-oss-120b" disabled>
-            <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('groq')">🧪 فحص Groq</button>
-          </div>
-
-          <div class="card" style="margin-top:10px;margin-bottom:0;">
-            <div class="proj-head">
-              <h2>♾️ مزوّد مخصّص بدون سقف التطبيق (OpenAI-Compatible)</h2>
-              <span class="tag" id="badgeCustomAi">اختياري</span>
-            </div>
-            <div class="hint">اربط أي سيرفر متوافق مع OpenAI API: <strong>Ollama</strong> (محلي مجاني بدون حد)، <strong>DeepSeek</strong>، <strong>Together</strong>، <strong>Mistral</strong>، أو بروكسيك الخاص. يتقدّم تلقائياً عند بناء التطبيقات الثقيلة.</div>
-            <label>رابط Base URL (مثال: https://api.deepseek.com/v1 أو http://localhost:11434/v1)</label>
-            <input id="customAiUrl" type="url" dir="ltr" placeholder="https://api.example.com/v1" disabled>
-            <label>اسم النموذج (Model ID)</label>
-            <input id="customAiModel" dir="ltr" placeholder="deepseek-chat أو qwen2.5-coder:32b" disabled>
-            <label>مفتاح API (اختياري للخوادم المحلية)</label>
-            <div class="row" style="margin-top:0;">
-              <input id="customAiKey" type="password" dir="ltr" placeholder="sk-... (اختياري)" disabled>
-              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('customAiKey',this)" title="إظهار/إخفاء">👁️</button>
-            </div>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="testCustomAiProvider()">🧪 فحص المزوّد المخصّص</button>
-          </div>
-        </div>
-      </details>
-
-      <details class="af-adv-group" id="settingsIntegrationsGroup" style="margin-bottom:10px;">
-        <summary>🔗 ربط GitHub وSupabase (اختياري للمزامنة والنشر)</summary>
+      <details class="af-adv-group" id="settingsIntegrationsGroup" open style="margin-bottom:10px;">
+        <summary>🔗 ربط GitHub وSupabase (الخدمات الأساسية)</summary>
         <div class="af-adv-body">
           <div class="card">
             <div class="proj-head">
@@ -1562,6 +1482,85 @@
               <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('sbKey',this)" title="إظهار/إخفاء">👁️</button>
             </div>
             <button class="btn btn-ghost" onclick="testSupabaseConnection()">🔌 فحص اتصال Supabase واكتشاف الجداول</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="af-adv-group" id="settingsBackupKeysGroup" style="margin-bottom:10px;">
+        <summary>🔑 مفاتيح احتياطية (غير مطلوبة — مفاتيحك داخل Cloudflare Worker)</summary>
+        <div class="af-adv-body">
+          <div class="card">
+            <div class="proj-head">
+              <h2>✨ مفاتيح Gemini احتياطية (Multi-Key)</h2>
+              <span class="tag" id="badgeGem">اختياري</span>
+            </div>
+            <div class="hint">تُستخدم تلقائياً كبديل عند انشغال البروكسي، مع تدوير تلقائي للمفاتيح عند <strong>429</strong> وتجاهل النماذج القديمة.</div>
+            <label class="toggle-row" style="margin-top:8px;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08);">
+              <input type="checkbox" id="aiStrictStrongMode" checked disabled>
+              <span>🛡️ منع النماذج الخفيفة والاعتماد على النماذج القوية فقط</span>
+            </label>
+            <label>المفتاح الأساسي (Gemini API Key)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="geminiKey" type="password" dir="ltr" placeholder="AIza..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('geminiKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <label>مفاتيح Gemini إضافية للتدوير التلقائي</label>
+            <textarea id="geminiKeysExtra" dir="ltr" placeholder="AIza... (مفتاح في كل سطر أو مفصول بفاصلة)" style="min-height:68px;font-family:ui-monospace,monospace;font-size:13px;" disabled></textarea>
+            <div class="hint" id="gemKeyCountHint" style="margin-top:4px;">اختياري — التطبيق يعمل فوراً عبر البروكسي السحابي.</div>
+            <button class="btn btn-ghost" onclick="testGeminiKey()">🧪 فحص مفاتيح Gemini</button>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="proj-head">
+              <h2>🛟 مزوّدات بديلة مجانية (Auto-Fallback)</h2>
+              <span class="tag" id="badgeFallback">اختياري</span>
+            </div>
+            <label>أولوية المزوّدات (Fallback Order)</label>
+            <select id="aiFallbackOrder" dir="ltr" style="text-align:left;" disabled>
+              <option value="proxy_first" selected>Proxy First -> Custom -> Gemini</option>
+              <option value="custom_first">Custom First -> Gemini -> OpenRouter -> Groq</option>
+              <option value="gemini_groq_openrouter">Gemini -> Groq (120B) -> OpenRouter</option>
+              <option value="gemini_openrouter_groq">Gemini -> OpenRouter -> Groq</option>
+              <option value="groq_first">Groq (120B) -> OpenRouter -> Gemini</option>
+              <option value="openrouter_first">OpenRouter -> Groq -> Gemini</option>
+            </select>
+            <div class="hint" style="margin-top:4px;">عند انتهاء المهلة أو خطأ <code>429</code> يحوّل المحرك تلقائياً للمزوّد الاحتياطي المتاح.</div>
+
+            <label style="margin-top:10px;">OpenRouter API Key (اختياري)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="openrouterKey" type="password" dir="ltr" placeholder="sk-or-v1-..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('openrouterKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <label>نموذج OpenRouter</label>
+            <input id="openrouterModel" dir="ltr" placeholder="openrouter/free" disabled>
+            <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('openrouter')">🧪 فحص OpenRouter</button>
+
+            <label style="margin-top:10px;">Groq API Key (اختياري)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="groqKey" type="password" dir="ltr" placeholder="gsk_..." disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('groqKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <label>نموذج Groq</label>
+            <input id="groqModel" dir="ltr" placeholder="openai/gpt-oss-120b" disabled>
+            <button class="btn btn-ghost btn-sm" onclick="testFallbackProvider('groq')">🧪 فحص Groq</button>
+          </div>
+
+          <div class="card" style="margin-top:10px;margin-bottom:0;">
+            <div class="proj-head">
+              <h2>♾️ مزوّد مخصّص (OpenAI-Compatible)</h2>
+              <span class="tag" id="badgeCustomAi">اختياري</span>
+            </div>
+            <div class="hint">لخوادم تدعم CORS فقط أو خادم Ollama محلي. لمزود مثل <strong>Z.ai</strong> ضع المفتاح داخل Cloudflare Worker (<code>ZAI_API_KEY</code>).</div>
+            <label>رابط Base URL</label>
+            <input id="customAiUrl" type="url" dir="ltr" placeholder="https://api.example.com/v1" disabled>
+            <label>اسم النموذج (Model ID)</label>
+            <input id="customAiModel" dir="ltr" placeholder="deepseek-chat أو qwen2.5-coder:32b" disabled>
+            <label>مفتاح API (اختياري للخوادم المحلية)</label>
+            <div class="row" style="margin-top:0;">
+              <input id="customAiKey" type="password" dir="ltr" placeholder="sk-... (اختياري)" disabled>
+              <button class="btn btn-ghost" style="flex:0 0 46px;" onclick="toggleVis('customAiKey',this)" title="إظهار/إخفاء">👁️</button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="testCustomAiProvider()">🧪 فحص المزوّد المخصّص</button>
           </div>
         </div>
       </details>
@@ -13344,7 +13343,8 @@ async function renderProjects() {
   box.innerHTML = list.map(p => {
     const safeId = escapeHtml(p.id);
     const fileCount = (p.files && typeof p.files === 'object') ? Object.keys(p.files).length : 3;
-    return '<div class="proj-item"><div class="proj-head"><div class="proj-title">' + escapeHtml(p.name) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;"><span class="tag">v' + (p.version || 1) + '</span><span class="tag">📁 ' + fileCount + '</span>' + (p.useSupabase ? '<span class="tag">☁️</span>' : '') + (p.useAuth ? '<span class="tag">🔐</span>' : '') + '<span class="tag">' + (p.source === 'gemini' ? '🤖 AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي')) + '</span></div></div><div class="hint" style="margin:4px 0 8px;">' + escapeHtml(p.desc || 'بدون وصف') + ' · ' + escapeHtml(p.updatedAt || '') + '</div><div class="row wrap-row"><button class="btn btn-primary btn-sm" style="flex:1 1 130px;" data-id="' + safeId + '" onclick="openById(this.dataset.id)">فتح في الاستوديو</button><button class="btn btn-ghost btn-sm" style="flex:0 0 auto;min-width:44px;" data-id="' + safeId + '" onclick="dupProj(this.dataset.id)" title="نسخ المشروع">📋</button><button class="btn btn-ghost btn-sm" style="flex:0 0 auto;min-width:44px;" data-id="' + safeId + '" onclick="exportSingleProject(this.dataset.id)" title="تصدير المشروع">📤</button><button class="btn btn-danger btn-sm" style="flex:0 0 auto;min-width:52px;" data-id="' + safeId + '" onclick="delProj(this.dataset.id)">حذف</button></div></div>';
+    const srcLabel = p.source === 'golden' ? '🏆 قالب هندسي' : (p.source === 'component-engine' ? '🧱 شاشة بشاشة' : (p.source === 'gemini' ? '🤖 AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي')));
+    return '<div class="proj-item"><div class="proj-head"><div class="proj-title">' + escapeHtml(p.name) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;"><span class="tag">v' + (p.version || 1) + '</span><span class="tag">📁 ' + fileCount + '</span>' + (p.useSupabase ? '<span class="tag">☁️</span>' : '') + (p.useAuth ? '<span class="tag">🔐</span>' : '') + '<span class="tag">' + srcLabel + '</span></div></div><div class="hint" style="margin:4px 0 8px;">' + escapeHtml(p.desc || 'بدون وصف') + ' · ' + escapeHtml(p.updatedAt || '') + '</div><button class="btn btn-primary btn-sm" style="width:100%;margin-bottom:6px;" data-id="' + safeId + '" onclick="openById(this.dataset.id)">🚀 فتح في الاستوديو</button><div style="display:flex;gap:6px;"><button class="btn btn-ghost btn-sm" style="flex:1;width:auto;" data-id="' + safeId + '" onclick="dupProj(this.dataset.id)" title="نسخ المشروع">📋 نسخ</button><button class="btn btn-ghost btn-sm" style="flex:1;width:auto;" data-id="' + safeId + '" onclick="exportSingleProject(this.dataset.id)" title="تصدير JSON">📤 JSON</button><button class="btn btn-danger btn-sm" style="flex:1;width:auto;" data-id="' + safeId + '" onclick="delProj(this.dataset.id)">🗑️ حذف</button></div></div>';
   }).join('');
 }
 async function openById(id) { const p = await idbGet('projects', id); if (p) openInStudio(p); }
