@@ -362,4 +362,31 @@ assert.equal(genMeta.appName, 'متجري الذكي');
 assert.notEqual(genMeta.appId, 'com.appforge.generated');
 assert.match(genMeta.appId, /^com\.appforge\.app\.[a-z][a-z0-9]*$/);
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates, Clean Git/APK Export & Unique APK Identity.`);
+// Test 12: Unified Diff mismatch auto-recovers via single-file rewrite + OTA FAB clears bottom nav
+const badDiffProj = {
+  id: 'p_fb_test',
+  name: 'متجر',
+  files: {
+    'index.html': '<!DOCTYPE html><html><body><section id="screen-home"></section></body></html>',
+    'screen-home.js': 'window.afRender_home = function(){\n  return "V1";\n};\n',
+    'style.css': 'body{}',
+    'app.js': ''
+  }
+};
+let rwStep = 0;
+sandbox.callAiWithAutoContinue = async () => {
+  rwStep++;
+  if (rwStep === 1) {
+    return { model: 'mock-diff', text: JSON.stringify({ summary: 'تحديث', patch: '@@ -1,3 +1,3 @@\nWRONG_CONTEXT\n-missing\n+new\n end' }) };
+  }
+  return { model: 'mock-rewrite', text: '```js\nwindow.afRender_home = function(){\n  return "V2_RECOVERED";\n};\n```' };
+};
+const fbRes = await sandbox.runSmartFilePatchEdit('', badDiffProj, 'عدّل شاشة home');
+assert.equal(rwStep, 2, 'Should retry once with single-file rewrite after Diff mismatch');
+assert.ok(badDiffProj.files['screen-home.js'].includes('V2_RECOVERED'));
+assert.ok(fbRes.file === 'screen-home.js');
+
+const settingsSrc = fs.readFileSync('src/api/settings-supabase.js', 'utf8');
+assert.ok(settingsSrc.includes('.af-bottom-nav') && settingsSrc.includes('navEl.offsetHeight'), '#afOtaFab must auto-offset above fixed bottom nav bars');
+
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff + Auto-Fallback, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates, Clean Git/APK Export, Unique APK Identity & OTA FAB Clearance.`);

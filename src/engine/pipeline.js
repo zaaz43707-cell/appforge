@@ -93,10 +93,46 @@ async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
   const patchText = String(parsed.patch || '').trim();
   const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
   let nextContent = '';
+  let usedMode = 'Unified Diff';
   if (patchText && /@@\s+-\d+/.test(patchText)) {
-    nextContent = applyUnifiedDiffPatch(origContent, patchText);
+    try {
+      nextContent = applyUnifiedDiffPatch(origContent, patchText);
+    } catch (patchErr) {
+      if (fullAlt && fullAlt.length > 20) {
+        nextContent = fullAlt;
+        usedMode = 'تحديث الملف الكامل';
+      } else {
+        if (typeof logDiag === 'function') logDiag('[PatchEdit] Unified Diff mismatch on ' + targetFile + ' — falling back to single-file rewrite: ' + patchErr.message);
+        const REWRITE_SYS = 'You are a careful code editor. Return ONLY the complete updated file content with NO markdown fences, NO JSON wrapper, and NO explanations. Preserve all existing features unless explicitly asked to remove them.';
+        const maxOrig = (typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive()) ? 6000 : 18000;
+        const origSlice = origContent.length > maxOrig ? origContent.slice(0, maxOrig) : origContent;
+        const rwPrompt = 'الملف المستهدف: ' + targetFile + '\n'
+          + 'التعديل المطلوب: ' + req + '\n'
+          + 'أرجع محتوى ' + targetFile + ' الكامل بعد التعديل فقط بدون ``` وبدون أي شرح، وحافظ على كل الدوال والتنسيقات السابقة:\n\n'
+          + origSlice;
+        const rwRes = await callAiWithAutoContinue(gemKey, rwPrompt, {
+          heavy: true,
+          temperature: 0.15,
+          maxOutputTokens: 8192,
+          maxContinuations: 0,
+          systemPrompt: REWRITE_SYS,
+          onModel: opts.onModel,
+          onUsedModel: opts.onUsedModel
+        });
+        let cleaned = String(rwRes.text || '').trim();
+        const fenceMatch = cleaned.match(/^```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)\r?\n```$/);
+        if (fenceMatch) cleaned = fenceMatch[1].trim();
+        if (!cleaned || cleaned.length < 20) throw patchErr;
+        if (origContent.split('\n').length > 25 && cleaned.split('\n').length < Math.floor(origContent.split('\n').length * 0.45)) {
+          throw new Error('رفض التعديل التلقائي لحماية الملف من الاختصار المفرط');
+        }
+        nextContent = cleaned;
+        usedMode = 'تحديث الملف الكامل (بديل تلقائي لـ Diff)';
+      }
+    }
   } else if (fullAlt && fullAlt.length > 20) {
     nextContent = fullAlt;
+    usedMode = 'تحديث الملف الكامل';
   } else {
     throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو محتوى صالحاً للتعديل — أعد المحاولة.');
   }
@@ -109,7 +145,7 @@ async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
   }
   files[targetFile] = nextContent;
   project.code = compileProjectBundle(project);
-  return { file: targetFile, summary: String(parsed.summary || 'تعديل جراحي بـ Unified Diff'), model: res.model };
+  return { file: targetFile, summary: String(parsed.summary || usedMode), model: res.model, mode: usedMode };
 }
 
 async function refineActiveProject() {
