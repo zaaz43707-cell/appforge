@@ -371,4 +371,91 @@ assert.ok(layout.indexOf('id="settingsIntegrationsGroup" open') < layout.indexOf
 const initSrc = fs.readFileSync('src/engine/init.js', 'utf8');
 assert.ok(initSrc.includes('🏆 قالب هندسي') && initSrc.includes('📋 نسخ') && initSrc.includes('📤 JSON'), 'Projects cards must display golden badge and labeled buttons');
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates, Clean Git/APK Export, Unique APK Identity & Clean Focused UI.`);
+// Test 13: Real-device bug fixes (Header routing, Fuzzy Unified Diff + retry, Supabase sb_publishable_, Pyodide/SW)
+// 13A) Golden store header save-icon edit routes to index.html, not screen-*.js
+assert.equal(
+  sandbox.pickBestEditableProjectFile({ files: sampleStoreFiles }, 'احذف علامة الحفظ في الشريط العلوي'),
+  'index.html',
+  'Header/save-icon edits must route to index.html'
+);
+assert.equal(
+  sandbox.pickBestEditableProjectFile({
+    files: {
+      'index.html': '<section id="screen-orders" data-screen-title="الطلبات"></section><section id="screen-home" data-screen-title="الرئيسية"></section>',
+      'screen-home.js': 'window.afRender_home=function(){};',
+      'screen-orders.js': 'window.afRender_orders=function(){};'
+    }
+  }, 'عدّل زر في صفحة الطلبات'),
+  'screen-orders.js',
+  'Arabic data-screen-title match must route to matching screen file'
+);
+
+// 13B) Unified Diff handles indentation mismatch and echoed line numbers
+const indentedSrc = '    <header>\n      <button>SAVE</button>\n      <button>THEME</button>\n    </header>\n';
+const fuzzyPatched = sandbox.applyUnifiedDiffPatch(
+  indentedSrc,
+  '@@ -1,4 +1,3 @@\n <header>\n-  <button>SAVE</button>\n   <button>THEME</button>\n </header>'
+);
+assert.equal(fuzzyPatched, '    <header>\n      <button>THEME</button>\n    </header>\n', 'Fuzzy diff must remove line and preserve untouched indentation');
+
+const numPatched = sandbox.applyUnifiedDiffPatch(
+  'a\nb\nc\n',
+  '@@ @@\n 1: a\n-2: b\n+2: B2\n 3: c'
+);
+assert.equal(numPatched, 'a\nB2\nc\n', 'Unified Diff must strip echoed line-number prefixes and accept bare @@ @@ headers');
+
+// 13C) runSmartFilePatchEdit retries once on bad patch and applies search/replace deletion
+const retryProject = {
+  id: 'p_retry_header',
+  name: 'متجري الذكي',
+  files: {
+    'index.html': '<header><button title="نسخة احتياطية">💾</button><button title="المظهر">🌓</button></header>',
+    'screen-home.js': 'window.afRender_home=function(){};',
+    'screen-cart.js': 'window.afRender_cart=function(){};',
+    'app.js': 'console.log("ok");'
+  }
+};
+let patchAttempts = 0;
+sandbox.callAiWithAutoContinue = async () => {
+  patchAttempts++;
+  if (patchAttempts === 1) {
+    return { model: 'mock', text: JSON.stringify({ summary: 'bad', patch: '@@ -1,2 +1,2 @@\n-MISSING\n+NOPE' }) };
+  }
+  return { model: 'mock', text: JSON.stringify({ summary: 'حذف زر الحفظ', search: '<button title="نسخة احتياطية">💾</button>', replace: '' }) };
+};
+const retryRes = await sandbox.runSmartFilePatchEdit('', retryProject, 'احذف علامة الحفظ في الشريط العلوي');
+assert.equal(patchAttempts, 2, 'runSmartFilePatchEdit must retry once after failed diff');
+assert.equal(retryRes.file, 'index.html');
+assert.ok(!retryProject.files['index.html'].includes('💾'), 'Save button should be deleted');
+assert.ok(retryProject.files['index.html'].includes('🌓'), 'Theme button must remain untouched');
+
+// 13D) Supabase sb_publishable_* uses apikey only (no Authorization: Bearer) and checks /auth/v1/health
+const sbSrc = fs.readFileSync('src/api/settings-supabase.js', 'utf8');
+let sbCalls = [];
+sandbox.fetchWithTimeout = async (url, opts) => {
+  sbCalls.push({ url, headers: opts?.headers || {} });
+  return { ok: true, status: 200, json: async () => ({ version: 'v2' }), text: async () => '[]' };
+};
+sandbox.performance = { now: () => 10 };
+sandbox.discoveredDbTables = [];
+sandbox.activeProject = { sql: 'CREATE TABLE IF NOT EXISTS public.demo_orders (id BIGSERIAL);' };
+domState.sbUrl = { value: 'https://example.supabase.co' };
+domState.sbKey = { value: 'sb_publishable_testkey_123' };
+vm.runInContext(sbSrc, sandbox);
+assert.equal(sandbox.buildSupabaseHeaders('sb_publishable_abc').Authorization, undefined, 'sb_publishable_ key must NOT be sent as Bearer token');
+assert.equal(sandbox.buildSupabaseHeaders('sb_publishable_abc').apikey, 'sb_publishable_abc');
+assert.equal(sandbox.buildSupabaseHeaders('eyJhbGciOi.legacy.jwt').Authorization, 'Bearer eyJhbGciOi.legacy.jwt', 'Legacy JWT key must keep Bearer header');
+await sandbox.testSupabaseConnection();
+assert.equal(sbCalls[0].url, 'https://example.supabase.co/auth/v1/health', 'Publishable key health check must hit /auth/v1/health instead of /rest/v1/');
+assert.equal(sbCalls[0].headers.Authorization, undefined);
+assert.equal(sbCalls[1].url, 'https://example.supabase.co/rest/v1/demo_orders?select=*&limit=0');
+assert.equal(sbCalls[1].headers.Authorization, undefined);
+
+// 13E) Service Worker bypasses /pyodide/ & bumps cache version; Pyodide captures boot stderr/stdout
+const swSrc = fs.readFileSync('sw.js', 'utf8');
+assert.ok(swSrc.includes("const AF_CACHE_VERSION = 'af-cache-v2';"), 'sw.js must bump cache version to clear stale CDN entries');
+assert.ok(swSrc.includes('/\\/pyodide\\//i.test(urlObj.pathname)'), 'sw.js must bypass /pyodide/ runtime files');
+const pySrc = fs.readFileSync('src/engine/pyodide-runner.js', 'utf8');
+assert.ok(pySrc.includes('stderr:') && pySrc.includes('pyodideBootCrashed'), 'pyodide-runner.js must capture boot stderr and guard against poisoned Emscripten state');
+
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates, Clean Git/APK Export, Unique APK Identity, Clean Focused UI & Regression Fixes.`);

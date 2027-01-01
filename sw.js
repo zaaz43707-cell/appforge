@@ -1,5 +1,5 @@
 // === AppForge PRO Service Worker (Phase 9 — Advanced Offline & Safe OTA Caching) ===
-const AF_CACHE_VERSION = 'af-cache-v1';
+const AF_CACHE_VERSION = 'af-cache-v2';
 const AF_CACHE_PREFIX = 'af-cache-';
 const CORE_SHELL_ASSETS = [
   './',
@@ -36,6 +36,8 @@ function shouldBypassRequest(urlObj, req) {
   if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') return true;
   const host = urlObj.hostname.toLowerCase();
   if (BYPASS_HOSTS.some(b => host === b || host.endsWith('.' + b))) return true;
+  // Never intercept Pyodide WebAssembly runtime assets (large .wasm/.zip/.js bundles)
+  if (/\/pyodide\//i.test(urlObj.pathname)) return true;
   if (/\/api\/|\/rest\/v1\/|\/auth\/v1\/|\/version\.json/i.test(urlObj.pathname)) return true;
   return false;
 }
