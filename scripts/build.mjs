@@ -16,6 +16,7 @@ const SCRIPT_MODULES = [
   'src/engine/debug-heal.js',
   'src/api/settings-supabase.js',
   'src/templates/offline-templates.js',
+  'src/templates/golden-templates.js',
   'src/templates/local-templates.js',
   'src/engine/ecosystem.js',
   'src/engine/pipeline.js',
