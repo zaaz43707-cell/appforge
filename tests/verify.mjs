@@ -356,4 +356,10 @@ const pagesExport = sandbox.collectExportFiles(
 );
 assert.equal(pagesExport['package.json'], undefined, 'Pages deploy must remain web-only without CI files');
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates & Clean Git/APK Export.`);
+// Test 11: Unique APK identity for generated apps (never overwrites AppForge itself)
+const genMeta = sandbox.buildGeneratedAppMeta({ id: 'p_1798732897138', name: 'متجري الذكي', domain: 'store' });
+assert.equal(genMeta.appName, 'متجري الذكي');
+assert.notEqual(genMeta.appId, 'com.appforge.generated');
+assert.match(genMeta.appId, /^com\.appforge\.app\.[a-z][a-z0-9]*$/);
+
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates, Clean Git/APK Export & Unique APK Identity.`);

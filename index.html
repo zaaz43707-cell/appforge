@@ -10880,19 +10880,31 @@ async function exportZip() {
   toast('تم تصدير المشروع (' + names.length + ' ملفات) داخل ZIP ✓');
 }
 
+function buildGeneratedAppMeta(project) {
+  const appName = String((project && project.name) || 'AppForge App').trim().slice(0, 40) || 'AppForge App';
+  const rawToken = sanitizeExportSlug((project && project.id) || (project && project.domain) || 'app', 'app').replace(/[^a-z0-9]/g, '');
+  const seg = /^[a-z]/.test(rawToken) ? rawToken.slice(0, 24) : ('a' + rawToken.slice(0, 23));
+  return {
+    appId: 'com.appforge.app.' + (seg || 'project'),
+    appName
+  };
+}
+
 async function pushToGitHub() {
   if (!activeProject) return toast('اختر مشروعاً أولاً');
   const repo = document.getElementById('ghRepo').value.trim();
   const token = document.getElementById('ghToken').value.trim();
   if (!repo || !token) { go('vSettings'); return toast('أضف اسم المستودع وGitHub Token أولاً'); }
   const cfg = getExportSettings();
-  toast('جارٍ رفع الكود إلى فرع ' + cfg.branch + ' لبناء APK...');
+  toast('جارٍ رفع الكود إلى فرع ' + cfg.branch + ' لبناء APK مستقل...');
   try {
+    const meta = buildGeneratedAppMeta(activeProject);
+    await ghPutFile(repo, token, 'www/app-meta.json', JSON.stringify(meta, null, 2) + '\n', 'AppForge APK meta: ' + meta.appName, cfg.branch);
     const bundle = compileProjectBundle(activeProject);
     const payload = cfg.includeOta ? injectRuntime(bundle, activeProject) : bundle;
     await ghPutFile(repo, token, 'www/index.html', payload, 'AppForge APK: ' + activeProject.name, cfg.branch);
-    logDiag('GitHub APK push OK (' + cfg.branch + '): ' + activeProject.name);
-    toast('تم الرفع على ' + cfg.branch + '! بدأ بناء APK في GitHub Actions ✓');
+    logDiag('GitHub APK push OK (' + cfg.branch + '): ' + meta.appName + ' [' + meta.appId + ']');
+    toast('تم الرفع على ' + cfg.branch + '! بدأ بناء APK مستقل باسم «' + meta.appName + '» ✓');
   } catch (e) {
     logDiag('GitHub APK push ERROR: ' + e.message);
     toast('فشل الرفع: ' + e.message);

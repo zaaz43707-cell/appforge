@@ -60,9 +60,42 @@ jobs:
 
           if [ "$USE_WWW" = "true" ]; then
             echo "Building generated app from www/index.html"
+            echo "ARTIFACT_NAME=Generated-App-Debug-APK" >> "$GITHUB_ENV"
+            node -e '
+              const fs = require("fs");
+              const crypto = require("crypto");
+              const cfg = fs.existsSync("capacitor.config.json")
+                ? JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"))
+                : { webDir: "www", backgroundColor: "#070b14", server: { androidScheme: "https", hostname: "localhost", cleartext: false } };
+              let appName = "";
+              let appId = "";
+              if (fs.existsSync("www/app-meta.json")) {
+                try {
+                  const meta = JSON.parse(fs.readFileSync("www/app-meta.json", "utf8"));
+                  appName = String(meta.appName || "").trim();
+                  appId = String(meta.appId || "").trim();
+                } catch (_) {}
+              }
+              if (!appName && fs.existsSync("www/index.html")) {
+                const html = fs.readFileSync("www/index.html", "utf8");
+                const m = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+                if (m) appName = m[1].trim();
+              }
+              appName = (appName || "AppForge App").slice(0, 40);
+              if (!/^com\.[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(appId) || appId === "com.appforge.generated") {
+                const h = crypto.createHash("sha1").update(appName).digest("hex").slice(0, 8);
+                appId = "com.appforge.app.h" + h;
+              }
+              cfg.appId = appId;
+              cfg.appName = appName;
+              fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2) + "\n", "utf8");
+              console.log("Generated APK identity ->", appId, "|", appName);
+            '
           elif [ -f "app.html" ]; then
+            echo "ARTIFACT_NAME=AppForge-Debug-APK" >> "$GITHUB_ENV"
             cp -f app.html www/index.html
           elif [ -f "index.html" ]; then
+            echo "ARTIFACT_NAME=AppForge-Debug-APK" >> "$GITHUB_ENV"
             cp -f index.html www/index.html
           fi
           if [ "$USE_WWW" != "true" ]; then
@@ -145,5 +178,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AppForge-Debug-APK
+          name: ${{ env.ARTIFACT_NAME || 'AppForge-Debug-APK' }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
