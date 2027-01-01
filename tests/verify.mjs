@@ -312,4 +312,48 @@ const domainOut = await sandbox.runComponentByComponentBuild('', { pid: 'd1', na
 assert.ok(domainOut.files['core.js'].includes('"flows"') && domainOut.files['core.js'].includes('"logs"'));
 assert.ok(capturedScreenPrompts[1].includes('afState.flows[]') && capturedScreenPrompts[1].includes('afRunFlow'), 'Second screen must receive shared state contract AND exported functions from earlier screens!');
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates & Domain Contract.`);
+// Test 10: Engineered Golden Templates & Clean Git/APK-Ready Export
+const goldenSrc = fs.readFileSync('src/templates/golden-templates.js', 'utf8');
+const ghDeploySrc = fs.readFileSync('src/api/github-deploy.js', 'utf8');
+sandbox.injectRuntime = (h) => h;
+vm.runInContext(goldenSrc, sandbox);
+vm.runInContext(ghDeploySrc, sandbox);
+
+for (const kind of ['store', 'admin', 'automation', 'personal']) {
+  const gFiles = sandbox.buildGoldenTemplateFiles(kind, 'test_' + kind);
+  assert.ok(gFiles && gFiles['index.html'] && gFiles['style.css'] && gFiles['core.js'] && gFiles['app.js'], `Golden template ${kind} missing core files`);
+  assert.ok(!/https?:\/\/(?:cdn|unpkg|fonts\.googleapis)/i.test(JSON.stringify(gFiles)), `Golden template ${kind} must be 100% offline with zero CDN`);
+  assert.ok(!/\b(?:alert|confirm|prompt)\s*\(/.test(Object.entries(gFiles).filter(([k]) => k.endsWith('.js')).map(([, v]) => v).join('\n')), `Golden template ${kind} must not use native alert/confirm/prompt`);
+  const screenIds = [...gFiles['index.html'].matchAll(/id="screen-([a-z0-9_]+)"/g)].map(m => m[1]);
+  assert.ok(screenIds.length >= 3, `Golden template ${kind} must have >=3 screens`);
+  for (const [fname, content] of Object.entries(gFiles)) {
+    if (fname.endsWith('.js')) new Function(content);
+  }
+  for (const sid of screenIds) {
+    assert.ok(gFiles['screen-' + sid + '.js'] && gFiles['screen-' + sid + '.js'].includes('window.afRender_' + sid), `Golden template ${kind} missing renderer for screen ${sid}`);
+  }
+  const gBundle = sandbox.compileProjectBundle({ files: gFiles });
+  assert.ok(gBundle.includes('data-file="core.js"') && gBundle.includes('data-file="app.js"'));
+}
+
+const sampleStoreFiles = sandbox.buildGoldenTemplateFiles('store', 'exp1');
+const gitExport = sandbox.collectExportFiles(
+  { id: 'exp1', name: 'my-store', version: 2, preset: 'web', engine: 'web', sql: '-- sql', files: sampleStoreFiles },
+  { includeReadme: true, includeManifest: true, includeSql: true, includeOta: false, includeGitReady: true }
+);
+const pkgJson = JSON.parse(gitExport['package.json']);
+assert.ok(pkgJson.scripts && pkgJson.scripts.check && pkgJson.scripts.check.includes('readdirSync'));
+const capJson = JSON.parse(gitExport['capacitor.config.json']);
+assert.equal(capJson.server.androidScheme, 'https');
+assert.equal(capJson.server.hostname, 'localhost');
+assert.ok(gitExport['.gitignore'].includes('node_modules/'));
+assert.ok(gitExport['.github/workflows/build-apk.yml'].includes('assembleDebug'));
+assert.ok(gitExport['README.md'].includes('GitHub Actions') && gitExport['README.md'].includes('npm run check'));
+
+const pagesExport = sandbox.collectExportFiles(
+  { id: 'exp1', name: 'my-store', version: 2, preset: 'web', engine: 'web', files: sampleStoreFiles },
+  { includeReadme: true, includeManifest: true, includeSql: false, includeOta: false, includeGitReady: false }
+);
+assert.equal(pagesExport['package.json'], undefined, 'Pages deploy must remain web-only without CI files');
+
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates & Clean Git/APK Export.`);

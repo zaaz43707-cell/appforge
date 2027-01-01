@@ -1,6 +1,6 @@
 // === قفل وفحص الإعدادات ===
 function setFieldsDisabled(disabled) {
-  ['aiProxyEnabled', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'aiStrictStrongMode', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'customAiUrl', 'customAiKey', 'customAiModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'tgChatId'].forEach(id => {
+  ['aiProxyEnabled', 'aiProxyUrl', 'geminiKey', 'geminiKeysExtra', 'aiFallbackOrder', 'aiStrictStrongMode', 'openrouterKey', 'openrouterModel', 'groqKey', 'groqModel', 'customAiUrl', 'customAiKey', 'customAiModel', 'ghRepo', 'ghToken', 'sbUrl', 'sbKey', 'expTargetBranch', 'expGhFolder', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'expIncludeGitReady', 'tgChatId'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = disabled;
   });
@@ -34,7 +34,8 @@ function getExportSettings() {
     includeReadme: document.getElementById('expIncludeReadme') ? !!document.getElementById('expIncludeReadme').checked : true,
     includeManifest: document.getElementById('expIncludeManifest') ? !!document.getElementById('expIncludeManifest').checked : true,
     includeSql: document.getElementById('expIncludeSql') ? !!document.getElementById('expIncludeSql').checked : true,
-    includeOta: document.getElementById('expIncludeOta') ? !!document.getElementById('expIncludeOta').checked : true
+    includeOta: document.getElementById('expIncludeOta') ? !!document.getElementById('expIncludeOta').checked : true,
+    includeGitReady: document.getElementById('expIncludeGitReady') ? !!document.getElementById('expIncludeGitReady').checked : true
   };
 }
 function openExportSettings() {
@@ -104,7 +105,7 @@ async function loadSettings() {
   if (document.getElementById('expTargetBranch')) document.getElementById('expTargetBranch').value = await getV('expTargetBranch', 'main');
   if (document.getElementById('expGhFolder')) document.getElementById('expGhFolder').value = await getV('expGhFolder', 'projects');
   if (document.getElementById('tgChatId')) document.getElementById('tgChatId').value = await getV('tgChatId', '');
-  for (const ck of ['aiProxyEnabled', 'aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
+  for (const ck of ['aiProxyEnabled', 'aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'expIncludeGitReady']) {
     const el = document.getElementById(ck);
     if (el) {
       const saved = await getV(ck, true);
@@ -119,7 +120,7 @@ async function saveSettings() {
     const el = document.getElementById(k);
     if (el) await idbPut('settings', { k, v: el.value.trim() });
   }
-  for (const ck of ['aiProxyEnabled', 'aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta']) {
+  for (const ck of ['aiProxyEnabled', 'aiStrictStrongMode', 'expIncludeReadme', 'expIncludeManifest', 'expIncludeSql', 'expIncludeOta', 'expIncludeGitReady']) {
     const el = document.getElementById(ck);
     if (el) await idbPut('settings', { k: ck, v: !!el.checked });
   }

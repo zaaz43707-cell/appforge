@@ -184,6 +184,103 @@ function buildProjectManifest(project) {
   }, null, 2);
 }
 
+function buildProjectPackageJson(project, fileList) {
+  const slug = sanitizeExportSlug(project && project.name, (project && project.id) || 'app');
+  const checkCmd = "node -e \"const fs=require('fs');const files=fs.readdirSync('.').filter(f=>f.endsWith('.js'));for(const f of files)new Function(fs.readFileSync(f,'utf8'));console.log('JS syntax OK:',files.length);\"";
+  return JSON.stringify({
+    name: slug,
+    version: '1.0.' + Math.max(0, (Number(project && project.version) || 1) - 1),
+    private: true,
+    description: String((project && project.desc) || (project && project.name) || 'AppForge exported project').slice(0, 140),
+    scripts: {
+      dev: 'npx --yes serve .',
+      check: checkCmd
+    }
+  }, null, 2) + '\n';
+}
+
+function buildProjectGitignore() {
+  return [
+    'node_modules/',
+    'android/',
+    'ios/',
+    'dist/',
+    '.env',
+    '.env.*',
+    '.DS_Store',
+    '*.log'
+  ].join('\n') + '\n';
+}
+
+function buildProjectCapacitorConfig(project) {
+  const slug = sanitizeExportSlug(project && project.name, 'app').replace(/-/g, '');
+  const safeId = ('com.appforge.' + (slug || 'app')).slice(0, 48);
+  const appName = String((project && project.name) || 'AppForge App').trim().slice(0, 40);
+  return JSON.stringify({
+    appId: safeId,
+    appName: appName,
+    webDir: 'www',
+    backgroundColor: '#070b14',
+    server: {
+      androidScheme: 'https',
+      hostname: 'localhost'
+    }
+  }, null, 2) + '\n';
+}
+
+function buildProjectApkWorkflow() {
+  return [
+    'name: Build Android APK',
+    '',
+    'on:',
+    '  workflow_dispatch:',
+    '  push:',
+    '    branches: [main]',
+    '    paths:',
+    '      - "*.html"',
+    '      - "*.css"',
+    '      - "*.js"',
+    '      - "manifest.json"',
+    '      - "capacitor.config.json"',
+    '      - "assets/**"',
+    '',
+    'jobs:',
+    '  build:',
+    '    runs-on: ubuntu-latest',
+    '    steps:',
+    '      - uses: actions/checkout@v4',
+    '      - uses: actions/setup-node@v4',
+    '        with:',
+    '          node-version: 22',
+    '      - uses: actions/setup-java@v4',
+    '        with:',
+    '          distribution: temurin',
+    '          java-version: 21',
+    '      - name: Check JS Syntax',
+    '        run: npm run check || true',
+    '      - name: Prepare www and Capacitor',
+    '        run: |',
+    '          rm -rf www android',
+    '          mkdir -p www',
+    '          cp -f *.html *.css *.js www/ 2>/dev/null || true',
+    '          [ -f manifest.json ] && cp -f manifest.json www/ || true',
+    '          [ -d assets ] && cp -rf assets www/ || true',
+    '          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6',
+    '          npx cap add android',
+    '          npx cap sync android',
+    '      - name: Build Debug APK',
+    '        run: |',
+    '          chmod +x android/gradlew',
+    '          (cd android && ./gradlew assembleDebug)',
+    '      - name: Upload APK Artifact',
+    '        uses: actions/upload-artifact@v4',
+    '        with:',
+    '          name: app-debug-apk',
+    '          path: android/app/build/outputs/apk/debug/app-debug.apk',
+    '          retention-days: 14'
+  ].join('\n') + '\n';
+}
+
 function buildProjectReadme(project, fileList) {
   const nm = String((project && project.name) || 'مشروع جديد');
   const presetMap = { web: 'تطبيق ويب عادي', db: 'تطبيق مع قاعدة بيانات (Supabase)', game2d: 'لعبة 2D (Canvas)' };
@@ -191,7 +288,7 @@ function buildProjectReadme(project, fileList) {
   const lines = [
     '# ' + nm,
     '',
-    'تم توليد هذا المشروع باستخدام **AppForge**.',
+    'تم تصدير هذا المشروع النظيف عبر **AppForge** بحيث تقدر تشغّله أو تكمل تطويره في أي محرر محترف (`VS Code` / `Cursor` / غيره).',
     '',
     '- **نوع المشروع:** ' + pLabel,
     '- **المحرك:** `' + ((project && project.engine) || 'web') + '`',
@@ -200,9 +297,15 @@ function buildProjectReadme(project, fileList) {
     '## الملفات المضمّنة',
     ...fileList.map(f => '- `' + f + '`'),
     '',
-    '## طريقة التشغيل',
-    '1. افتح ملف `index.html` مباشرةً في المتصفح أو عبر خادم محلي (مثل Live Server).',
-    project && project.useSupabase ? '2. انسخ محتوى `schema.sql` وشغّله داخل **Supabase → SQL Editor** لتفعيل الجداول وسياسات الأمان (RLS).' : '2. جميع البيانات تُحفظ محلياً داخل المتصفح عبر `localStorage`.'
+    '## التشغيل المحلي وفحص الكود',
+    '1. افتح `index.html` مباشرة في المتصفح أو شغّل `npm run dev`.',
+    '2. لفحص سلامة جميع ملفات JavaScript شغّل: `npm run check`.',
+    project && project.useSupabase ? '3. انسخ محتوى `schema.sql` وشغّله داخل **Supabase → SQL Editor** لتفعيل الجداول وسياسات الأمان (RLS).' : '3. جميع البيانات تُحفظ محلياً داخل `localStorage` بدون الحاجة لمفاتيح API.',
+    '',
+    '## بناء ملف Android APK تلقائياً عبر GitHub Actions',
+    '1. ارفع هذا المجلد كمستودع جديد على GitHub.',
+    '2. افتح تبويب **Actions → Build Android APK → Run workflow**.',
+    '3. بعد انتهاء البناء حمّل الملف `app-debug-apk` وثبّته مباشرة على هاتفك.'
   ];
   return lines.join('\n') + '\n';
 }
@@ -220,6 +323,12 @@ function collectExportFiles(project, cfg) {
   });
   if (opts.includeSql && project.sql) out['schema.sql'] = String(project.sql);
   if (opts.includeManifest) out['manifest.json'] = buildProjectManifest(project);
+  if (opts.includeGitReady !== false) {
+    out['package.json'] = buildProjectPackageJson(project, Object.keys(out));
+    out['.gitignore'] = buildProjectGitignore();
+    out['capacitor.config.json'] = buildProjectCapacitorConfig(project);
+    out['.github/workflows/build-apk.yml'] = buildProjectApkWorkflow();
+  }
   if (opts.includeReadme) {
     const listed = Object.keys(out).concat(['README.md']);
     out['README.md'] = buildProjectReadme(project, listed);
@@ -381,7 +490,7 @@ function deployToGitHubPages() {
   applyEditorToProject();
   const cfg = getExportSettings();
   const slug = sanitizeExportSlug(activeProject.name, activeProject.id || 'app');
-  const cleanCfg = Object.assign({}, cfg, { includeOta: false, includeManifest: true, includeReadme: true });
+  const cleanCfg = Object.assign({}, cfg, { includeOta: false, includeManifest: true, includeReadme: true, includeGitReady: false });
   const outFiles = collectExportFiles(activeProject, cleanCfg);
   const fileNames = Object.keys(outFiles);
 

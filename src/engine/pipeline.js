@@ -1007,7 +1007,7 @@ function openInStudio(p) {
   document.getElementById('studioVer').textContent = 'v' + p.version;
   document.getElementById('studioEngine').textContent = (p.engine || 'web').toUpperCase();
   const srcEl = document.getElementById('studioSource');
-  if (srcEl) srcEl.textContent = p.source === 'component-engine' ? '🧱 شاشة بشاشة' : (p.source === 'gemini' ? '🤖 Gemini AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي'));
+  if (srcEl) srcEl.textContent = p.source === 'golden' ? '🏆 قالب هندسي' : (p.source === 'component-engine' ? '🧱 شاشة بشاشة' : (p.source === 'gemini' ? '🤖 Gemini AI' : (p.source === 'template' ? '⚡ قالب' : '📦 محلي')));
   document.querySelectorAll('.filetab').forEach(b => b.classList.toggle('active', b.dataset.file === 'index.html'));
   document.getElementById('codeEditor').value = activeProject.files['index.html'] || '';
   updateCodeBreadcrumb();
