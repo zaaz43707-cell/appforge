@@ -362,4 +362,13 @@ assert.equal(genMeta.appName, 'متجري الذكي');
 assert.notEqual(genMeta.appId, 'com.appforge.generated');
 assert.match(genMeta.appId, /^com\.appforge\.app\.[a-z][a-z0-9]*$/);
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates, Clean Git/APK Export & Unique APK Identity.`);
+// Test 12: Clean Focused UI layout invariants
+assert.ok(layout.indexOf("useGoldenTemplate('store')") < layout.indexOf('generateComponentProject()'), 'Golden Templates must sit above AI Builder');
+assert.ok(!layout.includes("useTemplate('store')"), 'Duplicate legacy store template card should be removed');
+assert.ok(layout.includes('admin / 1234'), 'optAuth label must honestly indicate demo lock');
+assert.ok(layout.includes('id="aiFallbackOrder" dir="ltr"'), 'Fallback Order select must be LTR to avoid arrow scrambling');
+assert.ok(layout.indexOf('id="settingsIntegrationsGroup" open') < layout.indexOf('id="settingsBackupKeysGroup"'), 'GitHub & Supabase group must sit open above collapsed backup keys');
+const initSrc = fs.readFileSync('src/engine/init.js', 'utf8');
+assert.ok(initSrc.includes('🏆 قالب هندسي') && initSrc.includes('📋 نسخ') && initSrc.includes('📤 JSON'), 'Projects cards must display golden badge and labeled buttons');
+
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates, Clean Git/APK Export, Unique APK Identity & Clean Focused UI.`);
