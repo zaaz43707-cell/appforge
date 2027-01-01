@@ -34,82 +34,189 @@ function pickBestEditableProjectFile(project, reqText) {
   const files = ensureProjectFiles(project) || {};
   const names = Object.keys(files).filter(n => /\.(?:js|css|html|json|sql)$/i.test(n));
   if (!names.length) return 'index.html';
-  // Prefer explicitly active editor file if it is a concrete module
-  if (typeof activeCodeTab === 'string' && activeCodeTab !== 'bundle' && names.includes(activeCodeTab) && activeCodeTab !== 'index.html') {
-    return activeCodeTab;
-  }
   const low = String(reqText || '').toLowerCase();
-  // Direct filename mention
+  // 1) Direct filename mention
   for (const n of names) {
     if (low.includes(n.toLowerCase())) return n;
   }
-  // CSS/color/theme keywords -> style.css
+  // 2) Header / top bar / bottom nav / brand / backup / theme icon keywords -> index.html
+  const isShellOrHeaderReq = /(?:شريط\s*علوي|الشريط\s*العلوي|هيدر|الهيدر|رأس\s*الصفحة|أعلى\s*الصفحة|الترويسة|شريط\s*التنقل|الشريط\s*السفلي|القائمة\s*السفلية|عنوان\s*التطبيق|اسم\s*التطبيق|شعار|أيقونة\s*الحفظ|علامة\s*الحفظ|زر\s*الحفظ|نسخة\s*احتياطية|تبديل\s*المظهر|زر\s*المظهر|نافذة|مودال|💾|🌓|header|topbar|top\s*bar|navbar|bottom.?nav|footer|modal|brand|title|logo|backup|theme.?btn|afexportjson|aftoggletheme)/i.test(low);
+  if (isShellOrHeaderReq && names.includes('index.html')) {
+    return 'index.html';
+  }
+  // 3) CSS/color/theme keywords -> style.css (unless user specifically asked for the theme toggle button above)
   if (/(?:لون|ألوان|الوان|ثيم|داكن|نهاري|خط|تصميم|حجم|مسافة|padding|color|theme|dark|css|style|font)/i.test(low) && names.includes('style.css')) {
     return 'style.css';
   }
-  // Component screen match (screen-*.js)
+  // 4) Explicitly active editor file if it is a concrete module
+  if (typeof activeCodeTab === 'string' && activeCodeTab !== 'bundle' && names.includes(activeCodeTab) && activeCodeTab !== 'index.html') {
+    return activeCodeTab;
+  }
+  // 5) Component screen match (screen-*.js) by ID or Arabic data-screen-title in index.html
   const screenFiles = names.filter(n => /^screen-[a-z0-9_]+\.js$/i.test(n));
   if (screenFiles.length) {
+    const indexHtml = String(files['index.html'] || '');
     for (const sf of screenFiles) {
       const sid = sf.replace(/^screen-|\.js$/gi, '').toLowerCase();
       if (sid && low.includes(sid)) return sf;
+      if (indexHtml && sid) {
+        const reTitle = new RegExp('id=["\']screen-' + sid + '["\'][^>]*data-screen-title=["\']([^"\']+)["\']', 'i');
+        const m = indexHtml.match(reTitle);
+        if (m && m[1] && low.includes(m[1].trim().toLowerCase())) return sf;
+      }
     }
-    return screenFiles[0];
   }
+  // 6) Core / state / storage / toast keywords -> core.js
+  if (/(?:تخزين|localstorage|بيانات\s*أولية|تصفير|استيراد|تصدير|toast|afstate|afsave|afexport)/i.test(low) && names.includes('core.js')) {
+    return 'core.js';
+  }
+  // 7) Lightweight content match for iconic keywords present in a single file
+  const iconMatches = reqText ? String(reqText).match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) : null;
+  if (iconMatches && iconMatches.length) {
+    const hitFiles = names.filter(n => iconMatches.some(ic => String(files[n] || '').includes(ic)));
+    if (hitFiles.length === 1) return hitFiles[0];
+  }
+  if (screenFiles.length) return screenFiles[0];
   if (names.includes('app.js') && String(files['app.js'] || '').trim().length > 20) {
     return 'app.js';
   }
   return 'index.html';
 }
 
+function applySearchReplaceEdit(origContent, searchBlock, replaceBlock) {
+  const src = String(origContent || '').replace(/\r\n/g, '\n');
+  const needle = String(searchBlock || '').replace(/\r\n/g, '\n');
+  const repl = String(replaceBlock ?? '').replace(/\r\n/g, '\n');
+  if (!needle) throw new Error('نص البحث (search) فارغ.');
+  const idx = src.indexOf(needle);
+  if (idx !== -1 && src.indexOf(needle, idx + 1) === -1) {
+    return src.slice(0, idx) + repl + src.slice(idx + needle.length);
+  }
+  // Fallback: line-trimmed unique match
+  const srcLines = src.split('\n');
+  const needleLines = needle.split('\n');
+  const norm = (s) => s.trim().replace(/\s+/g, ' ');
+  const hits = [];
+  for (let i = 0; i <= srcLines.length - needleLines.length; i++) {
+    let ok = true;
+    for (let j = 0; j < needleLines.length; j++) {
+      if (norm(srcLines[i + j]) !== norm(needleLines[j])) { ok = false; break; }
+    }
+    if (ok) {
+      hits.push(i);
+      if (hits.length > 1) break;
+    }
+  }
+  if (hits.length === 1) {
+    const next = srcLines.slice();
+    next.splice(hits[0], needleLines.length, ...repl.split('\n'));
+    return next.join('\n');
+  }
+  throw new Error('تعذّر العثور على مقطع search بشكل فريد داخل الملف.');
+}
+
+function buildPatchReferenceSlice(origContent, req, maxRef) {
+  const normalized = String(origContent || '').replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  const numbered = lines.map((l, i) => (i + 1) + ': ' + l).join('\n');
+  if (numbered.length <= maxRef) return numbered;
+  // Keep top section and any keyword-matching lines in context window
+  const tokens = String(req || '')
+    .toLowerCase()
+    .split(/[\s,.;:!?()\[\]{}"'«»]+/)
+    .filter(t => t.length >= 3);
+  let bestIdx = -1;
+  let bestScore = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const ll = lines[i].toLowerCase();
+    let score = 0;
+    for (const tk of tokens) {
+      if (ll.includes(tk)) score++;
+    }
+    if (score > bestScore) { bestScore = score; bestIdx = i; }
+  }
+  if (bestIdx === -1) {
+    return numbered.slice(0, maxRef) + '\n... (trimmed for safe size) ...';
+  }
+  const headPart = lines.slice(0, 35).map((l, i) => (i + 1) + ': ' + l).join('\n');
+  const winStart = Math.max(35, bestIdx - 25);
+  const winEnd = Math.min(lines.length, bestIdx + 35);
+  const winPart = lines.slice(winStart, winEnd).map((l, i) => (winStart + i + 1) + ': ' + l).join('\n');
+  const combined = headPart + (winStart > 35 ? '\n... (skipped) ...\n' : '\n') + winPart;
+  return combined.length > maxRef ? combined.slice(0, maxRef) + '\n... (trimmed for safe size) ...' : combined;
+}
+
 async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
   const files = ensureProjectFiles(project);
-  const targetFile = pickBestEditableProjectFile(project, req);
+  const targetFile = (opts.targetFile && files[opts.targetFile] !== undefined)
+    ? opts.targetFile
+    : pickBestEditableProjectFile(project, req);
   const origContent = String(files[targetFile] || '');
-  const numbered = origContent.replace(/\r\n/g, '\n').split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n');
-  const maxRef = (typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive()) ? 5200 : 18000;
-  const refSlice = numbered.length > maxRef ? numbered.slice(0, maxRef) + '\n... (trimmed for safe size) ...' : numbered;
+  const lowCap = typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive();
+  const maxRef = lowCap ? 6500 : 18000;
+  const refSlice = buildPatchReferenceSlice(origContent, req, maxRef);
 
-  const PATCH_SYS = 'You are a surgical code editor. Return STRICT JSON ONLY: {"summary":"short arabic summary","patch":"@@ -line,count +line,count @@\\n context\\n-old\\n+new\\n context"}. Never rewrite untouched lines. No markdown.';
-  const prompt = 'الملف المستهدف: ' + targetFile + '\n'
-    + 'التعديل المطلوب: ' + req + '\n'
-    + 'قواعد: أرجع Unified Diff فقط داخل JSON مع 2-3 أسطر سياق بدون رقم السطر. ممنوع حذف ميزات قائمة أو استخدام alert/prompt/confirm.\n\n'
-    + 'محتوى ' + targetFile + ' (أرقام الأسطر للمرجع فقط):\n' + refSlice;
+  const PATCH_SYS = 'You are a surgical code editor. Return STRICT JSON ONLY with NO markdown: either {"summary":"short arabic summary","patch":"@@ -line,count +line,count @@\\n context\\n-old\\n+new\\n context"} OR {"summary":"short arabic summary","search":"exact existing lines","replace":"new lines"}. Never echo line numbers. Never remove unrelated features.';
 
-  const res = await callAiWithAutoContinue(gemKey, prompt, {
-    heavy: true,
-    temperature: 0.1,
-    maxOutputTokens: 4096,
-    maxContinuations: 0,
-    systemPrompt: PATCH_SYS,
-    onModel: opts.onModel,
-    onUsedModel: opts.onUsedModel
-  });
+  let lastErr = null;
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const retryHint = attempt === 1
+      ? ''
+      : ('\nتنبيه هام (المحاولة ' + attempt + '): فشلت المحاولة السابقة بسبب: ' + (lastErr ? lastErr.message : 'صيغة غير صالحة')
+        + '. انسخ السياق حرفياً بدون أرقام الأسطر، أو أرجع {"summary":"...","search":"نص مطابق حرفياً من الملف","replace":"النص البديل"}'
+        + (origContent.length <= 12000 ? '، أو أرجع {"summary":"...","content":"محتوى الملف الكامل بعد التعديل"}.' : '.') + '\n');
+    const prompt = 'الملف المستهدف: ' + targetFile + '\n'
+      + 'التعديل المطلوب: ' + req + retryHint + '\n'
+      + 'قواعد: أرجع JSON فقط يحتوي patch (Unified Diff بـ 2-3 أسطر سياق بدون أرقام أسطر) أو search/replace. ممنوع حذف ميزات قائمة أو استخدام alert/prompt/confirm.\n\n'
+      + 'محتوى ' + targetFile + ' (أرقام الأسطر للمرجع فقط ولا تُكتب داخل patch أو search):\n' + refSlice;
 
-  if (typeof extractJsonObject !== 'function' || typeof applyUnifiedDiffPatch !== 'function') {
-    throw new Error('محرك Unified Diff غير متاح');
+    const res = await callAiWithAutoContinue(gemKey, prompt, {
+      heavy: true,
+      temperature: 0.1,
+      maxOutputTokens: 4096,
+      maxContinuations: 0,
+      systemPrompt: PATCH_SYS,
+      onModel: opts.onModel,
+      onUsedModel: opts.onUsedModel
+    });
+
+    if (typeof extractJsonObject !== 'function' || typeof applyUnifiedDiffPatch !== 'function') {
+      throw new Error('محرك Unified Diff غير متاح');
+    }
+
+    try {
+      const parsed = extractJsonObject(res.text);
+      const patchText = String(parsed.patch || '').trim();
+      const searchText = typeof parsed.search === 'string' ? parsed.search : '';
+      const replaceText = typeof parsed.replace === 'string' ? parsed.replace : '';
+      const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
+      let nextContent = '';
+      if (patchText && /@@[^@\n]*@@/.test(patchText)) {
+        nextContent = applyUnifiedDiffPatch(origContent, patchText);
+      } else if (searchText.trim()) {
+        nextContent = applySearchReplaceEdit(origContent, searchText, replaceText);
+      } else if (fullAlt && fullAlt.length > 20) {
+        nextContent = fullAlt;
+      } else {
+        throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو search/replace أو محتوى صالحاً للتعديل — أعد المحاولة.');
+      }
+      if (targetFile.endsWith('.js')) {
+        if (/<\/script\s*>/i.test(nextContent)) throw new Error('تم رصد وسم إغلاق سكربت غير مهرب');
+        new Function(nextContent);
+      }
+      if (targetFile.endsWith('.json')) {
+        JSON.parse(nextContent);
+      }
+      files[targetFile] = nextContent;
+      project.code = compileProjectBundle(project);
+      return { file: targetFile, summary: String(parsed.summary || 'تعديل جراحي بـ Unified Diff'), model: res.model };
+    } catch (err) {
+      lastErr = err;
+      if (attempt === maxAttempts) throw err;
+    }
   }
-  const parsed = extractJsonObject(res.text);
-  const patchText = String(parsed.patch || '').trim();
-  const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
-  let nextContent = '';
-  if (patchText && /@@\s+-\d+/.test(patchText)) {
-    nextContent = applyUnifiedDiffPatch(origContent, patchText);
-  } else if (fullAlt && fullAlt.length > 20) {
-    nextContent = fullAlt;
-  } else {
-    throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو محتوى صالحاً للتعديل — أعد المحاولة.');
-  }
-  if (targetFile.endsWith('.js')) {
-    if (/<\/script\s*>/i.test(nextContent)) throw new Error('تم رصد وسم إغلاق سكربت غير مهرب');
-    new Function(nextContent);
-  }
-  if (targetFile.endsWith('.json')) {
-    JSON.parse(nextContent);
-  }
-  files[targetFile] = nextContent;
-  project.code = compileProjectBundle(project);
-  return { file: targetFile, summary: String(parsed.summary || 'تعديل جراحي بـ Unified Diff'), model: res.model };
+  throw lastErr || new Error('فشل تطبيق التعديل الجراحي.');
 }
 
 async function refineActiveProject() {

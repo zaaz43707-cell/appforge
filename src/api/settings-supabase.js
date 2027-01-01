@@ -399,24 +399,85 @@ function setDbConnBadge(text, ok) {
   }
 }
 
+function isSupabaseOpaqueApiKey(key) {
+  return /^sb_(?:publishable|secret)_/i.test(String(key || '').trim());
+}
+
+function buildSupabaseHeaders(key, extra = {}) {
+  const cleanKey = String(key || '').trim();
+  const headers = Object.assign({ apikey: cleanKey }, extra);
+  // New sb_publishable_* / sb_secret_* keys are NOT JWTs: sending them on
+  // Authorization: Bearer makes Supabase reject the request with HTTP 401.
+  if (cleanKey && !isSupabaseOpaqueApiKey(cleanKey)) {
+    headers.Authorization = 'Bearer ' + cleanKey;
+  }
+  return headers;
+}
+
 async function testSupabaseConnection() {
   const { url, key } = getSbConfig();
   if (!url || !key) {
     setDbConnBadge('غير مضبوط', false);
     return toast('أضف Supabase Project URL و Publishable/Anon Key في الإعدادات أولاً');
   }
+  if (/^sb_secret_/i.test(key)) {
+    setDbConnBadge('مفتاح secret مرفوض في المتصفح', false);
+    return toast('⚠️ لا تستخدم مفتاح sb_secret_ داخل المتصفح — استخدم مفتاح sb_publishable_ أو anon.');
+  }
   setDbConnBadge('جارٍ الفحص...', null);
   toast('🔌 جارٍ فحص اتصال Supabase...');
   const t0 = performance.now();
+  const isOpaqueKey = isSupabaseOpaqueApiKey(key);
   try {
+    if (isOpaqueKey) {
+      // Official Supabase docs: GET /rest/v1/ OpenAPI root accepts secret keys only
+      // and returns HTTP 401 for sb_publishable_* keys. Check /auth/v1/health instead.
+      const res = await fetchWithTimeout(url + '/auth/v1/health', {
+        headers: buildSupabaseHeaders(key)
+      }, 12000);
+      const ms = Math.round(performance.now() - t0);
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const j = await res.json();
+          detail = (j && (j.msg || j.message || j.error_description || j.error)) || '';
+        } catch (_) {}
+        setDbConnBadge('خطأ HTTP ' + res.status, false);
+        logDiag('Supabase health check HTTP ' + res.status + (detail ? ': ' + detail : ''));
+        return toast('فشل اتصال Supabase: HTTP ' + res.status + (detail ? ' (' + String(detail).slice(0, 60) + ')' : ' — تحقق من المفتاح أو الرابط'));
+      }
+      const tables = [];
+      const primaryTbl = (typeof activeProject !== 'undefined' && activeProject && activeProject.sql)
+        ? extractPrimaryTableName(activeProject.sql)
+        : '';
+      if (primaryTbl && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(primaryTbl)) {
+        try {
+          const tr = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(primaryTbl) + '?select=*&limit=0', {
+            headers: buildSupabaseHeaders(key)
+          }, 8000);
+          if (tr.ok) tables.push(primaryTbl);
+        } catch (_) {}
+      }
+      discoveredDbTables = tables;
+      renderDbTableChips();
+      setDbConnBadge('متصل ✓ (' + ms + 'ms · publishable)', true);
+      logDiag('Supabase OK via /auth/v1/health (' + ms + 'ms), key=sb_publishable_, verifiedTables=' + (tables.join(', ') || 'none'));
+      return toast('✓ تم الاتصال بـ Supabase بنجاح (' + ms + 'ms) بمفتاح Publishable' + (tables.length ? ' · تم التحقق من جدول ' + tables[0] : ''));
+    }
+
     const res = await fetchWithTimeout(url + '/rest/v1/', {
-      headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/openapi+json' }
+      headers: buildSupabaseHeaders(key, { Accept: 'application/openapi+json' })
     }, 12000);
     const ms = Math.round(performance.now() - t0);
     if (!res.ok) {
+      let detail = '';
+      try {
+        const j = await res.json();
+        detail = (j && (j.msg || j.message || j.error_description || j.error)) || '';
+      } catch (_) {}
       setDbConnBadge('خطأ HTTP ' + res.status, false);
-      logDiag('Supabase check HTTP ' + res.status);
-      return toast('فشل اتصال Supabase: HTTP ' + res.status + ' — تحقق من المفتاح أو الرابط');
+      logDiag('Supabase check HTTP ' + res.status + (detail ? ': ' + detail : ''));
+      return toast('فشل اتصال Supabase: HTTP ' + res.status + (detail ? ' (' + String(detail).slice(0, 60) + ')' : ' — تحقق من المفتاح أو الرابط'));
     }
     let tables = [];
     try {
@@ -526,7 +587,7 @@ async function fetchSupabaseTableRows() {
   if (box) box.innerHTML = '';
   try {
     const res = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(table) + '?select=*&limit=25', {
-      headers: { apikey: key, Authorization: 'Bearer ' + key }
+      headers: buildSupabaseHeaders(key)
     }, 12000);
     const rawTxt = await res.text();
     let parsed = null;
@@ -576,7 +637,7 @@ function promptInsertSupabaseRow() {
       try {
         const res = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(table), {
           method: 'POST',
-          headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          headers: buildSupabaseHeaders(key, { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
           body: JSON.stringify(obj)
         }, 12000);
         if (!res.ok) {
@@ -604,7 +665,7 @@ function deleteSupabaseRow(table, rowId) {
       try {
         const res = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(table) + '?id=eq.' + encodeURIComponent(rowId), {
           method: 'DELETE',
-          headers: { apikey: key, Authorization: 'Bearer ' + key }
+          headers: buildSupabaseHeaders(key)
         }, 12000);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         toast('✓ تم حذف السجل من Supabase');
