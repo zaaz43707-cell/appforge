@@ -1,8 +1,668 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>متجر إلكتروني سريع</title><style data-file="style.css">
-body{margin:0;background:#070b14;color:#f8fafc;font-family:system-ui;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;background:#0f172a;border-radius:12px;border:1px solid #1e293b;margin-bottom:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{min-width:0;background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:10px;text-align:center}.img{font-size:36px;padding:16px 0}.btn{width:100%;padding:8px;border:0;border-radius:8px;background:#10b981;color:#042016;font-weight:800;margin-top:8px;cursor:pointer}
-</style></head><body><header><strong>🛒 متجر إلكتروني سريع</strong><span id="cart">السلة (0)</span></header><div class="grid"><div class="card"><div class="img">🎧</div><strong>سماعة لاسلكية</strong><div>25$</div><button class="btn" onclick="add(25)">أضف للسلة</button></div><div class="card"><div class="img">⌚</div><strong>ساعة ذكية</strong><div>40$</div><button class="btn" onclick="add(40)">أضف للسلة</button></div><div class="card"><div class="img">📱</div><strong>غطاء حماية</strong><div>10$</div><button class="btn" onclick="add(10)">أضف للسلة</button></div><div class="card"><div class="img">🔋</div><strong>شاحن سريع</strong><div>18$</div><button class="btn" onclick="add(18)">أضف للسلة</button></div></div><script data-file="app.js">
-let c=0,t=0;function add(p){c++;t+=p;document.getElementById("cart").textContent="السلة ("+c+") · "+t+"$";}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>متجري الذكي</title>
+  <link rel="manifest" href="manifest.json">
+  <style data-file="style.css">
+:root{
+  --bg:#070b14;--panel:#0f172a;--panel2:#152038;--line:#1e293b;
+  --text:#f8fafc;--muted:#94a3b8;--accent:#06b6d4;--ok:#10b981;
+  --warn:#f59e0b;--bad:#ef4444;--r:14px;
+}
+body.af-light{
+  --bg:#f1f5f9;--panel:#ffffff;--panel2:#e2e8f0;--line:#cbd5e1;
+  --text:#0f172a;--muted:#475569;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;direction:rtl;}
+.af-header{
+  position:sticky;top:0;z-index:20;background:var(--panel);
+  border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.af-brand{min-width:0;}
+.af-brand h1{margin:0;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.af-brand small{display:block;font-size:11px;color:var(--muted);}
+.af-hacts{display:flex;gap:6px;flex-shrink:0;}
+.af-icon-btn{
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-radius:10px;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:16px;
+}
+.af-main{
+  max-width:720px;margin:0 auto;
+  padding:12px calc(12px + env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+.af-screen{display:none;}
+.af-screen.active{display:block;}
+.af-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;}
+.af-card h2,.af-card h3{margin:0 0 8px;font-size:15px;}
+.af-row{display:flex;gap:8px;align-items:center;}
+.af-wrap{flex-wrap:wrap;}
+.af-between{justify-content:space-between;}
+.af-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:420px){.af-grid-2{grid-template-columns:1fr 1fr;gap:8px;}}
+.af-kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;}
+.af-kpi small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px;}
+.af-kpi strong{font-size:18px;font-weight:900;color:var(--accent);direction:ltr;display:inline-block;}
+.af-muted{color:var(--muted);font-size:12px;}
+.af-input,.af-select,.af-textarea{
+  width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;font-size:16px;font-family:inherit;outline:none;margin-top:6px;
+}
+.af-input:focus,.af-select:focus,.af-textarea:focus{border-color:var(--accent);}
+.af-textarea{min-height:84px;resize:vertical;}
+.af-label{display:block;font-size:12px;color:var(--muted);margin-top:8px;font-weight:600;}
+.af-btn{
+  border:0;border-radius:10px;padding:10px 14px;font-size:13.5px;font-weight:800;
+  cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:.15s;
+}
+.af-btn:active{transform:scale(.98);}
+.af-btn-primary{background:var(--accent);color:#04202b;}
+.af-btn-ok{background:var(--ok);color:#042016;}
+.af-btn-warn{background:var(--warn);color:#201402;}
+.af-btn-bad{background:var(--bad);color:#fff;}
+.af-btn-ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);}
+.af-btn-sm{padding:6px 10px;font-size:12px;border-radius:8px;}
+.af-btn-block{width:100%;margin-top:10px;}
+.af-chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none;}
+.af-chips::-webkit-scrollbar{display:none;}
+.af-chip{
+  flex:0 0 auto;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  padding:6px 12px;border-radius:99px;font-size:12px;font-weight:700;cursor:pointer;
+}
+.af-chip.active{background:var(--accent);color:#04202b;border-color:var(--accent);}
+.af-item{
+  background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  padding:11px;margin-top:8px;overflow-wrap:anywhere;
+}
+.af-badge{
+  display:inline-flex;align-items:center;padding:3px 8px;border-radius:99px;
+  font-size:11px;font-weight:800;background:rgba(6,182,212,.15);color:var(--accent);
+  border:1px solid rgba(6,182,212,.35);white-space:nowrap;
+}
+.af-badge-ok{background:rgba(16,185,129,.15);color:#34d399;border-color:rgba(16,185,129,.35);}
+.af-badge-warn{background:rgba(245,158,11,.15);color:#fbbf24;border-color:rgba(245,158,11,.35);}
+.af-badge-bad{background:rgba(239,68,68,.15);color:#f87171;border-color:rgba(239,68,68,.35);}
+.af-bar{height:8px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:8px;}
+.af-bar>i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .25s ease;}
+.af-empty{text-align:center;color:var(--muted);padding:20px 10px;font-size:13px;}
+.af-code{
+  background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;direction:ltr;text-align:left;
+  white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;color:var(--text);
+}
+.af-bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:25;background:var(--panel);
+  border-top:1px solid var(--line);display:flex;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.af-nav-btn{
+  flex:1;min-width:0;border:0;background:transparent;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;
+  font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.af-nav-btn.active{color:var(--accent);}
+.af-toast{
+  position:fixed;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(-16px);
+  background:var(--panel2);color:var(--text);border:1px solid var(--accent);
+  border-radius:99px;padding:8px 16px;font-size:12.5px;font-weight:700;
+  opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:92vw;text-align:center;
+}
+.af-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.af-modal-ov{
+  position:fixed;inset:0;background:rgba(2,6,23,.72);z-index:50;display:none;
+  align-items:flex-end;justify-content:center;padding:12px;
+}
+.af-modal-ov.show{display:flex;}
+.af-modal{
+  width:100%;max-width:520px;max-height:85dvh;overflow:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:18px;padding:16px;
+}
+
+:root{--accent:#10b981;}
+
+</style>
+</head>
+<body>
+  <header class="af-header">
+    <div class="af-brand">
+      <h1>🛒 متجري الذكي</h1>
+      <small>كتالوج · سلة · كوبونات · طلبات</small>
+    </div>
+    <div class="af-hacts">
+      <button type="button" class="af-icon-btn" onclick="afExportJson('store-backup.json', afState)" title="نسخة احتياطية">💾</button>
+      <button type="button" class="af-icon-btn" onclick="afToggleTheme()" title="تبديل المظهر">🌓</button>
+    </div>
+  </header>
+  <main class="af-main">
+    <section id="screen-catalog" class="af-screen active"></section>
+    <section id="screen-cart" class="af-screen"></section>
+    <section id="screen-orders" class="af-screen"></section>
+    <section id="screen-stats" class="af-screen"></section>
+  </main>
+  <nav class="af-bottom-nav">
+    <button type="button" class="af-nav-btn active" id="nav-catalog" onclick="afSwitchScreen('catalog')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>المنتجات</span></button>
+    <button type="button" class="af-nav-btn" id="nav-cart" onclick="afSwitchScreen('cart')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span>السلة</span></button>
+    <button type="button" class="af-nav-btn" id="nav-orders" onclick="afSwitchScreen('orders')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>الطلبات</span></button>
+    <button type="button" class="af-nav-btn" id="nav-stats" onclick="afSwitchScreen('stats')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>التقارير</span></button>
+  </nav>
+  <div id="afToast" class="af-toast"></div>
+  <div id="afModalOverlay" class="af-modal-ov" onclick="if(event.target===this)afCloseModal()">
+    <div class="af-modal">
+      <div class="af-row af-between" style="margin-bottom:8px;">
+        <h3 id="afModalTitle" style="margin:0;"></h3>
+        <button type="button" class="af-icon-btn" onclick="afCloseModal()">✕</button>
+      </div>
+      <div id="afModalBody"></div>
+      <div class="af-row" style="margin-top:12px;">
+        <button type="button" class="af-btn af-btn-primary" id="afModalConfirm" style="flex:1;" onclick="afConfirmModalAction()">حفظ</button>
+        <button type="button" class="af-btn af-btn-ghost" onclick="afCloseModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+  <script data-file="core.js">
+// === النواة المشتركة للتطبيق (حفظ محلي + حماية + أدوات UI) ===
+const AF_STORAGE_KEY = "app_p_1798815468374_store";
+const AF_SCREEN_IDS = ["catalog","cart","orders","stats"];
+const AF_DEFAULT_SCREEN = "catalog";
+const AF_SEED_STATE = {
+  "currency": "د.ع",
+  "categoryFilter": "الكل",
+  "searchQuery": "",
+  "couponCode": "",
+  "products": [
+    {
+      "id": "p1",
+      "name": "سماعة لاسلكية Pro",
+      "price": 35000,
+      "stock": 12,
+      "category": "إلكترونيات",
+      "emoji": "🎧",
+      "createdAt": "2027-01-01T14:57:48.383Z"
+    },
+    {
+      "id": "p2",
+      "name": "ساعة ذكية رياضية",
+      "price": 55000,
+      "stock": 7,
+      "category": "إلكترونيات",
+      "emoji": "⌚",
+      "createdAt": "2027-01-01T14:57:48.383Z"
+    },
+    {
+      "id": "p3",
+      "name": "حقيبة ظهر عملية",
+      "price": 28000,
+      "stock": 18,
+      "category": "إكسسوارات",
+      "emoji": "🎒",
+      "createdAt": "2027-01-01T14:57:48.383Z"
+    },
+    {
+      "id": "p4",
+      "name": "شاحن سريع 65W",
+      "price": 22000,
+      "stock": 4,
+      "category": "إلكترونيات",
+      "emoji": "🔋",
+      "createdAt": "2027-01-01T14:57:48.383Z"
+    }
+  ],
+  "cart": [],
+  "orders": []
+};
+
+function afCloneSeed() {
+  return JSON.parse(JSON.stringify(AF_SEED_STATE));
+}
+
+function afLoadState() {
+  try {
+    const raw = localStorage.getItem(AF_STORAGE_KEY);
+    if (!raw) return afCloneSeed();
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      return Object.assign(afCloneSeed(), parsed);
+    }
+  } catch (_) {}
+  return afCloneSeed();
+}
+
+let afState = afLoadState();
+let afCurrentScreen = AF_DEFAULT_SCREEN;
+let afModalConfirmFn = null;
+
+function afSave() {
+  try {
+    localStorage.setItem(AF_STORAGE_KEY, JSON.stringify(afState));
+  } catch (e) {
+    afToast("تعذّر الحفظ المحلي: " + (e && e.message || e));
+  }
+}
+
+function afUid(prefix) {
+  return (prefix || "id") + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function afEsc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+    return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+  });
+}
+
+function afNum(n, fallback) {
+  const v = Number(n);
+  return Number.isFinite(v) ? v : (fallback || 0);
+}
+
+function afMoney(n) {
+  return afNum(n, 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+function afFormatDate(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return String(v);
+  try { return d.toLocaleDateString("ar-IQ"); } catch (_) { return d.toISOString().slice(0, 10); }
+}
+
+function afToast(msg) {
+  const el = document.getElementById("afToast");
+  if (!el) return;
+  el.textContent = String(msg || "");
+  el.classList?.add("show");
+  clearTimeout(window.__afToastTimer);
+  window.__afToastTimer = setTimeout(function() { el.classList?.remove("show"); }, 2600);
+}
+
+function afModal(opts) {
+  const ov = document.getElementById("afModalOverlay");
+  const titleEl = document.getElementById("afModalTitle");
+  const bodyEl = document.getElementById("afModalBody");
+  const btnEl = document.getElementById("afModalConfirm");
+  if (!ov || !titleEl || !bodyEl || !btnEl) return;
+  titleEl.textContent = (opts && opts.title) || "نافذة";
+  bodyEl.innerHTML = (opts && opts.bodyHtml) || "";
+  btnEl.textContent = (opts && opts.confirmText) || "حفظ";
+  afModalConfirmFn = (opts && typeof opts.onConfirm === "function") ? opts.onConfirm : null;
+  btnEl.style.display = afModalConfirmFn ? "inline-flex" : "none";
+  ov.classList?.add("show");
+}
+
+function afCloseModal() {
+  const ov = document.getElementById("afModalOverlay");
+  if (ov) ov.classList?.remove("show");
+  afModalConfirmFn = null;
+}
+
+function afConfirmModalAction() {
+  if (typeof afModalConfirmFn === "function") {
+    const res = afModalConfirmFn();
+    if (res !== false) afCloseModal();
+  }
+}
+
+function afToggleTheme() {
+  const isLight = document.body.classList?.toggle("af-light");
+  try { localStorage.setItem(AF_STORAGE_KEY + "_theme", isLight ? "light" : "dark"); } catch (_) {}
+  afToast(isLight ? "الوضع النهاري ☀️" : "الوضع الليلي 🌙");
+}
+
+function afDownloadText(filename, text, mime) {
+  const blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function() { a.remove(); URL.revokeObjectURL(url); }, 1500);
+}
+
+function afExportJson(filename, data) {
+  afDownloadText(filename || "backup.json", JSON.stringify(data || afState, null, 2), "application/json;charset=utf-8");
+  afToast("تم تصدير النسخة الاحتياطية ✓");
+}
+
+function afExportCsv(filename, rows) {
+  if (!Array.isArray(rows) || !rows.length) return afToast("لا توجد بيانات للتصدير");
+  const keys = Object.keys(rows[0]);
+  const esc = function(v) {
+    const s = String(v == null ? "" : v).replace(/"/g, '""');
+    return '"' + s + '"';
+  };
+  const lines = [keys.map(esc).join(",")];
+  rows.forEach(function(r) { lines.push(keys.map(function(k) { return esc(r[k]); }).join(",")); });
+  afDownloadText(filename || "data.csv", "\uFEFF" + lines.join("\n"), "text/csv;charset=utf-8");
+  afToast("تم تصدير ملف CSV ✓");
+}
+
+async function afCopyText(text) {
+  try {
+    await navigator.clipboard.writeText(String(text || ""));
+    afToast("تم النسخ ✓");
+  } catch (_) {
+    afToast("تعذّر النسخ التلقائي");
+  }
+}
+
+function afGetByPath(obj, pathStr) {
+  const clean = String(pathStr || "").trim();
+  if (!clean) return undefined;
+  return clean.split(".").reduce(function(acc, k) {
+    if (acc == null) return undefined;
+    return acc[k];
+  }, obj);
+}
+
+function afRenderTpl(str, ctx) {
+  return String(str == null ? "" : str).replace(/\{\{\s*([^}]+?)\s*\}\}/g, function(_, expr) {
+    const val = afGetByPath(ctx, expr);
+    if (val === undefined || val === null) return "";
+    return typeof val === "object" ? JSON.stringify(val) : String(val);
+  });
+}
+
+function afScreenEl(id) {
+  return document.getElementById("screen-" + id);
+}
+
+function afSwitchScreen(id) {
+  if (!AF_SCREEN_IDS.includes(id)) id = AF_DEFAULT_SCREEN;
+  afCurrentScreen = id;
+  AF_SCREEN_IDS.forEach(function(sid) {
+    const sec = document.getElementById("screen-" + sid);
+    if (sec) sec.classList?.toggle("active", sid === id);
+    const btn = document.getElementById("nav-" + sid);
+    if (btn) btn.classList?.toggle("active", sid === id);
+  });
+  const fn = window["afRender_" + id];
+  if (typeof fn === "function") fn();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 </script>
+  <script data-file="screen-catalog.js">
+window.afAddToCart = function(productId) {
+  const p = (afState.products || []).find(function(x) { return x.id === productId; });
+  if (!p) return;
+  if (afNum(p.stock) <= 0) return afToast("المنتج غير متوفر حالياً");
+  const existing = afState.cart.find(function(c) { return c.id === productId; });
+  if (existing) {
+    if (existing.qty >= afNum(p.stock)) return afToast("وصلت للكمية المتاحة بالمخزون");
+    existing.qty++;
+  } else {
+    afState.cart.push({ id: p.id, name: p.name, price: afNum(p.price), qty: 1, emoji: p.emoji || "📦" });
+  }
+  afSave();
+  afToast("أُضيف إلى السلة ✓");
+  afRender_catalog();
+};
+
+window.afOpenProductForm = function(productId) {
+  const p = productId ? afState.products.find(function(x) { return x.id === productId; }) : null;
+  afModal({
+    title: p ? "تعديل منتج" : "إضافة منتج جديد",
+    bodyHtml:
+      '<label class="af-label">اسم المنتج</label><input id="pfName" class="af-input" value="' + afEsc(p ? p.name : "") + '">' +
+      '<label class="af-label">القسم</label><input id="pfCat" class="af-input" value="' + afEsc(p ? p.category : "عام") + '">' +
+      '<div class="af-grid-2">' +
+      '<div><label class="af-label">السعر</label><input id="pfPrice" type="number" class="af-input" value="' + afEsc(p ? p.price : "") + '"></div>' +
+      '<div><label class="af-label">المخزون</label><input id="pfStock" type="number" class="af-input" value="' + afEsc(p ? p.stock : 10) + '"></div>' +
+      '</div>' +
+      '<label class="af-label">رمز/إيموجي</label><input id="pfEmoji" class="af-input" value="' + afEsc(p ? p.emoji : "📦") + '">',
+    confirmText: p ? "حفظ التعديل" : "إضافة المنتج",
+    onConfirm: function() {
+      const name = String(document.getElementById("pfName")?.value || "").trim();
+      const price = afNum(document.getElementById("pfPrice")?.value, 0);
+      const stock = Math.max(0, Math.floor(afNum(document.getElementById("pfStock")?.value, 0)));
+      const cat = String(document.getElementById("pfCat")?.value || "عام").trim() || "عام";
+      const emoji = String(document.getElementById("pfEmoji")?.value || "📦").trim() || "📦";
+      if (!name || price <= 0) { afToast("أدخل الاسم وسعراً صحيحاً"); return false; }
+      if (p) {
+        Object.assign(p, { name: name, price: price, stock: stock, category: cat, emoji: emoji });
+      } else {
+        afState.products.unshift({ id: afUid("pr"), name: name, price: price, stock: stock, category: cat, emoji: emoji, createdAt: new Date().toISOString() });
+      }
+      afSave();
+      afRender_catalog();
+      afToast("تم حفظ المنتج ✓");
+    }
+  });
+};
+
+window.afDeleteProduct = function(id) {
+  afModal({
+    title: "حذف المنتج",
+    bodyHtml: '<p class="af-muted">هل تريد حذف هذا المنتج من المتجر؟</p>',
+    confirmText: "حذف",
+    onConfirm: function() {
+      afState.products = afState.products.filter(function(p) { return p.id !== id; });
+      afState.cart = afState.cart.filter(function(c) { return c.id !== id; });
+      afSave();
+      afRender_catalog();
+      afToast("تم الحذف");
+    }
+  });
+};
+
+window.afRender_catalog = function() {
+  const el = afScreenEl("catalog");
+  if (!el) return;
+  const cats = ["الكل"].concat(Array.from(new Set(afState.products.map(function(p) { return p.category || "عام"; }))));
+  const q = String(afState.searchQuery || "").trim().toLowerCase();
+  const filtered = afState.products.filter(function(p) {
+    const okCat = afState.categoryFilter === "الكل" || p.category === afState.categoryFilter;
+    const okQ = !q || String(p.name || "").toLowerCase().includes(q) || String(p.category || "").toLowerCase().includes(q);
+    return okCat && okQ;
+  });
+  const cartQty = afState.cart.reduce(function(s, c) { return s + afNum(c.qty); }, 0);
+  el.innerHTML =
+    '<div class="af-card">' +
+      '<div class="af-row af-between">' +
+        '<h2>المنتجات (' + filtered.length + ')</h2>' +
+        '<div class="af-row">' +
+          '<button type="button" class="af-btn af-btn-ghost af-btn-sm" onclick="afSwitchScreen(\'cart\')">🛒 ' + cartQty + '</button>' +
+          '<button type="button" class="af-btn af-btn-primary af-btn-sm" onclick="afOpenProductForm()">+ منتج</button>' +
+        '</div>' +
+      '</div>' +
+      '<input class="af-input" placeholder="ابحث عن منتج..." value="' + afEsc(afState.searchQuery || "") + '" oninput="afState.searchQuery=this.value;afRender_catalog()">' +
+      '<div class="af-chips">' + cats.map(function(c) {
+        return '<button type="button" class="af-chip' + (c === afState.categoryFilter ? ' active' : '') + '" onclick="afState.categoryFilter=' + JSON.stringify(c).replace(/"/g, "&quot;") + ';afRender_catalog()">' + afEsc(c) + '</button>';
+      }).join("") + '</div>' +
+    '</div>' +
+    (filtered.length ? '<div class="af-grid-2">' + filtered.map(function(p) {
+      const low = afNum(p.stock) <= 5;
+      return '<div class="af-card" style="margin-bottom:0;text-align:center;">' +
+        '<div style="font-size:36px;padding:6px 0;">' + afEsc(p.emoji || "📦") + '</div>' +
+        '<strong style="display:block;font-size:13.5px;">' + afEsc(p.name) + '</strong>' +
+        '<div class="af-muted" style="margin:3px 0;">' + afEsc(p.category) + '</div>' +
+        '<div style="font-weight:900;color:var(--accent);margin:4px 0;">' + afMoney(p.price) + ' ' + afEsc(afState.currency) + '</div>' +
+        '<span class="af-badge ' + (low ? 'af-badge-warn' : 'af-badge-ok') + '">مخزون: ' + afNum(p.stock) + '</span>' +
+        '<button type="button" class="af-btn af-btn-ok af-btn-sm af-btn-block" onclick="afAddToCart(\'' + p.id + '\')">أضف للسلة</button>' +
+        '<div class="af-row af-between" style="margin-top:6px;">' +
+          '<button type="button" class="af-btn af-btn-ghost af-btn-sm" style="flex:1;" onclick="afOpenProductForm(\'' + p.id + '\')">تعديل</button>' +
+          '<button type="button" class="af-btn af-btn-bad af-btn-sm" onclick="afDeleteProduct(\'' + p.id + '\')">🗑️</button>' +
+        '</div>' +
+      '</div>';
+    }).join("") + '</div>' : '<div class="af-card af-empty">لا توجد منتجات مطابقة.</div>');
+};
+</script>
+  <script data-file="screen-cart.js">
+window.afChangeCartQty = function(id, delta) {
+  const idx = afState.cart.findIndex(function(c) { return c.id === id; });
+  if (idx === -1) return;
+  const item = afState.cart[idx];
+  const prod = afState.products.find(function(p) { return p.id === id; });
+  const next = afNum(item.qty) + delta;
+  if (next <= 0) afState.cart.splice(idx, 1);
+  else if (prod && next > afNum(prod.stock)) return afToast("لا يتوفر مخزون كافٍ");
+  else item.qty = next;
+  afSave();
+  afRender_cart();
+};
+
+window.afCheckout = function() {
+  if (!afState.cart.length) return afToast("السلة فارغة");
+  const name = String(document.getElementById("coName")?.value || "").trim();
+  const phone = String(document.getElementById("coPhone")?.value || "").trim();
+  const addr = String(document.getElementById("coAddr")?.value || "").trim();
+  if (!name || !phone) return afToast("أدخل اسم الزبون ورقم الهاتف");
+  const sub = afState.cart.reduce(function(s, c) { return s + afNum(c.price) * afNum(c.qty); }, 0);
+  const disc = String(afState.couponCode || "").trim().toUpperCase() === "SAVE10" ? Math.round(sub * 0.1) : 0;
+  const total = Math.max(0, sub - disc);
+  afState.cart.forEach(function(c) {
+    const p = afState.products.find(function(x) { return x.id === c.id; });
+    if (p) p.stock = Math.max(0, afNum(p.stock) - afNum(c.qty));
+  });
+  afState.orders.unshift({
+    id: afUid("ord"),
+    customer: name,
+    phone: phone,
+    address: addr,
+    items: JSON.parse(JSON.stringify(afState.cart)),
+    subtotal: sub,
+    discount: disc,
+    total: total,
+    status: "جديد",
+    createdAt: new Date().toISOString()
+  });
+  afState.cart = [];
+  afState.couponCode = "";
+  afSave();
+  afToast("تم تأكيد الطلب بنجاح ✓");
+  afSwitchScreen("orders");
+};
+
+window.afRender_cart = function() {
+  const el = afScreenEl("cart");
+  if (!el) return;
+  const sub = afState.cart.reduce(function(s, c) { return s + afNum(c.price) * afNum(c.qty); }, 0);
+  const hasCoupon = String(afState.couponCode || "").trim().toUpperCase() === "SAVE10";
+  const disc = hasCoupon ? Math.round(sub * 0.1) : 0;
+  const total = Math.max(0, sub - disc);
+  el.innerHTML =
+    '<div class="af-card"><h2>🛒 سلة المشتريات</h2>' +
+      (afState.cart.length ? afState.cart.map(function(c) {
+        return '<div class="af-item af-row af-between">' +
+          '<div style="min-width:0;"><strong>' + afEsc(c.emoji || "📦") + ' ' + afEsc(c.name) + '</strong><div class="af-muted">' + afMoney(c.price) + ' × ' + afNum(c.qty) + ' = ' + afMoney(afNum(c.price) * afNum(c.qty)) + ' ' + afEsc(afState.currency) + '</div></div>' +
+          '<div class="af-row">' +
+            '<button type="button" class="af-btn af-btn-ghost af-btn-sm" onclick="afChangeCartQty(\'' + c.id + '\',-1)">−</button>' +
+            '<strong>' + afNum(c.qty) + '</strong>' +
+            '<button type="button" class="af-btn af-btn-ghost af-btn-sm" onclick="afChangeCartQty(\'' + c.id + '\',1)">+</button>' +
+          '</div>' +
+        '</div>';
+      }).join("") : '<div class="af-empty">السلة فارغة — أضف منتجات من التبويب الأول.</div>') +
+    '</div>' +
+    (afState.cart.length ? '<div class="af-card">' +
+      '<label class="af-label">كوبون خصم (جرّب SAVE10 لخصم 10%)</label>' +
+      '<input class="af-input" dir="ltr" value="' + afEsc(afState.couponCode || "") + '" placeholder="SAVE10" oninput="afState.couponCode=this.value;afSave();afRender_cart()">' +
+      '<div class="af-item">' +
+        '<div class="af-row af-between"><span class="af-muted">المجموع</span><strong>' + afMoney(sub) + '</strong></div>' +
+        (disc ? '<div class="af-row af-between"><span class="af-muted">الخصم</span><strong style="color:var(--ok);">−' + afMoney(disc) + '</strong></div>' : '') +
+        '<div class="af-row af-between" style="margin-top:6px;font-size:16px;"><strong>الإجمالي</strong><strong style="color:var(--accent);">' + afMoney(total) + ' ' + afEsc(afState.currency) + '</strong></div>' +
+      '</div>' +
+      '<label class="af-label">اسم الزبون</label><input id="coName" class="af-input" placeholder="مثال: أحمد علي">' +
+      '<label class="af-label">رقم الهاتف</label><input id="coPhone" class="af-input" dir="ltr" placeholder="0770...">' +
+      '<label class="af-label">العنوان</label><input id="coAddr" class="af-input" placeholder="المدينة / المنطقة">' +
+      '<button type="button" class="af-btn af-btn-ok af-btn-block" onclick="afCheckout()">✅ تأكيد الطلب وحفظه</button>' +
+    '</div>' : '');
+};
+</script>
+  <script data-file="screen-orders.js">
+window.afCycleOrderStatus = function(id) {
+  const o = afState.orders.find(function(x) { return x.id === id; });
+  if (!o) return;
+  const seq = ["جديد", "قيد التجهيز", "تم التسليم"];
+  o.status = seq[(seq.indexOf(o.status) + 1) % seq.length];
+  afSave();
+  afRender_orders();
+};
+
+window.afDeleteOrder = function(id) {
+  afState.orders = afState.orders.filter(function(x) { return x.id !== id; });
+  afSave();
+  afRender_orders();
+  afToast("تم حذف الطلب");
+};
+
+window.afRender_orders = function() {
+  const el = afScreenEl("orders");
+  if (!el) return;
+  el.innerHTML = '<div class="af-card"><div class="af-row af-between"><h2>📦 الطلبات (' + afState.orders.length + ')</h2>' +
+    '<button type="button" class="af-btn af-btn-ghost af-btn-sm" onclick="afExportCsv(\'orders.csv\', afState.orders)">CSV</button></div>' +
+    (afState.orders.length ? afState.orders.map(function(o) {
+      const cls = o.status === "تم التسليم" ? "af-badge-ok" : (o.status === "قيد التجهيز" ? "af-badge-warn" : "");
+      return '<div class="af-item">' +
+        '<div class="af-row af-between"><strong>' + afEsc(o.customer) + '</strong><span class="af-badge ' + cls + '">' + afEsc(o.status) + '</span></div>' +
+        '<div class="af-muted" style="margin:4px 0;">📞 ' + afEsc(o.phone) + ' · ' + afFormatDate(o.createdAt) + '</div>' +
+        '<div class="af-muted">' + (o.items || []).map(function(i) { return afEsc(i.name) + ' ×' + afNum(i.qty); }).join("، ") + '</div>' +
+        '<div class="af-row af-between" style="margin-top:8px;">' +
+          '<strong style="color:var(--accent);">' + afMoney(o.total) + ' ' + afEsc(afState.currency) + '</strong>' +
+          '<div class="af-row">' +
+            '<button type="button" class="af-btn af-btn-primary af-btn-sm" onclick="afCycleOrderStatus(\'' + o.id + '\')">تحديث الحالة</button>' +
+            '<button type="button" class="af-btn af-btn-bad af-btn-sm" onclick="afDeleteOrder(\'' + o.id + '\')">🗑️</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join("") : '<div class="af-empty">لا توجد طلبات مسجّلة بعد.</div>') +
+  '</div>';
+};
+</script>
+  <script data-file="screen-stats.js">
+window.afRender_stats = function() {
+  const el = afScreenEl("stats");
+  if (!el) return;
+  const rev = afState.orders.reduce(function(s, o) { return s + afNum(o.total); }, 0);
+  const done = afState.orders.filter(function(o) { return o.status === "تم التسليم"; }).length;
+  const low = afState.products.filter(function(p) { return afNum(p.stock) <= 5; });
+  el.innerHTML =
+    '<div class="af-grid-2" style="margin-bottom:12px;">' +
+      '<div class="af-kpi"><small>إجمالي المبيعات</small><strong>' + afMoney(rev) + '</strong></div>' +
+      '<div class="af-kpi"><small>عدد الطلبات</small><strong>' + afState.orders.length + '</strong></div>' +
+      '<div class="af-kpi"><small>طلبات مكتملة</small><strong>' + done + '</strong></div>' +
+      '<div class="af-kpi"><small>تنبيه مخزون منخفض</small><strong style="color:var(--warn);">' + low.length + '</strong></div>' +
+    '</div>' +
+    '<div class="af-card"><h3>⚠️ منتجات قريبة من النفاد</h3>' +
+      (low.length ? low.map(function(p) {
+        return '<div class="af-item af-row af-between"><span>' + afEsc(p.name) + '</span><span class="af-badge af-badge-warn">متبقٍ: ' + afNum(p.stock) + '</span></div>';
+      }).join("") : '<div class="af-muted">المخزون ممتاز ✓</div>') +
+    '</div>' +
+    '<div class="af-card"><h3>⚙️ الإعدادات والنسخ الاحتياطي</h3>' +
+      '<label class="af-label">العملة</label>' +
+      '<input class="af-input" value="' + afEsc(afState.currency) + '" oninput="afState.currency=this.value||\'د.ع\';afSave()">' +
+      '<div class="af-row af-wrap" style="margin-top:10px;">' +
+        '<button type="button" class="af-btn af-btn-primary af-btn-sm" onclick="afExportJson(\'store-backup.json\', afState)">💾 تصدير JSON</button>' +
+        '<button type="button" class="af-btn af-btn-ghost af-btn-sm" onclick="afExportCsv(\'products.csv\', afState.products)">📊 تصدير المنتجات CSV</button>' +
+      '</div>' +
+    '</div>';
+};
+</script>
+  <script data-file="app.js">
+// === نقطة تشغيل التطبيق ===
+window.addEventListener("error", function(ev) {
+  if (ev && ev.message) afToast("تنبيه: " + ev.message);
+});
+window.addEventListener("unhandledrejection", function(ev) {
+  const m = ev && ev.reason && (ev.reason.message || String(ev.reason));
+  if (m) afToast("خطأ غير متوقع: " + m);
+});
+(function boot() {
+  try {
+    if (localStorage.getItem(AF_STORAGE_KEY + "_theme") === "light") {
+      document.body.classList?.add("af-light");
+    }
+  } catch (_) {}
+  afSwitchScreen(AF_DEFAULT_SCREEN);
+})();
+
+</script>
+
 <!-- APPFORGE_RUNTIME_START -->
 <script data-af-native-bridge="1">(function(){
 if(window.afNative&&window.afNative.__ready)return;
@@ -79,7 +739,7 @@ return{ok:false,source:"none"};
 (function(){
 window.addEventListener("error",function(e){try{parent.postMessage({type:"AF_ERROR",msg:e.message||"Error",line:e.lineno||0},"*");}catch(_){}});
 window.addEventListener("unhandledrejection",function(e){try{parent.postMessage({type:"AF_ERROR",msg:String(e.reason||"Promise Error"),line:0},"*");}catch(_){}});
-const APP_ID="p_1798815224499";const CUR_VER=1;const VER_URL="https://raw.githubusercontent.com/zaaz43707-cell/appforge/main/ota/p_1798815224499/version.json";const STORE_VER="af_ota_ver_"+APP_ID;const STORE_CODE="af_ota_code_"+APP_ID;const STORE_PREV_VER="af_ota_prev_ver_"+APP_ID;const STORE_PREV_CODE="af_ota_prev_code_"+APP_ID;
+const APP_ID="p_1798815468374";const CUR_VER=1;const VER_URL="https://raw.githubusercontent.com/zaaz43707-cell/appforge/main/ota/p_1798815468374/version.json";const STORE_VER="af_ota_ver_"+APP_ID;const STORE_CODE="af_ota_code_"+APP_ID;const STORE_PREV_VER="af_ota_prev_ver_"+APP_ID;const STORE_PREV_CODE="af_ota_prev_code_"+APP_ID;
 function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function mountOtaFrame(htmlStr){if(document.getElementById("afOtaHost"))return;document.documentElement.style.height="100%";document.body.style.cssText="margin:0;padding:0;height:100%;overflow:hidden;background:#070b14;";document.body.innerHTML="";const f=document.createElement("iframe");f.id="afOtaHost";f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;background:#070b14;";f.setAttribute("allow","autoplay; microphone");f.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads");f.srcdoc=htmlStr;document.body.appendChild(f);}
 try{const savedV=parseInt(localStorage.getItem(STORE_VER)||"0",10);const savedC=localStorage.getItem(STORE_CODE);if(savedV>CUR_VER&&savedC&&!window.__AF_OTA_BOOTED__){window.__AF_OTA_BOOTED__=true;window.addEventListener("DOMContentLoaded",()=>mountOtaFrame(savedC));return;}}catch(_){}
@@ -88,4 +748,5 @@ window.addEventListener("DOMContentLoaded",function(){fetch(VER_URL+"?t="+Date.n
 })();
 </script>
 <!-- APPFORGE_RUNTIME_END -->
-</body></html>
+</body>
+</html>
