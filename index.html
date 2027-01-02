@@ -6135,7 +6135,7 @@ function buildRuntimeInject(project) {
     extras += '\n<script>(function(){if(sessionStorage.getItem("af_auth_' + appId + '"))return;document.addEventListener("DOMContentLoaded",function(){const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:#070b14;z-index:100001;display:flex;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));font-family:system-ui;";d.innerHTML=\'<div dir="rtl" style="background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:18px;max-width:320px;width:100%;color:#f8fafc;"><h3 style="margin:0 0 6px;">🔐 تسجيل الدخول</h3><div style="font-size:11.5px;color:#94a3b8;margin-bottom:10px;">الافتراضي: admin / 1234</div><input id="afU" placeholder="اسم المستخدم" value="admin" style="width:100%;padding:10px;font-size:16px;border-radius:10px;border:1px solid #1e293b;background:#091020;color:#fff;margin-bottom:8px;box-sizing:border-box;"><input id="afP" type="password" placeholder="كلمة المرور" style="width:100%;padding:10px;font-size:16px;border-radius:10px;border:1px solid #1e293b;background:#091020;color:#fff;margin-bottom:10px;box-sizing:border-box;"><button id="afL" style="width:100%;padding:10px;border:0;border-radius:10px;background:#06b6d4;color:#070b14;font-weight:800;cursor:pointer;">دخول</button><div id="afE" style="color:#ef4444;font-size:11px;margin-top:6px;"></div></div>\';document.body.appendChild(d);document.getElementById("afL").onclick=function(){const u=document.getElementById("afU").value.trim(),p=document.getElementById("afP").value;if(u&&p==="1234"){sessionStorage.setItem("af_auth_' + appId + '",u);d.remove();}else document.getElementById("afE").textContent="كلمة المرور غير صحيحة";};});})();<\/script>';
   }
 
-  return '\n<!-- APPFORGE_RUNTIME_START -->' + extras + '\n<script>\n(function(){\nwindow.addEventListener("error",function(e){try{parent.postMessage({type:"AF_ERROR",msg:e.message||"Error",line:e.lineno||0},"*");}catch(_){}});\nwindow.addEventListener("unhandledrejection",function(e){try{parent.postMessage({type:"AF_ERROR",msg:String(e.reason||"Promise Error"),line:0},"*");}catch(_){}});\nconst APP_ID=' + JSON.stringify(appId) + ';const CUR_VER=' + ver + ';const VER_URL=' + JSON.stringify(manifestUrl) + ';const STORE_VER="af_ota_ver_"+APP_ID;const STORE_CODE="af_ota_code_"+APP_ID;const STORE_PREV_VER="af_ota_prev_ver_"+APP_ID;const STORE_PREV_CODE="af_ota_prev_code_"+APP_ID;\nfunction esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}\nfunction mountOtaFrame(htmlStr){if(document.getElementById("afOtaHost"))return;document.documentElement.style.height="100%";document.body.style.cssText="margin:0;padding:0;height:100%;overflow:hidden;background:#070b14;";document.body.innerHTML="";const f=document.createElement("iframe");f.id="afOtaHost";f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;background:#070b14;";f.setAttribute("allow","autoplay; microphone");f.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads");f.srcdoc=htmlStr;document.body.appendChild(f);}\ntry{const savedV=parseInt(localStorage.getItem(STORE_VER)||"0",10);const savedC=localStorage.getItem(STORE_CODE);if(savedV>CUR_VER&&savedC&&!window.__AF_OTA_BOOTED__){window.__AF_OTA_BOOTED__=true;window.addEventListener("DOMContentLoaded",()=>mountOtaFrame(savedC));return;}}catch(_){}\nfunction mountUI(remote){if(document.getElementById("afOtaFab"))return;const fab=document.createElement("button");fab.id="afOtaFab";fab.style.cssText="position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:calc(14px + env(safe-area-inset-left));z-index:99999;border:0;border-radius:99px;padding:7px 12px;font:700 11px system-ui;background:#0f172a;color:#e2e8f0;border:1px solid #1e293b;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;";const activeV=Math.max(CUR_VER,parseInt(localStorage.getItem(STORE_VER)||"0",10));const hasUpd=remote&&remote.version>activeV;const canRollback=!!localStorage.getItem(STORE_PREV_CODE);fab.textContent=hasUpd?"🔴 تحديث v"+remote.version:"⚙️ v"+activeV;document.body.appendChild(fab);fab.onclick=function(){const old=document.getElementById("afOtaModal");if(old){old.remove();return;}const m=document.createElement("div");m.id="afOtaModal";m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));";m.innerHTML=\'<div dir="rtl" style="background:#0f172a;color:#f8fafc;border:1px solid #1e293b;border-radius:16px;padding:16px;max-width:320px;width:100%;font-family:system-ui;"><h3 style="margin:0 0 6px;font-size:15px;">⚙️ إعدادات التحديثات</h3><div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">الإصدار الحالي: <b>v\'+activeV+\'</b><br>بياناتك محفوظة ولن تُمس عند التحديث.</div>\'+(hasUpd?\'<div style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);padding:8px;border-radius:10px;font-size:12px;margin-bottom:10px;">✨ يتوفر إصدار أحدث <b>v\'+remote.version+\'</b><br>\'+esc(remote.notes||\'\')+\'</div><button id="afDoUpd" style="width:100%;padding:10px;border:0;border-radius:10px;background:#10b981;color:#042016;font-weight:800;cursor:pointer;">⬇️ تنزيل التحديث</button>\':\'<div style="font-size:12px;color:#10b981;margin-bottom:10px;">✓ أنت تستخدم أحدث إصدار متاح.</div>\')+(canRollback?\'<button id="afRollback" style="width:100%;margin-top:8px;padding:8px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.15);color:#fcd34d;font-weight:700;cursor:pointer;">↩️ العودة للإصدار السابق</button>\':\'\')+\'<button id="afCloseOta" style="width:100%;margin-top:8px;padding:8px;border:1px solid #1e293b;border-radius:10px;background:#152038;color:#fff;cursor:pointer;">إغلاق</button></div>\';document.body.appendChild(m);document.getElementById("afCloseOta").onclick=()=>m.remove();const rb=document.getElementById("afRollback");if(rb)rb.onclick=function(){const pc=localStorage.getItem(STORE_PREV_CODE);const pv=localStorage.getItem(STORE_PREV_VER)||String(CUR_VER);if(pc){localStorage.setItem(STORE_VER,pv);localStorage.setItem(STORE_CODE,pc);location.reload();}};const b=document.getElementById("afDoUpd");if(b)b.onclick=async function(){b.textContent="جارٍ التنزيل...";try{const r=await fetch(remote.codeUrl+"?t="+Date.now());if(!r.ok)throw new Error("HTTP "+r.status);const html=await r.text();if(!html.includes("<html")||!html.includes("</html>")||html.length<150)throw new Error("ملف غير مكتمل");const curSaved=localStorage.getItem(STORE_CODE);if(curSaved){localStorage.setItem(STORE_PREV_CODE,curSaved);localStorage.setItem(STORE_PREV_VER,String(activeV));}localStorage.setItem(STORE_VER,String(remote.version));localStorage.setItem(STORE_CODE,html);location.reload();}catch(err){b.textContent="فشل التحديث — لم تتغير نسختك";}};};}\nwindow.addEventListener("DOMContentLoaded",function(){fetch(VER_URL+"?t="+Date.now()).then(r=>r.ok?r.json():null).then(j=>mountUI(j)).catch(()=>mountUI(null));});\n})();\n<\/script>\n<!-- APPFORGE_RUNTIME_END -->';
+  return '\n<!-- APPFORGE_RUNTIME_START -->' + extras + '\n<script>\n(function(){\nwindow.addEventListener("error",function(e){try{parent.postMessage({type:"AF_ERROR",msg:e.message||"Error",line:e.lineno||0},"*");}catch(_){}});\nwindow.addEventListener("unhandledrejection",function(e){try{parent.postMessage({type:"AF_ERROR",msg:String(e.reason||"Promise Error"),line:0},"*");}catch(_){}});\nconst APP_ID=' + JSON.stringify(appId) + ';const CUR_VER=' + ver + ';const VER_URL=' + JSON.stringify(manifestUrl) + ';const STORE_VER="af_ota_ver_"+APP_ID;const STORE_CODE="af_ota_code_"+APP_ID;const STORE_PREV_VER="af_ota_prev_ver_"+APP_ID;const STORE_PREV_CODE="af_ota_prev_code_"+APP_ID;\nfunction esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}\nfunction mountOtaFrame(htmlStr){if(document.getElementById("afOtaHost"))return;document.documentElement.style.height="100%";document.body.style.cssText="margin:0;padding:0;height:100%;overflow:hidden;background:#070b14;";document.body.innerHTML="";const f=document.createElement("iframe");f.id="afOtaHost";f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;background:#070b14;";f.setAttribute("allow","autoplay; microphone");f.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-same-origin allow-popups allow-downloads");f.srcdoc=htmlStr;document.body.appendChild(f);}\ntry{const savedV=parseInt(localStorage.getItem(STORE_VER)||"0",10);const savedC=localStorage.getItem(STORE_CODE);if(savedV>CUR_VER&&savedC&&!window.__AF_OTA_BOOTED__){window.__AF_OTA_BOOTED__=true;window.addEventListener("DOMContentLoaded",()=>mountOtaFrame(savedC));return;}}catch(_){}\nfunction mountUI(remote){if(document.getElementById("afOtaFab"))return;const navEl=document.querySelector(".af-bottom-nav,.bottom-nav,nav[class*=bottom],footer[class*=nav]");const navH=(navEl&&navEl.offsetHeight>0)?(navEl.offsetHeight+12):14;const fab=document.createElement("button");fab.id="afOtaFab";fab.style.cssText="position:fixed;bottom:calc("+navH+"px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));z-index:99999;border:0;border-radius:99px;padding:5px 10px;font:700 10.5px system-ui;background:rgba(15,23,42,.92);color:#e2e8f0;border:1px solid #1e293b;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;backdrop-filter:blur(6px);";const activeV=Math.max(CUR_VER,parseInt(localStorage.getItem(STORE_VER)||"0",10));const hasUpd=remote&&remote.version>activeV;const canRollback=!!localStorage.getItem(STORE_PREV_CODE);fab.textContent=hasUpd?"🔴 تحديث v"+remote.version:"⚙️ v"+activeV;document.body.appendChild(fab);fab.onclick=function(){const old=document.getElementById("afOtaModal");if(old){old.remove();return;}const m=document.createElement("div");m.id="afOtaModal";m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));";m.innerHTML=\'<div dir="rtl" style="background:#0f172a;color:#f8fafc;border:1px solid #1e293b;border-radius:16px;padding:16px;max-width:320px;width:100%;font-family:system-ui;"><h3 style="margin:0 0 6px;font-size:15px;">⚙️ إعدادات التحديثات</h3><div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">الإصدار الحالي: <b>v\'+activeV+\'</b><br>بياناتك محفوظة ولن تُمس عند التحديث.</div>\'+(hasUpd?\'<div style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);padding:8px;border-radius:10px;font-size:12px;margin-bottom:10px;">✨ يتوفر إصدار أحدث <b>v\'+remote.version+\'</b><br>\'+esc(remote.notes||\'\')+\'</div><button id="afDoUpd" style="width:100%;padding:10px;border:0;border-radius:10px;background:#10b981;color:#042016;font-weight:800;cursor:pointer;">⬇️ تنزيل التحديث</button>\':\'<div style="font-size:12px;color:#10b981;margin-bottom:10px;">✓ أنت تستخدم أحدث إصدار متاح.</div>\')+(canRollback?\'<button id="afRollback" style="width:100%;margin-top:8px;padding:8px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.15);color:#fcd34d;font-weight:700;cursor:pointer;">↩️ العودة للإصدار السابق</button>\':\'\')+\'<button id="afCloseOta" style="width:100%;margin-top:8px;padding:8px;border:1px solid #1e293b;border-radius:10px;background:#152038;color:#fff;cursor:pointer;">إغلاق</button></div>\';document.body.appendChild(m);document.getElementById("afCloseOta").onclick=()=>m.remove();const rb=document.getElementById("afRollback");if(rb)rb.onclick=function(){const pc=localStorage.getItem(STORE_PREV_CODE);const pv=localStorage.getItem(STORE_PREV_VER)||String(CUR_VER);if(pc){localStorage.setItem(STORE_VER,pv);localStorage.setItem(STORE_CODE,pc);location.reload();}};const b=document.getElementById("afDoUpd");if(b)b.onclick=async function(){b.textContent="جارٍ التنزيل...";try{const r=await fetch(remote.codeUrl+"?t="+Date.now());if(!r.ok)throw new Error("HTTP "+r.status);const html=await r.text();if(!html.includes("<html")||!html.includes("</html>")||html.length<150)throw new Error("ملف غير مكتمل");const curSaved=localStorage.getItem(STORE_CODE);if(curSaved){localStorage.setItem(STORE_PREV_CODE,curSaved);localStorage.setItem(STORE_PREV_VER,String(activeV));}localStorage.setItem(STORE_VER,String(remote.version));localStorage.setItem(STORE_CODE,html);location.reload();}catch(err){b.textContent="فشل التحديث — لم تتغير نسختك";}};};}\nwindow.addEventListener("DOMContentLoaded",function(){fetch(VER_URL+"?t="+Date.now()).then(r=>r.ok?r.json():null).then(j=>mountUI(j)).catch(()=>mountUI(null));});\n})();\n<\/script>\n<!-- APPFORGE_RUNTIME_END -->';
 }
 
 function injectRuntime(code, project) {
@@ -8559,9 +8559,19 @@ function pickBestEditableProjectFile(project, reqText) {
   if (typeof activeCodeTab === 'string' && activeCodeTab !== 'bundle' && names.includes(activeCodeTab) && activeCodeTab !== 'index.html') {
     return activeCodeTab;
   }
-  // 5) Component screen match (screen-*.js) by ID or Arabic data-screen-title in index.html
+  // 5) Component screen match (screen-*.js) by Arabic synonym map, English ID, or data-screen-title in index.html
   const screenFiles = names.filter(n => /^screen-[a-z0-9_]+\.js$/i.test(n));
   if (screenFiles.length) {
+    const arScreenMap = [
+      ['catalog', /منتج|كتالوج/], ['cart', /سلة/], ['orders', /طلب/], ['stats', /تقرير|تقارير|إحصاء|احصاء/],
+      ['dash', /رئيسية|لوحة/], ['clients', /عميل|عملاء|زبون|زبائن/], ['inventory', /مخزون/], ['invoices', /فاتور|فواتير/],
+      ['builder', /مسار نشط|بناء/], ['flows', /مسارات/], ['vault', /خزينة|ربط|توكن/], ['logs', /سجل/],
+      ['tasks', /مهام|مهمة/], ['expenses', /مصروف|مصاريف/], ['summary', /ملخص|ميزانية/]
+    ];
+    for (const [id, re] of arScreenMap) {
+      const target = 'screen-' + id + '.js';
+      if (screenFiles.includes(target) && re.test(low)) return target;
+    }
     const indexHtml = String(files['index.html'] || '');
     for (const sf of screenFiles) {
       const sid = sf.replace(/^screen-|\.js$/gi, '').toLowerCase();
@@ -8693,20 +8703,62 @@ async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
     }
 
     try {
-      const parsed = extractJsonObject(res.text);
-      const patchText = String(parsed.patch || '').trim();
-      const searchText = typeof parsed.search === 'string' ? parsed.search : '';
-      const replaceText = typeof parsed.replace === 'string' ? parsed.replace : '';
-      const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
+      let parsed = null;
       let nextContent = '';
-      if (patchText && /@@[^@\n]*@@/.test(patchText)) {
-        nextContent = applyUnifiedDiffPatch(origContent, patchText);
-      } else if (searchText.trim()) {
-        nextContent = applySearchReplaceEdit(origContent, searchText, replaceText);
-      } else if (fullAlt && fullAlt.length > 20) {
-        nextContent = fullAlt;
-      } else {
-        throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو search/replace أو محتوى صالحاً للتعديل — أعد المحاولة.');
+      let usedMode = 'Unified Diff';
+      let summaryText = '';
+      try {
+        parsed = extractJsonObject(res.text);
+      } catch (jsonErr) {
+        // PR #37 fallback: on retry attempt accept raw/fenced full-file code if model skipped JSON wrapper
+        if (attempt === maxAttempts) {
+          let cleaned = String(res.text || '').trim();
+          const fenceMatch = cleaned.match(/^```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)\r?\n```$/);
+          if (fenceMatch) cleaned = fenceMatch[1].trim();
+          if (cleaned && cleaned.length >= 20) {
+            if (origContent.split('\n').length > 25 && cleaned.split('\n').length < Math.floor(origContent.split('\n').length * 0.45)) {
+              throw new Error('رفض التعديل التلقائي لحماية الملف من الاختصار المفرط');
+            }
+            nextContent = cleaned;
+            usedMode = 'تحديث الملف الكامل (بديل تلقائي لـ Diff)';
+            summaryText = usedMode;
+          } else {
+            throw jsonErr;
+          }
+        } else {
+          throw jsonErr;
+        }
+      }
+      if (!nextContent && parsed) {
+        summaryText = String(parsed.summary || '').trim();
+        const patchText = String(parsed.patch || '').trim();
+        const searchText = typeof parsed.search === 'string' ? parsed.search : '';
+        const replaceText = typeof parsed.replace === 'string' ? parsed.replace : '';
+        const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
+        if (patchText && /@@[^@\n]*@@/.test(patchText)) {
+          try {
+            nextContent = applyUnifiedDiffPatch(origContent, patchText);
+            usedMode = 'Unified Diff';
+          } catch (patchErr) {
+            if (fullAlt && fullAlt.length > 20) {
+              nextContent = fullAlt;
+              usedMode = 'تحديث الملف الكامل';
+            } else {
+              throw patchErr;
+            }
+          }
+        } else if (searchText.trim()) {
+          nextContent = applySearchReplaceEdit(origContent, searchText, replaceText);
+          usedMode = 'استبدال مباشر (Search/Replace)';
+        } else if (fullAlt && fullAlt.length > 20) {
+          if (origContent.split('\n').length > 25 && fullAlt.split('\n').length < Math.floor(origContent.split('\n').length * 0.45)) {
+            throw new Error('رفض التعديل التلقائي لحماية الملف من الاختصار المفرط');
+          }
+          nextContent = fullAlt;
+          usedMode = 'تحديث الملف الكامل';
+        } else {
+          throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو search/replace أو محتوى صالحاً للتعديل — أعد المحاولة.');
+        }
       }
       if (targetFile.endsWith('.js')) {
         if (/<\/script\s*>/i.test(nextContent)) throw new Error('تم رصد وسم إغلاق سكربت غير مهرب');
@@ -8717,7 +8769,7 @@ async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
       }
       files[targetFile] = nextContent;
       project.code = compileProjectBundle(project);
-      return { file: targetFile, summary: String(parsed.summary || 'تعديل جراحي بـ Unified Diff'), model: res.model };
+      return { file: targetFile, summary: summaryText || usedMode, model: res.model, mode: usedMode };
     } catch (err) {
       lastErr = err;
       if (attempt === maxAttempts) throw err;
@@ -8781,7 +8833,7 @@ async function refineActiveProject() {
       });
       syncProjectFromBundle(activeProject, updated);
     }
-    activeProject.source = activeProject.source === 'component-engine' ? 'component-engine' : 'gemini';
+    activeProject.source = activeProject.source === 'golden' ? 'golden' : (activeProject.source === 'component-engine' ? 'component-engine' : 'gemini');
     activeProject.version = (activeProject.version || 1) + 1;
     activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
     await idbPut('projects', activeProject);

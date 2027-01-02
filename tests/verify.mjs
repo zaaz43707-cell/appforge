@@ -362,7 +362,41 @@ assert.equal(genMeta.appName, 'متجري الذكي');
 assert.notEqual(genMeta.appId, 'com.appforge.generated');
 assert.match(genMeta.appId, /^com\.appforge\.app\.[a-z][a-z0-9]*$/);
 
-// Test 12: Clean Focused UI layout invariants
+// Test 12: Unified Diff mismatch auto-recovers via single-file rewrite + OTA FAB clears bottom nav
+const badDiffProj = {
+  id: 'p_fb_test',
+  name: 'متجر',
+  files: {
+    'index.html': '<!DOCTYPE html><html><body><section id="screen-home"></section></body></html>',
+    'screen-home.js': 'window.afRender_home = function(){\n  return "V1";\n};\n',
+    'style.css': 'body{}',
+    'app.js': ''
+  }
+};
+let rwStep = 0;
+sandbox.callAiWithAutoContinue = async () => {
+  rwStep++;
+  if (rwStep === 1) {
+    return { model: 'mock-diff', text: JSON.stringify({ summary: 'تحديث', patch: '@@ -1,3 +1,3 @@\nWRONG_CONTEXT\n-missing\n+new\n end' }) };
+  }
+  return { model: 'mock-rewrite', text: '```js\nwindow.afRender_home = function(){\n  return "V2_RECOVERED";\n};\n```' };
+};
+const fbRes = await sandbox.runSmartFilePatchEdit('', badDiffProj, 'عدّل شاشة home');
+assert.equal(rwStep, 2, 'Should retry once with single-file rewrite after Diff mismatch');
+assert.ok(badDiffProj.files['screen-home.js'].includes('V2_RECOVERED'));
+assert.ok(fbRes.file === 'screen-home.js');
+
+const settingsSrc = fs.readFileSync('src/api/settings-supabase.js', 'utf8');
+assert.ok(settingsSrc.includes('.af-bottom-nav') && settingsSrc.includes('navEl.offsetHeight'), '#afOtaFab must auto-offset above fixed bottom nav bars');
+
+// Test 12B: Smart target file picker routes header/screen/style requests accurately
+const storeForPick = { files: sandbox.buildGoldenTemplateFiles('store', 'pick1') };
+sandbox.activeCodeTab = 'index.html';
+assert.equal(sandbox.pickBestEditableProjectFile(storeForPick, 'احذف علامة الحفظ في الشريط العلوي'), 'index.html');
+assert.equal(sandbox.pickBestEditableProjectFile(storeForPick, 'عدّل شاشة السلة وأضف ملاحظة'), 'screen-cart.js');
+assert.equal(sandbox.pickBestEditableProjectFile(storeForPick, 'غيّر اللون الرئيسي إلى أزرق'), 'style.css');
+
+// Test 13: Clean Focused UI layout invariants
 assert.ok(layout.indexOf("useGoldenTemplate('store')") < layout.indexOf('generateComponentProject()'), 'Golden Templates must sit above AI Builder');
 assert.ok(!layout.includes("useTemplate('store')"), 'Duplicate legacy store template card should be removed');
 assert.ok(layout.includes('admin / 1234'), 'optAuth label must honestly indicate demo lock');
@@ -371,7 +405,7 @@ assert.ok(layout.indexOf('id="settingsIntegrationsGroup" open') < layout.indexOf
 const initSrc = fs.readFileSync('src/engine/init.js', 'utf8');
 assert.ok(initSrc.includes('🏆 قالب هندسي') && initSrc.includes('📋 نسخ') && initSrc.includes('📤 JSON'), 'Projects cards must display golden badge and labeled buttons');
 
-// Test 13: Real-device bug fixes (Header routing, Fuzzy Unified Diff + retry, Supabase sb_publishable_, Pyodide/SW)
+// Test 14: Real-device bug fixes (Header routing, Fuzzy Unified Diff + retry, Supabase sb_publishable_, Pyodide/SW)
 // 13A) Golden store header save-icon edit routes to index.html, not screen-*.js
 assert.equal(
   sandbox.pickBestEditableProjectFile({ files: sampleStoreFiles }, 'احذف علامة الحفظ في الشريط العلوي'),
@@ -458,4 +492,4 @@ assert.ok(swSrc.includes('/\\/pyodide\\//i.test(urlObj.pathname)'), 'sw.js must 
 const pySrc = fs.readFileSync('src/engine/pyodide-runner.js', 'utf8');
 assert.ok(pySrc.includes('stderr:') && pySrc.includes('pyodideBootCrashed'), 'pyodide-runner.js must capture boot stderr and guard against poisoned Emscripten state');
 
-console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates, Clean Git/APK Export, Unique APK Identity, Clean Focused UI & Regression Fixes.`);
+console.log(`ALL TESTS PASSED: ${idRefs.length} IDs, ${handlers.length} handlers, 2 </script>, 0 LF-only, 503/413 recovery, compact prompts, custom AI smart routing, Unified Diff + Auto-Fallback, Component Engine (${Object.keys(compOut.files).length} files), Studio Patch Edit, Smart Worker, Balanced JSON, ISO Dates, Domain Contract, 4 Golden Templates, Clean Git/APK Export, Unique APK Identity, OTA FAB Clearance, Clean Focused UI & Regression Fixes.`);

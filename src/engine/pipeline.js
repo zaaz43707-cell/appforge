@@ -52,9 +52,19 @@ function pickBestEditableProjectFile(project, reqText) {
   if (typeof activeCodeTab === 'string' && activeCodeTab !== 'bundle' && names.includes(activeCodeTab) && activeCodeTab !== 'index.html') {
     return activeCodeTab;
   }
-  // 5) Component screen match (screen-*.js) by ID or Arabic data-screen-title in index.html
+  // 5) Component screen match (screen-*.js) by Arabic synonym map, English ID, or data-screen-title in index.html
   const screenFiles = names.filter(n => /^screen-[a-z0-9_]+\.js$/i.test(n));
   if (screenFiles.length) {
+    const arScreenMap = [
+      ['catalog', /منتج|كتالوج/], ['cart', /سلة/], ['orders', /طلب/], ['stats', /تقرير|تقارير|إحصاء|احصاء/],
+      ['dash', /رئيسية|لوحة/], ['clients', /عميل|عملاء|زبون|زبائن/], ['inventory', /مخزون/], ['invoices', /فاتور|فواتير/],
+      ['builder', /مسار نشط|بناء/], ['flows', /مسارات/], ['vault', /خزينة|ربط|توكن/], ['logs', /سجل/],
+      ['tasks', /مهام|مهمة/], ['expenses', /مصروف|مصاريف/], ['summary', /ملخص|ميزانية/]
+    ];
+    for (const [id, re] of arScreenMap) {
+      const target = 'screen-' + id + '.js';
+      if (screenFiles.includes(target) && re.test(low)) return target;
+    }
     const indexHtml = String(files['index.html'] || '');
     for (const sf of screenFiles) {
       const sid = sf.replace(/^screen-|\.js$/gi, '').toLowerCase();
@@ -186,20 +196,62 @@ async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
     }
 
     try {
-      const parsed = extractJsonObject(res.text);
-      const patchText = String(parsed.patch || '').trim();
-      const searchText = typeof parsed.search === 'string' ? parsed.search : '';
-      const replaceText = typeof parsed.replace === 'string' ? parsed.replace : '';
-      const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
+      let parsed = null;
       let nextContent = '';
-      if (patchText && /@@[^@\n]*@@/.test(patchText)) {
-        nextContent = applyUnifiedDiffPatch(origContent, patchText);
-      } else if (searchText.trim()) {
-        nextContent = applySearchReplaceEdit(origContent, searchText, replaceText);
-      } else if (fullAlt && fullAlt.length > 20) {
-        nextContent = fullAlt;
-      } else {
-        throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو search/replace أو محتوى صالحاً للتعديل — أعد المحاولة.');
+      let usedMode = 'Unified Diff';
+      let summaryText = '';
+      try {
+        parsed = extractJsonObject(res.text);
+      } catch (jsonErr) {
+        // PR #37 fallback: on retry attempt accept raw/fenced full-file code if model skipped JSON wrapper
+        if (attempt === maxAttempts) {
+          let cleaned = String(res.text || '').trim();
+          const fenceMatch = cleaned.match(/^```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)\r?\n```$/);
+          if (fenceMatch) cleaned = fenceMatch[1].trim();
+          if (cleaned && cleaned.length >= 20) {
+            if (origContent.split('\n').length > 25 && cleaned.split('\n').length < Math.floor(origContent.split('\n').length * 0.45)) {
+              throw new Error('رفض التعديل التلقائي لحماية الملف من الاختصار المفرط');
+            }
+            nextContent = cleaned;
+            usedMode = 'تحديث الملف الكامل (بديل تلقائي لـ Diff)';
+            summaryText = usedMode;
+          } else {
+            throw jsonErr;
+          }
+        } else {
+          throw jsonErr;
+        }
+      }
+      if (!nextContent && parsed) {
+        summaryText = String(parsed.summary || '').trim();
+        const patchText = String(parsed.patch || '').trim();
+        const searchText = typeof parsed.search === 'string' ? parsed.search : '';
+        const replaceText = typeof parsed.replace === 'string' ? parsed.replace : '';
+        const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
+        if (patchText && /@@[^@\n]*@@/.test(patchText)) {
+          try {
+            nextContent = applyUnifiedDiffPatch(origContent, patchText);
+            usedMode = 'Unified Diff';
+          } catch (patchErr) {
+            if (fullAlt && fullAlt.length > 20) {
+              nextContent = fullAlt;
+              usedMode = 'تحديث الملف الكامل';
+            } else {
+              throw patchErr;
+            }
+          }
+        } else if (searchText.trim()) {
+          nextContent = applySearchReplaceEdit(origContent, searchText, replaceText);
+          usedMode = 'استبدال مباشر (Search/Replace)';
+        } else if (fullAlt && fullAlt.length > 20) {
+          if (origContent.split('\n').length > 25 && fullAlt.split('\n').length < Math.floor(origContent.split('\n').length * 0.45)) {
+            throw new Error('رفض التعديل التلقائي لحماية الملف من الاختصار المفرط');
+          }
+          nextContent = fullAlt;
+          usedMode = 'تحديث الملف الكامل';
+        } else {
+          throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو search/replace أو محتوى صالحاً للتعديل — أعد المحاولة.');
+        }
       }
       if (targetFile.endsWith('.js')) {
         if (/<\/script\s*>/i.test(nextContent)) throw new Error('تم رصد وسم إغلاق سكربت غير مهرب');
@@ -210,7 +262,7 @@ async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
       }
       files[targetFile] = nextContent;
       project.code = compileProjectBundle(project);
-      return { file: targetFile, summary: String(parsed.summary || 'تعديل جراحي بـ Unified Diff'), model: res.model };
+      return { file: targetFile, summary: summaryText || usedMode, model: res.model, mode: usedMode };
     } catch (err) {
       lastErr = err;
       if (attempt === maxAttempts) throw err;
@@ -274,7 +326,7 @@ async function refineActiveProject() {
       });
       syncProjectFromBundle(activeProject, updated);
     }
-    activeProject.source = activeProject.source === 'component-engine' ? 'component-engine' : 'gemini';
+    activeProject.source = activeProject.source === 'golden' ? 'golden' : (activeProject.source === 'component-engine' ? 'component-engine' : 'gemini');
     activeProject.version = (activeProject.version || 1) + 1;
     activeProject.updatedAt = new Date().toLocaleString('ar-IQ');
     await idbPut('projects', activeProject);
