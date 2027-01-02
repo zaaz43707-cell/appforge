@@ -442,19 +442,22 @@ function parseUnifiedDiffHunks(patchText) {
   let cur = null;
   for (const line of lines) {
     const hdr = line.match(/^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@/);
-    if (hdr) {
+    const bareHdr = !hdr && /^@@[^@\n]*@@/.test(line);
+    if (hdr || bareHdr) {
       if (cur) hunks.push(cur);
       cur = {
-        oldStart: Math.max(1, parseInt(hdr[1], 10) || 1),
-        oldCount: hdr[2] !== undefined ? parseInt(hdr[2], 10) : null,
-        newStart: Math.max(1, parseInt(hdr[3], 10) || 1),
-        newCount: hdr[4] !== undefined ? parseInt(hdr[4], 10) : null,
+        oldStart: hdr ? Math.max(1, parseInt(hdr[1], 10) || 1) : 1,
+        oldCount: (hdr && hdr[2] !== undefined) ? parseInt(hdr[2], 10) : null,
+        newStart: hdr ? Math.max(1, parseInt(hdr[3], 10) || 1) : 1,
+        newCount: (hdr && hdr[4] !== undefined) ? parseInt(hdr[4], 10) : null,
+        fuzzyStart: bareHdr,
         lines: []
       };
       continue;
     }
     if (!cur) continue;
     if (line.startsWith('\\ No newline')) continue;
+    if (line.startsWith('--- ') || line.startsWith('+++ ') || line.startsWith('diff --git ')) continue;
     if (line.startsWith('+') || line.startsWith('-') || line.startsWith(' ')) {
       cur.lines.push({ op: line[0], text: line.slice(1) });
     } else if (line === '') {
@@ -475,46 +478,120 @@ function applyUnifiedDiffPatch(originalContent, patchText) {
   let outLines = srcLines.slice();
   let runningDelta = 0;
 
-  const matchesAt = (arr, startIdx, expected) => {
+  const stripLineNum = (s) => String(s || '').replace(/^\s*\d+:\s?/, '');
+
+  const matchesAt = (arr, startIdx, expected, normFn) => {
     if (startIdx < 0 || startIdx + expected.length > arr.length) return false;
     for (let i = 0; i < expected.length; i++) {
-      if (arr[startIdx + i] !== expected[i]) return false;
+      const a = normFn ? normFn(arr[startIdx + i]) : arr[startIdx + i];
+      const b = normFn ? normFn(expected[i]) : expected[i];
+      if (a !== b) return false;
     }
     return true;
   };
 
+  const findBestMatch = (arr, targetIdx, expected, normFn) => {
+    if (matchesAt(arr, targetIdx, expected, normFn)) return targetIdx;
+    // البحث الذكي قرب رقم السطر (±80 سطر) لتجاوز انحراف الترقيم البسيط من النموذج
+    for (let dist = 1; dist <= 80; dist++) {
+      if (matchesAt(arr, targetIdx - dist, expected, normFn)) return targetIdx - dist;
+      if (matchesAt(arr, targetIdx + dist, expected, normFn)) return targetIdx + dist;
+    }
+    // بحث أخير فريد داخل الملف بأكمله
+    const hits = [];
+    for (let pos = 0; pos <= arr.length - expected.length; pos++) {
+      if (matchesAt(arr, pos, expected, normFn)) {
+        hits.push(pos);
+        if (hits.length > 1) break;
+      }
+    }
+    return hits.length === 1 ? hits[0] : -1;
+  };
+
   for (let hi = 0; hi < hunks.length; hi++) {
     const h = hunks[hi];
-    const expected = h.lines.filter(l => l.op !== '+').map(l => l.text);
-    const replacement = h.lines.filter(l => l.op !== '-').map(l => l.text);
-    const targetIdx = Math.max(0, (h.oldStart - 1) + runningDelta);
+    let expected = h.lines.filter(l => l.op !== '+').map(l => l.text);
+    let replacement = h.lines.filter(l => l.op !== '-').map(l => l.text);
+    const hasEchoedNums = h.lines.length > 0 && h.lines.every(l => !l.text.trim() || /^\s*\d+:\s?/.test(l.text));
+    if (hasEchoedNums) {
+      expected = expected.map(stripLineNum);
+      replacement = replacement.map(stripLineNum);
+    }
+
+    const targetIdx = h.fuzzyStart ? 0 : Math.max(0, (h.oldStart - 1) + runningDelta);
     let matchedIdx = -1;
+    let fuzzyMatched = false;
 
     if (expected.length === 0) {
       matchedIdx = Math.min(outLines.length, targetIdx);
-    } else if (matchesAt(outLines, targetIdx, expected)) {
-      matchedIdx = targetIdx;
     } else {
-      // البحث الذكي قرب رقم السطر (±60 سطر) لتجاوز انحراف الترقيم البسيط من النموذج
-      for (let dist = 1; dist <= 60; dist++) {
-        if (matchesAt(outLines, targetIdx - dist, expected)) { matchedIdx = targetIdx - dist; break; }
-        if (matchesAt(outLines, targetIdx + dist, expected)) { matchedIdx = targetIdx + dist; break; }
-      }
+      // 1) Exact match
+      matchedIdx = findBestMatch(outLines, targetIdx, expected, null);
+      // 2) Trailing whitespace tolerant match
       if (matchedIdx === -1) {
-        // بحث أخير فريد داخل الملف بأكمله
-        const hits = [];
-        for (let pos = 0; pos <= outLines.length - expected.length; pos++) {
-          if (matchesAt(outLines, pos, expected)) {
-            hits.push(pos);
-            if (hits.length > 1) break;
+        matchedIdx = findBestMatch(outLines, targetIdx, expected, (s) => s.replace(/\s+$/g, ''));
+        if (matchedIdx !== -1) fuzzyMatched = true;
+      }
+      // 3) Indentation & whitespace tolerant match (unique or near targetIdx)
+      if (matchedIdx === -1) {
+        const trimNorm = (s) => s.trim().replace(/\s+/g, ' ');
+        // Guard against matching a lone blank line
+        if (expected.some(s => trimNorm(s).length > 0)) {
+          matchedIdx = findBestMatch(outLines, targetIdx, expected, trimNorm);
+          if (matchedIdx !== -1) fuzzyMatched = true;
+        }
+      }
+      // 4) Strip leading/trailing empty context lines only if non-empty core remains
+      if (matchedIdx === -1) {
+        let trimStart = 0;
+        let trimEnd = h.lines.length;
+        while (trimStart < trimEnd && h.lines[trimStart].op === ' ' && !h.lines[trimStart].text.trim()) trimStart++;
+        while (trimEnd > trimStart && h.lines[trimEnd - 1].op === ' ' && !h.lines[trimEnd - 1].text.trim()) trimEnd--;
+        if (trimStart > 0 || trimEnd < h.lines.length) {
+          const coreLines = h.lines.slice(trimStart, trimEnd);
+          const coreExp = coreLines.filter(l => l.op !== '+').map(l => hasEchoedNums ? stripLineNum(l.text) : l.text);
+          const coreRep = coreLines.filter(l => l.op !== '-').map(l => hasEchoedNums ? stripLineNum(l.text) : l.text);
+          if (coreExp.length > 0) {
+            const trimNorm = (s) => s.trim().replace(/\s+/g, ' ');
+            const idx2 = findBestMatch(outLines, targetIdx, coreExp, null) !== -1
+              ? findBestMatch(outLines, targetIdx, coreExp, null)
+              : findBestMatch(outLines, targetIdx, coreExp, trimNorm);
+            if (idx2 !== -1) {
+              matchedIdx = idx2;
+              expected = coreExp;
+              replacement = coreRep;
+              fuzzyMatched = true;
+            }
           }
         }
-        if (hits.length === 1) matchedIdx = hits[0];
       }
     }
 
     if (matchedIdx === -1) {
       throw new Error('تعذّر تطبيق المقطع رقم ' + (hi + 1) + ' من Unified Diff — السياق غير مطابق للملف الأصلي.');
+    }
+
+    // Preserve original indentation on unchanged context lines when matched fuzzily
+    if (fuzzyMatched && h.lines.length) {
+      const preserved = [];
+      let expCursor = 0;
+      for (const l of h.lines) {
+        if (l.op === '-') {
+          expCursor++;
+        } else if (l.op === ' ') {
+          if (matchedIdx + expCursor < outLines.length && expCursor < expected.length) {
+            preserved.push(outLines[matchedIdx + expCursor]);
+          } else {
+            preserved.push(hasEchoedNums ? stripLineNum(l.text) : l.text);
+          }
+          expCursor++;
+        } else {
+          preserved.push(hasEchoedNums ? stripLineNum(l.text) : l.text);
+        }
+      }
+      if (preserved.length === replacement.length) {
+        replacement = preserved;
+      }
     }
 
     outLines.splice(matchedIdx, expected.length, ...replacement);

@@ -6282,24 +6282,85 @@ function setDbConnBadge(text, ok) {
   }
 }
 
+function isSupabaseOpaqueApiKey(key) {
+  return /^sb_(?:publishable|secret)_/i.test(String(key || '').trim());
+}
+
+function buildSupabaseHeaders(key, extra = {}) {
+  const cleanKey = String(key || '').trim();
+  const headers = Object.assign({ apikey: cleanKey }, extra);
+  // New sb_publishable_* / sb_secret_* keys are NOT JWTs: sending them on
+  // Authorization: Bearer makes Supabase reject the request with HTTP 401.
+  if (cleanKey && !isSupabaseOpaqueApiKey(cleanKey)) {
+    headers.Authorization = 'Bearer ' + cleanKey;
+  }
+  return headers;
+}
+
 async function testSupabaseConnection() {
   const { url, key } = getSbConfig();
   if (!url || !key) {
     setDbConnBadge('غير مضبوط', false);
     return toast('أضف Supabase Project URL و Publishable/Anon Key في الإعدادات أولاً');
   }
+  if (/^sb_secret_/i.test(key)) {
+    setDbConnBadge('مفتاح secret مرفوض في المتصفح', false);
+    return toast('⚠️ لا تستخدم مفتاح sb_secret_ داخل المتصفح — استخدم مفتاح sb_publishable_ أو anon.');
+  }
   setDbConnBadge('جارٍ الفحص...', null);
   toast('🔌 جارٍ فحص اتصال Supabase...');
   const t0 = performance.now();
+  const isOpaqueKey = isSupabaseOpaqueApiKey(key);
   try {
+    if (isOpaqueKey) {
+      // Official Supabase docs: GET /rest/v1/ OpenAPI root accepts secret keys only
+      // and returns HTTP 401 for sb_publishable_* keys. Check /auth/v1/health instead.
+      const res = await fetchWithTimeout(url + '/auth/v1/health', {
+        headers: buildSupabaseHeaders(key)
+      }, 12000);
+      const ms = Math.round(performance.now() - t0);
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const j = await res.json();
+          detail = (j && (j.msg || j.message || j.error_description || j.error)) || '';
+        } catch (_) {}
+        setDbConnBadge('خطأ HTTP ' + res.status, false);
+        logDiag('Supabase health check HTTP ' + res.status + (detail ? ': ' + detail : ''));
+        return toast('فشل اتصال Supabase: HTTP ' + res.status + (detail ? ' (' + String(detail).slice(0, 60) + ')' : ' — تحقق من المفتاح أو الرابط'));
+      }
+      const tables = [];
+      const primaryTbl = (typeof activeProject !== 'undefined' && activeProject && activeProject.sql)
+        ? extractPrimaryTableName(activeProject.sql)
+        : '';
+      if (primaryTbl && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(primaryTbl)) {
+        try {
+          const tr = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(primaryTbl) + '?select=*&limit=0', {
+            headers: buildSupabaseHeaders(key)
+          }, 8000);
+          if (tr.ok) tables.push(primaryTbl);
+        } catch (_) {}
+      }
+      discoveredDbTables = tables;
+      renderDbTableChips();
+      setDbConnBadge('متصل ✓ (' + ms + 'ms · publishable)', true);
+      logDiag('Supabase OK via /auth/v1/health (' + ms + 'ms), key=sb_publishable_, verifiedTables=' + (tables.join(', ') || 'none'));
+      return toast('✓ تم الاتصال بـ Supabase بنجاح (' + ms + 'ms) بمفتاح Publishable' + (tables.length ? ' · تم التحقق من جدول ' + tables[0] : ''));
+    }
+
     const res = await fetchWithTimeout(url + '/rest/v1/', {
-      headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/openapi+json' }
+      headers: buildSupabaseHeaders(key, { Accept: 'application/openapi+json' })
     }, 12000);
     const ms = Math.round(performance.now() - t0);
     if (!res.ok) {
+      let detail = '';
+      try {
+        const j = await res.json();
+        detail = (j && (j.msg || j.message || j.error_description || j.error)) || '';
+      } catch (_) {}
       setDbConnBadge('خطأ HTTP ' + res.status, false);
-      logDiag('Supabase check HTTP ' + res.status);
-      return toast('فشل اتصال Supabase: HTTP ' + res.status + ' — تحقق من المفتاح أو الرابط');
+      logDiag('Supabase check HTTP ' + res.status + (detail ? ': ' + detail : ''));
+      return toast('فشل اتصال Supabase: HTTP ' + res.status + (detail ? ' (' + String(detail).slice(0, 60) + ')' : ' — تحقق من المفتاح أو الرابط'));
     }
     let tables = [];
     try {
@@ -6409,7 +6470,7 @@ async function fetchSupabaseTableRows() {
   if (box) box.innerHTML = '';
   try {
     const res = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(table) + '?select=*&limit=25', {
-      headers: { apikey: key, Authorization: 'Bearer ' + key }
+      headers: buildSupabaseHeaders(key)
     }, 12000);
     const rawTxt = await res.text();
     let parsed = null;
@@ -6459,7 +6520,7 @@ function promptInsertSupabaseRow() {
       try {
         const res = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(table), {
           method: 'POST',
-          headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          headers: buildSupabaseHeaders(key, { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
           body: JSON.stringify(obj)
         }, 12000);
         if (!res.ok) {
@@ -6487,7 +6548,7 @@ function deleteSupabaseRow(table, rowId) {
       try {
         const res = await fetchWithTimeout(url + '/rest/v1/' + encodeURIComponent(table) + '?id=eq.' + encodeURIComponent(rowId), {
           method: 'DELETE',
-          headers: { apikey: key, Authorization: 'Bearer ' + key }
+          headers: buildSupabaseHeaders(key)
         }, 12000);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         toast('✓ تم حذف السجل من Supabase');
@@ -8480,24 +8541,25 @@ function pickBestEditableProjectFile(project, reqText) {
   const files = ensureProjectFiles(project) || {};
   const names = Object.keys(files).filter(n => /\.(?:js|css|html|json|sql)$/i.test(n));
   if (!names.length) return 'index.html';
-  // Prefer explicitly active editor file if it is a concrete module
-  if (typeof activeCodeTab === 'string' && activeCodeTab !== 'bundle' && names.includes(activeCodeTab) && activeCodeTab !== 'index.html') {
-    return activeCodeTab;
-  }
   const low = String(reqText || '').toLowerCase();
-  // Direct filename mention
+  // 1) Direct filename mention
   for (const n of names) {
     if (low.includes(n.toLowerCase())) return n;
   }
-  // Header / bottom-nav / app shell keywords -> index.html
-  if (/(?:شريط علوي|الشريط العلوي|الهيدر|هيدر|رأس الصفحة|عنوان التطبيق|علامة الحفظ|شريط سفلي|الشريط السفلي|قائمة التنقل|زر المظهر|تبديل المظهر|\bheader\b|\bnavbar\b|top\s*bar|bottom\s*nav|\bfooter\b|\btitle\b)/i.test(low) && names.includes('index.html')) {
+  // 2) Header / top bar / bottom nav / brand / backup / theme icon keywords -> index.html
+  const isShellOrHeaderReq = /(?:شريط\s*علوي|الشريط\s*العلوي|هيدر|الهيدر|رأس\s*الصفحة|أعلى\s*الصفحة|الترويسة|شريط\s*التنقل|الشريط\s*السفلي|القائمة\s*السفلية|عنوان\s*التطبيق|اسم\s*التطبيق|شعار|أيقونة\s*الحفظ|علامة\s*الحفظ|زر\s*الحفظ|نسخة\s*احتياطية|تبديل\s*المظهر|زر\s*المظهر|نافذة|مودال|💾|🌓|header|topbar|top\s*bar|navbar|bottom.?nav|footer|modal|brand|title|logo|backup|theme.?btn|afexportjson|aftoggletheme)/i.test(low);
+  if (isShellOrHeaderReq && names.includes('index.html')) {
     return 'index.html';
   }
-  // CSS/color/theme keywords -> style.css
+  // 3) CSS/color/theme keywords -> style.css (unless user specifically asked for the theme toggle button above)
   if (/(?:لون|ألوان|الوان|ثيم|داكن|نهاري|خط|تصميم|حجم|مسافة|padding|color|theme|dark|css|style|font)/i.test(low) && names.includes('style.css')) {
     return 'style.css';
   }
-  // Component screen match (screen-*.js) — supports English IDs and Arabic labels
+  // 4) Explicitly active editor file if it is a concrete module
+  if (typeof activeCodeTab === 'string' && activeCodeTab !== 'bundle' && names.includes(activeCodeTab) && activeCodeTab !== 'index.html') {
+    return activeCodeTab;
+  }
+  // 5) Component screen match (screen-*.js) by Arabic synonym map, English ID, or data-screen-title in index.html
   const screenFiles = names.filter(n => /^screen-[a-z0-9_]+\.js$/i.test(n));
   if (screenFiles.length) {
     const arScreenMap = [
@@ -8510,102 +8572,210 @@ function pickBestEditableProjectFile(project, reqText) {
       const target = 'screen-' + id + '.js';
       if (screenFiles.includes(target) && re.test(low)) return target;
     }
+    const indexHtml = String(files['index.html'] || '');
     for (const sf of screenFiles) {
       const sid = sf.replace(/^screen-|\.js$/gi, '').toLowerCase();
       if (sid && low.includes(sid)) return sf;
+      if (indexHtml && sid) {
+        const reTitle = new RegExp('id=["\']screen-' + sid + '["\'][^>]*data-screen-title=["\']([^"\']+)["\']', 'i');
+        const m = indexHtml.match(reTitle);
+        if (m && m[1] && low.includes(m[1].trim().toLowerCase())) return sf;
+      }
     }
-    return screenFiles[0];
   }
+  // 6) Core / state / storage / toast keywords -> core.js
+  if (/(?:تخزين|localstorage|بيانات\s*أولية|تصفير|استيراد|تصدير|toast|afstate|afsave|afexport)/i.test(low) && names.includes('core.js')) {
+    return 'core.js';
+  }
+  // 7) Lightweight content match for iconic keywords present in a single file
+  const iconMatches = reqText ? String(reqText).match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) : null;
+  if (iconMatches && iconMatches.length) {
+    const hitFiles = names.filter(n => iconMatches.some(ic => String(files[n] || '').includes(ic)));
+    if (hitFiles.length === 1) return hitFiles[0];
+  }
+  if (screenFiles.length) return screenFiles[0];
   if (names.includes('app.js') && String(files['app.js'] || '').trim().length > 20) {
     return 'app.js';
   }
   return 'index.html';
 }
 
+function applySearchReplaceEdit(origContent, searchBlock, replaceBlock) {
+  const src = String(origContent || '').replace(/\r\n/g, '\n');
+  const needle = String(searchBlock || '').replace(/\r\n/g, '\n');
+  const repl = String(replaceBlock ?? '').replace(/\r\n/g, '\n');
+  if (!needle) throw new Error('نص البحث (search) فارغ.');
+  const idx = src.indexOf(needle);
+  if (idx !== -1 && src.indexOf(needle, idx + 1) === -1) {
+    return src.slice(0, idx) + repl + src.slice(idx + needle.length);
+  }
+  // Fallback: line-trimmed unique match
+  const srcLines = src.split('\n');
+  const needleLines = needle.split('\n');
+  const norm = (s) => s.trim().replace(/\s+/g, ' ');
+  const hits = [];
+  for (let i = 0; i <= srcLines.length - needleLines.length; i++) {
+    let ok = true;
+    for (let j = 0; j < needleLines.length; j++) {
+      if (norm(srcLines[i + j]) !== norm(needleLines[j])) { ok = false; break; }
+    }
+    if (ok) {
+      hits.push(i);
+      if (hits.length > 1) break;
+    }
+  }
+  if (hits.length === 1) {
+    const next = srcLines.slice();
+    next.splice(hits[0], needleLines.length, ...repl.split('\n'));
+    return next.join('\n');
+  }
+  throw new Error('تعذّر العثور على مقطع search بشكل فريد داخل الملف.');
+}
+
+function buildPatchReferenceSlice(origContent, req, maxRef) {
+  const normalized = String(origContent || '').replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  const numbered = lines.map((l, i) => (i + 1) + ': ' + l).join('\n');
+  if (numbered.length <= maxRef) return numbered;
+  // Keep top section and any keyword-matching lines in context window
+  const tokens = String(req || '')
+    .toLowerCase()
+    .split(/[\s,.;:!?()\[\]{}"'«»]+/)
+    .filter(t => t.length >= 3);
+  let bestIdx = -1;
+  let bestScore = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const ll = lines[i].toLowerCase();
+    let score = 0;
+    for (const tk of tokens) {
+      if (ll.includes(tk)) score++;
+    }
+    if (score > bestScore) { bestScore = score; bestIdx = i; }
+  }
+  if (bestIdx === -1) {
+    return numbered.slice(0, maxRef) + '\n... (trimmed for safe size) ...';
+  }
+  const headPart = lines.slice(0, 35).map((l, i) => (i + 1) + ': ' + l).join('\n');
+  const winStart = Math.max(35, bestIdx - 25);
+  const winEnd = Math.min(lines.length, bestIdx + 35);
+  const winPart = lines.slice(winStart, winEnd).map((l, i) => (winStart + i + 1) + ': ' + l).join('\n');
+  const combined = headPart + (winStart > 35 ? '\n... (skipped) ...\n' : '\n') + winPart;
+  return combined.length > maxRef ? combined.slice(0, maxRef) + '\n... (trimmed for safe size) ...' : combined;
+}
+
 async function runSmartFilePatchEdit(gemKey, project, req, opts = {}) {
   const files = ensureProjectFiles(project);
-  const targetFile = pickBestEditableProjectFile(project, req);
+  const targetFile = (opts.targetFile && files[opts.targetFile] !== undefined)
+    ? opts.targetFile
+    : pickBestEditableProjectFile(project, req);
   const origContent = String(files[targetFile] || '');
-  const numbered = origContent.replace(/\r\n/g, '\n').split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n');
-  const maxRef = (typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive()) ? 5200 : 18000;
-  const refSlice = numbered.length > maxRef ? numbered.slice(0, maxRef) + '\n... (trimmed for safe size) ...' : numbered;
+  const lowCap = typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive();
+  const maxRef = lowCap ? 6500 : 18000;
+  const refSlice = buildPatchReferenceSlice(origContent, req, maxRef);
 
-  const PATCH_SYS = 'You are a surgical code editor. Return STRICT JSON ONLY: {"summary":"short arabic summary","patch":"@@ -line,count +line,count @@\\n context\\n-old\\n+new\\n context"}. Never rewrite untouched lines. No markdown.';
-  const prompt = 'الملف المستهدف: ' + targetFile + '\n'
-    + 'التعديل المطلوب: ' + req + '\n'
-    + 'قواعد: أرجع Unified Diff فقط داخل JSON مع 2-3 أسطر سياق بدون رقم السطر. ممنوع حذف ميزات قائمة أو استخدام alert/prompt/confirm.\n\n'
-    + 'محتوى ' + targetFile + ' (أرقام الأسطر للمرجع فقط):\n' + refSlice;
+  const PATCH_SYS = 'You are a surgical code editor. Return STRICT JSON ONLY with NO markdown: either {"summary":"short arabic summary","patch":"@@ -line,count +line,count @@\\n context\\n-old\\n+new\\n context"} OR {"summary":"short arabic summary","search":"exact existing lines","replace":"new lines"}. Never echo line numbers. Never remove unrelated features.';
 
-  const res = await callAiWithAutoContinue(gemKey, prompt, {
-    heavy: true,
-    temperature: 0.1,
-    maxOutputTokens: 4096,
-    maxContinuations: 0,
-    systemPrompt: PATCH_SYS,
-    onModel: opts.onModel,
-    onUsedModel: opts.onUsedModel
-  });
+  let lastErr = null;
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const retryHint = attempt === 1
+      ? ''
+      : ('\nتنبيه هام (المحاولة ' + attempt + '): فشلت المحاولة السابقة بسبب: ' + (lastErr ? lastErr.message : 'صيغة غير صالحة')
+        + '. انسخ السياق حرفياً بدون أرقام الأسطر، أو أرجع {"summary":"...","search":"نص مطابق حرفياً من الملف","replace":"النص البديل"}'
+        + (origContent.length <= 12000 ? '، أو أرجع {"summary":"...","content":"محتوى الملف الكامل بعد التعديل"}.' : '.') + '\n');
+    const prompt = 'الملف المستهدف: ' + targetFile + '\n'
+      + 'التعديل المطلوب: ' + req + retryHint + '\n'
+      + 'قواعد: أرجع JSON فقط يحتوي patch (Unified Diff بـ 2-3 أسطر سياق بدون أرقام أسطر) أو search/replace. ممنوع حذف ميزات قائمة أو استخدام alert/prompt/confirm.\n\n'
+      + 'محتوى ' + targetFile + ' (أرقام الأسطر للمرجع فقط ولا تُكتب داخل patch أو search):\n' + refSlice;
 
-  if (typeof extractJsonObject !== 'function' || typeof applyUnifiedDiffPatch !== 'function') {
-    throw new Error('محرك Unified Diff غير متاح');
-  }
-  const parsed = extractJsonObject(res.text);
-  const patchText = String(parsed.patch || '').trim();
-  const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
-  let nextContent = '';
-  let usedMode = 'Unified Diff';
-  if (patchText && /@@\s+-\d+/.test(patchText)) {
-    try {
-      nextContent = applyUnifiedDiffPatch(origContent, patchText);
-    } catch (patchErr) {
-      if (fullAlt && fullAlt.length > 20) {
-        nextContent = fullAlt;
-        usedMode = 'تحديث الملف الكامل';
-      } else {
-        if (typeof logDiag === 'function') logDiag('[PatchEdit] Unified Diff mismatch on ' + targetFile + ' — falling back to single-file rewrite: ' + patchErr.message);
-        const REWRITE_SYS = 'You are a careful code editor. Return ONLY the complete updated file content with NO markdown fences, NO JSON wrapper, and NO explanations. Preserve all existing features unless explicitly asked to remove them.';
-        const maxOrig = (typeof isLowCapacityProxyActive === 'function' && isLowCapacityProxyActive()) ? 6000 : 18000;
-        const origSlice = origContent.length > maxOrig ? origContent.slice(0, maxOrig) : origContent;
-        const rwPrompt = 'الملف المستهدف: ' + targetFile + '\n'
-          + 'التعديل المطلوب: ' + req + '\n'
-          + 'أرجع محتوى ' + targetFile + ' الكامل بعد التعديل فقط بدون ``` وبدون أي شرح، وحافظ على كل الدوال والتنسيقات السابقة:\n\n'
-          + origSlice;
-        const rwRes = await callAiWithAutoContinue(gemKey, rwPrompt, {
-          heavy: true,
-          temperature: 0.15,
-          maxOutputTokens: 8192,
-          maxContinuations: 0,
-          systemPrompt: REWRITE_SYS,
-          onModel: opts.onModel,
-          onUsedModel: opts.onUsedModel
-        });
-        let cleaned = String(rwRes.text || '').trim();
-        const fenceMatch = cleaned.match(/^```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)\r?\n```$/);
-        if (fenceMatch) cleaned = fenceMatch[1].trim();
-        if (!cleaned || cleaned.length < 20) throw patchErr;
-        if (origContent.split('\n').length > 25 && cleaned.split('\n').length < Math.floor(origContent.split('\n').length * 0.45)) {
-          throw new Error('رفض التعديل التلقائي لحماية الملف من الاختصار المفرط');
-        }
-        nextContent = cleaned;
-        usedMode = 'تحديث الملف الكامل (بديل تلقائي لـ Diff)';
-      }
+    const res = await callAiWithAutoContinue(gemKey, prompt, {
+      heavy: true,
+      temperature: 0.1,
+      maxOutputTokens: 4096,
+      maxContinuations: 0,
+      systemPrompt: PATCH_SYS,
+      onModel: opts.onModel,
+      onUsedModel: opts.onUsedModel
+    });
+
+    if (typeof extractJsonObject !== 'function' || typeof applyUnifiedDiffPatch !== 'function') {
+      throw new Error('محرك Unified Diff غير متاح');
     }
-  } else if (fullAlt && fullAlt.length > 20) {
-    nextContent = fullAlt;
-    usedMode = 'تحديث الملف الكامل';
-  } else {
-    throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو محتوى صالحاً للتعديل — أعد المحاولة.');
+
+    try {
+      let parsed = null;
+      let nextContent = '';
+      let usedMode = 'Unified Diff';
+      let summaryText = '';
+      try {
+        parsed = extractJsonObject(res.text);
+      } catch (jsonErr) {
+        // PR #37 fallback: on retry attempt accept raw/fenced full-file code if model skipped JSON wrapper
+        if (attempt === maxAttempts) {
+          let cleaned = String(res.text || '').trim();
+          const fenceMatch = cleaned.match(/^```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)\r?\n```$/);
+          if (fenceMatch) cleaned = fenceMatch[1].trim();
+          if (cleaned && cleaned.length >= 20) {
+            if (origContent.split('\n').length > 25 && cleaned.split('\n').length < Math.floor(origContent.split('\n').length * 0.45)) {
+              throw new Error('رفض التعديل التلقائي لحماية الملف من الاختصار المفرط');
+            }
+            nextContent = cleaned;
+            usedMode = 'تحديث الملف الكامل (بديل تلقائي لـ Diff)';
+            summaryText = usedMode;
+          } else {
+            throw jsonErr;
+          }
+        } else {
+          throw jsonErr;
+        }
+      }
+      if (!nextContent && parsed) {
+        summaryText = String(parsed.summary || '').trim();
+        const patchText = String(parsed.patch || '').trim();
+        const searchText = typeof parsed.search === 'string' ? parsed.search : '';
+        const replaceText = typeof parsed.replace === 'string' ? parsed.replace : '';
+        const fullAlt = typeof parsed.content === 'string' ? parsed.content.trim() : '';
+        if (patchText && /@@[^@\n]*@@/.test(patchText)) {
+          try {
+            nextContent = applyUnifiedDiffPatch(origContent, patchText);
+            usedMode = 'Unified Diff';
+          } catch (patchErr) {
+            if (fullAlt && fullAlt.length > 20) {
+              nextContent = fullAlt;
+              usedMode = 'تحديث الملف الكامل';
+            } else {
+              throw patchErr;
+            }
+          }
+        } else if (searchText.trim()) {
+          nextContent = applySearchReplaceEdit(origContent, searchText, replaceText);
+          usedMode = 'استبدال مباشر (Search/Replace)';
+        } else if (fullAlt && fullAlt.length > 20) {
+          if (origContent.split('\n').length > 25 && fullAlt.split('\n').length < Math.floor(origContent.split('\n').length * 0.45)) {
+            throw new Error('رفض التعديل التلقائي لحماية الملف من الاختصار المفرط');
+          }
+          nextContent = fullAlt;
+          usedMode = 'تحديث الملف الكامل';
+        } else {
+          throw new Error('لم تُرجع الاستجابة مقطع Unified Diff أو search/replace أو محتوى صالحاً للتعديل — أعد المحاولة.');
+        }
+      }
+      if (targetFile.endsWith('.js')) {
+        if (/<\/script\s*>/i.test(nextContent)) throw new Error('تم رصد وسم إغلاق سكربت غير مهرب');
+        new Function(nextContent);
+      }
+      if (targetFile.endsWith('.json')) {
+        JSON.parse(nextContent);
+      }
+      files[targetFile] = nextContent;
+      project.code = compileProjectBundle(project);
+      return { file: targetFile, summary: summaryText || usedMode, model: res.model, mode: usedMode };
+    } catch (err) {
+      lastErr = err;
+      if (attempt === maxAttempts) throw err;
+    }
   }
-  if (targetFile.endsWith('.js')) {
-    if (/<\/script\s*>/i.test(nextContent)) throw new Error('تم رصد وسم إغلاق سكربت غير مهرب');
-    new Function(nextContent);
-  }
-  if (targetFile.endsWith('.json')) {
-    JSON.parse(nextContent);
-  }
-  files[targetFile] = nextContent;
-  project.code = compileProjectBundle(project);
-  return { file: targetFile, summary: String(parsed.summary || usedMode), model: res.model, mode: usedMode };
+  throw lastErr || new Error('فشل تطبيق التعديل الجراحي.');
 }
 
 async function refineActiveProject() {
@@ -11654,6 +11824,7 @@ const PYODIDE_SCRIPT_URL = PYODIDE_INDEX_URL + 'pyodide.js';
 let pyodideInstance = null;
 let pyodideLoadPromise = null;
 let pyodideRunning = false;
+let pyodideBootCrashed = false;
 
 const PY_DEFAULT_SAMPLE = [
   '# تجربة سريعة لـ Python داخل المتصفح (Pyodide WebAssembly)',
@@ -11766,12 +11937,16 @@ function loadScriptOnce(src) {
     if (existing) {
       if (typeof window.loadPyodide === 'function') return resolve();
       existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('تعذّر تحميل سكربت Pyodide من الشبكة')), { once: true });
+      existing.addEventListener('error', () => {
+        if (existing.parentNode) existing.parentNode.removeChild(existing);
+        reject(new Error('تعذّر تحميل سكربت Pyodide من الشبكة'));
+      }, { once: true });
       return;
     }
     const s = document.createElement('script');
     s.src = src;
     s.async = true;
+    s.crossOrigin = 'anonymous';
     s.setAttribute('data-af-pyodide-loader', '1');
     s.onload = () => resolve();
     s.onerror = () => {
@@ -11785,7 +11960,11 @@ function loadScriptOnce(src) {
 async function ensurePyodideLoaded() {
   if (pyodideInstance) return pyodideInstance;
   if (pyodideLoadPromise) return pyodideLoadPromise;
+  if (pyodideBootCrashed) {
+    throw new Error('توقفت بيئة Python WebAssembly سابقاً (exit(1)) — أعد تحميل الصفحة (أو امسح كاش التطبيق) ثم أعد المحاولة.');
+  }
 
+  const bootErrors = [];
   pyodideLoadPromise = (async () => {
     setPyStatus('⏳ جارٍ تحميل Pyodide...', 'busy');
     appendPyOutput('⏳ تحميل بيئة Python WebAssembly عند الطلب (المرة الأولى فقط)...', 'info');
@@ -11795,7 +11974,18 @@ async function ensurePyodideLoaded() {
     if (typeof window.loadPyodide !== 'function') {
       throw new Error('لم تتوفر الدالة loadPyodide بعد تحميل السكربت');
     }
-    const py = await window.loadPyodide({ indexURL: PYODIDE_INDEX_URL });
+    const py = await window.loadPyodide({
+      indexURL: PYODIDE_INDEX_URL,
+      stdout: (line) => {
+        if (line && String(line).trim()) bootErrors.push(String(line));
+      },
+      stderr: (line) => {
+        if (line && String(line).trim()) {
+          bootErrors.push(String(line));
+          appendPyOutput(String(line), 'err');
+        }
+      }
+    });
     pyodideInstance = py;
     setPyStatus('جاهز ● (Pyodide ' + PYODIDE_CDN_VERSION + ')', 'ready');
     appendPyOutput('✓ تم تحميل Pyodide بنجاح — جاهز للتشغيل الفوري بدون إنترنت إضافي.', 'ok');
@@ -11803,6 +11993,15 @@ async function ensurePyodideLoaded() {
     return py;
   })().catch((err) => {
     pyodideLoadPromise = null;
+    const rawMsg = err && err.message ? err.message : String(err);
+    const isFatalExit = /Program terminated with exit\(|ExitStatus|RuntimeError:.*out of bounds/i.test(rawMsg);
+    if (isFatalExit) {
+      pyodideBootCrashed = true;
+      try { delete window.__pyodide_module; } catch (_) {}
+      setPyStatus('تعطل WebAssembly — أعد تحميل الصفحة', 'err');
+      const tail = bootErrors.length ? ('\nتفاصيل الإقلاع:\n' + bootErrors.slice(-6).join('\n')) : '';
+      throw new Error(rawMsg + tail + '\n💡 أعد تحميل الصفحة أو امسح كاش التطبيق ثم أعد المحاولة (قد تكون حالة WebAssembly السابقة أو كاش Service Worker تالفاً).');
+    }
     setPyStatus('فشل التحميل', 'err');
     throw err;
   });
@@ -12324,19 +12523,22 @@ function parseUnifiedDiffHunks(patchText) {
   let cur = null;
   for (const line of lines) {
     const hdr = line.match(/^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@/);
-    if (hdr) {
+    const bareHdr = !hdr && /^@@[^@\n]*@@/.test(line);
+    if (hdr || bareHdr) {
       if (cur) hunks.push(cur);
       cur = {
-        oldStart: Math.max(1, parseInt(hdr[1], 10) || 1),
-        oldCount: hdr[2] !== undefined ? parseInt(hdr[2], 10) : null,
-        newStart: Math.max(1, parseInt(hdr[3], 10) || 1),
-        newCount: hdr[4] !== undefined ? parseInt(hdr[4], 10) : null,
+        oldStart: hdr ? Math.max(1, parseInt(hdr[1], 10) || 1) : 1,
+        oldCount: (hdr && hdr[2] !== undefined) ? parseInt(hdr[2], 10) : null,
+        newStart: hdr ? Math.max(1, parseInt(hdr[3], 10) || 1) : 1,
+        newCount: (hdr && hdr[4] !== undefined) ? parseInt(hdr[4], 10) : null,
+        fuzzyStart: bareHdr,
         lines: []
       };
       continue;
     }
     if (!cur) continue;
     if (line.startsWith('\\ No newline')) continue;
+    if (line.startsWith('--- ') || line.startsWith('+++ ') || line.startsWith('diff --git ')) continue;
     if (line.startsWith('+') || line.startsWith('-') || line.startsWith(' ')) {
       cur.lines.push({ op: line[0], text: line.slice(1) });
     } else if (line === '') {
@@ -12357,46 +12559,120 @@ function applyUnifiedDiffPatch(originalContent, patchText) {
   let outLines = srcLines.slice();
   let runningDelta = 0;
 
-  const matchesAt = (arr, startIdx, expected) => {
+  const stripLineNum = (s) => String(s || '').replace(/^\s*\d+:\s?/, '');
+
+  const matchesAt = (arr, startIdx, expected, normFn) => {
     if (startIdx < 0 || startIdx + expected.length > arr.length) return false;
     for (let i = 0; i < expected.length; i++) {
-      if (arr[startIdx + i] !== expected[i]) return false;
+      const a = normFn ? normFn(arr[startIdx + i]) : arr[startIdx + i];
+      const b = normFn ? normFn(expected[i]) : expected[i];
+      if (a !== b) return false;
     }
     return true;
   };
 
+  const findBestMatch = (arr, targetIdx, expected, normFn) => {
+    if (matchesAt(arr, targetIdx, expected, normFn)) return targetIdx;
+    // البحث الذكي قرب رقم السطر (±80 سطر) لتجاوز انحراف الترقيم البسيط من النموذج
+    for (let dist = 1; dist <= 80; dist++) {
+      if (matchesAt(arr, targetIdx - dist, expected, normFn)) return targetIdx - dist;
+      if (matchesAt(arr, targetIdx + dist, expected, normFn)) return targetIdx + dist;
+    }
+    // بحث أخير فريد داخل الملف بأكمله
+    const hits = [];
+    for (let pos = 0; pos <= arr.length - expected.length; pos++) {
+      if (matchesAt(arr, pos, expected, normFn)) {
+        hits.push(pos);
+        if (hits.length > 1) break;
+      }
+    }
+    return hits.length === 1 ? hits[0] : -1;
+  };
+
   for (let hi = 0; hi < hunks.length; hi++) {
     const h = hunks[hi];
-    const expected = h.lines.filter(l => l.op !== '+').map(l => l.text);
-    const replacement = h.lines.filter(l => l.op !== '-').map(l => l.text);
-    const targetIdx = Math.max(0, (h.oldStart - 1) + runningDelta);
+    let expected = h.lines.filter(l => l.op !== '+').map(l => l.text);
+    let replacement = h.lines.filter(l => l.op !== '-').map(l => l.text);
+    const hasEchoedNums = h.lines.length > 0 && h.lines.every(l => !l.text.trim() || /^\s*\d+:\s?/.test(l.text));
+    if (hasEchoedNums) {
+      expected = expected.map(stripLineNum);
+      replacement = replacement.map(stripLineNum);
+    }
+
+    const targetIdx = h.fuzzyStart ? 0 : Math.max(0, (h.oldStart - 1) + runningDelta);
     let matchedIdx = -1;
+    let fuzzyMatched = false;
 
     if (expected.length === 0) {
       matchedIdx = Math.min(outLines.length, targetIdx);
-    } else if (matchesAt(outLines, targetIdx, expected)) {
-      matchedIdx = targetIdx;
     } else {
-      // البحث الذكي قرب رقم السطر (±60 سطر) لتجاوز انحراف الترقيم البسيط من النموذج
-      for (let dist = 1; dist <= 60; dist++) {
-        if (matchesAt(outLines, targetIdx - dist, expected)) { matchedIdx = targetIdx - dist; break; }
-        if (matchesAt(outLines, targetIdx + dist, expected)) { matchedIdx = targetIdx + dist; break; }
-      }
+      // 1) Exact match
+      matchedIdx = findBestMatch(outLines, targetIdx, expected, null);
+      // 2) Trailing whitespace tolerant match
       if (matchedIdx === -1) {
-        // بحث أخير فريد داخل الملف بأكمله
-        const hits = [];
-        for (let pos = 0; pos <= outLines.length - expected.length; pos++) {
-          if (matchesAt(outLines, pos, expected)) {
-            hits.push(pos);
-            if (hits.length > 1) break;
+        matchedIdx = findBestMatch(outLines, targetIdx, expected, (s) => s.replace(/\s+$/g, ''));
+        if (matchedIdx !== -1) fuzzyMatched = true;
+      }
+      // 3) Indentation & whitespace tolerant match (unique or near targetIdx)
+      if (matchedIdx === -1) {
+        const trimNorm = (s) => s.trim().replace(/\s+/g, ' ');
+        // Guard against matching a lone blank line
+        if (expected.some(s => trimNorm(s).length > 0)) {
+          matchedIdx = findBestMatch(outLines, targetIdx, expected, trimNorm);
+          if (matchedIdx !== -1) fuzzyMatched = true;
+        }
+      }
+      // 4) Strip leading/trailing empty context lines only if non-empty core remains
+      if (matchedIdx === -1) {
+        let trimStart = 0;
+        let trimEnd = h.lines.length;
+        while (trimStart < trimEnd && h.lines[trimStart].op === ' ' && !h.lines[trimStart].text.trim()) trimStart++;
+        while (trimEnd > trimStart && h.lines[trimEnd - 1].op === ' ' && !h.lines[trimEnd - 1].text.trim()) trimEnd--;
+        if (trimStart > 0 || trimEnd < h.lines.length) {
+          const coreLines = h.lines.slice(trimStart, trimEnd);
+          const coreExp = coreLines.filter(l => l.op !== '+').map(l => hasEchoedNums ? stripLineNum(l.text) : l.text);
+          const coreRep = coreLines.filter(l => l.op !== '-').map(l => hasEchoedNums ? stripLineNum(l.text) : l.text);
+          if (coreExp.length > 0) {
+            const trimNorm = (s) => s.trim().replace(/\s+/g, ' ');
+            const idx2 = findBestMatch(outLines, targetIdx, coreExp, null) !== -1
+              ? findBestMatch(outLines, targetIdx, coreExp, null)
+              : findBestMatch(outLines, targetIdx, coreExp, trimNorm);
+            if (idx2 !== -1) {
+              matchedIdx = idx2;
+              expected = coreExp;
+              replacement = coreRep;
+              fuzzyMatched = true;
+            }
           }
         }
-        if (hits.length === 1) matchedIdx = hits[0];
       }
     }
 
     if (matchedIdx === -1) {
       throw new Error('تعذّر تطبيق المقطع رقم ' + (hi + 1) + ' من Unified Diff — السياق غير مطابق للملف الأصلي.');
+    }
+
+    // Preserve original indentation on unchanged context lines when matched fuzzily
+    if (fuzzyMatched && h.lines.length) {
+      const preserved = [];
+      let expCursor = 0;
+      for (const l of h.lines) {
+        if (l.op === '-') {
+          expCursor++;
+        } else if (l.op === ' ') {
+          if (matchedIdx + expCursor < outLines.length && expCursor < expected.length) {
+            preserved.push(outLines[matchedIdx + expCursor]);
+          } else {
+            preserved.push(hasEchoedNums ? stripLineNum(l.text) : l.text);
+          }
+          expCursor++;
+        } else {
+          preserved.push(hasEchoedNums ? stripLineNum(l.text) : l.text);
+        }
+      }
+      if (preserved.length === replacement.length) {
+        replacement = preserved;
+      }
     }
 
     outLines.splice(matchedIdx, expected.length, ...replacement);

@@ -6,6 +6,7 @@ const PYODIDE_SCRIPT_URL = PYODIDE_INDEX_URL + 'pyodide.js';
 let pyodideInstance = null;
 let pyodideLoadPromise = null;
 let pyodideRunning = false;
+let pyodideBootCrashed = false;
 
 const PY_DEFAULT_SAMPLE = [
   '# تجربة سريعة لـ Python داخل المتصفح (Pyodide WebAssembly)',
@@ -118,12 +119,16 @@ function loadScriptOnce(src) {
     if (existing) {
       if (typeof window.loadPyodide === 'function') return resolve();
       existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('تعذّر تحميل سكربت Pyodide من الشبكة')), { once: true });
+      existing.addEventListener('error', () => {
+        if (existing.parentNode) existing.parentNode.removeChild(existing);
+        reject(new Error('تعذّر تحميل سكربت Pyodide من الشبكة'));
+      }, { once: true });
       return;
     }
     const s = document.createElement('script');
     s.src = src;
     s.async = true;
+    s.crossOrigin = 'anonymous';
     s.setAttribute('data-af-pyodide-loader', '1');
     s.onload = () => resolve();
     s.onerror = () => {
@@ -137,7 +142,11 @@ function loadScriptOnce(src) {
 async function ensurePyodideLoaded() {
   if (pyodideInstance) return pyodideInstance;
   if (pyodideLoadPromise) return pyodideLoadPromise;
+  if (pyodideBootCrashed) {
+    throw new Error('توقفت بيئة Python WebAssembly سابقاً (exit(1)) — أعد تحميل الصفحة (أو امسح كاش التطبيق) ثم أعد المحاولة.');
+  }
 
+  const bootErrors = [];
   pyodideLoadPromise = (async () => {
     setPyStatus('⏳ جارٍ تحميل Pyodide...', 'busy');
     appendPyOutput('⏳ تحميل بيئة Python WebAssembly عند الطلب (المرة الأولى فقط)...', 'info');
@@ -147,7 +156,18 @@ async function ensurePyodideLoaded() {
     if (typeof window.loadPyodide !== 'function') {
       throw new Error('لم تتوفر الدالة loadPyodide بعد تحميل السكربت');
     }
-    const py = await window.loadPyodide({ indexURL: PYODIDE_INDEX_URL });
+    const py = await window.loadPyodide({
+      indexURL: PYODIDE_INDEX_URL,
+      stdout: (line) => {
+        if (line && String(line).trim()) bootErrors.push(String(line));
+      },
+      stderr: (line) => {
+        if (line && String(line).trim()) {
+          bootErrors.push(String(line));
+          appendPyOutput(String(line), 'err');
+        }
+      }
+    });
     pyodideInstance = py;
     setPyStatus('جاهز ● (Pyodide ' + PYODIDE_CDN_VERSION + ')', 'ready');
     appendPyOutput('✓ تم تحميل Pyodide بنجاح — جاهز للتشغيل الفوري بدون إنترنت إضافي.', 'ok');
@@ -155,6 +175,15 @@ async function ensurePyodideLoaded() {
     return py;
   })().catch((err) => {
     pyodideLoadPromise = null;
+    const rawMsg = err && err.message ? err.message : String(err);
+    const isFatalExit = /Program terminated with exit\(|ExitStatus|RuntimeError:.*out of bounds/i.test(rawMsg);
+    if (isFatalExit) {
+      pyodideBootCrashed = true;
+      try { delete window.__pyodide_module; } catch (_) {}
+      setPyStatus('تعطل WebAssembly — أعد تحميل الصفحة', 'err');
+      const tail = bootErrors.length ? ('\nتفاصيل الإقلاع:\n' + bootErrors.slice(-6).join('\n')) : '';
+      throw new Error(rawMsg + tail + '\n💡 أعد تحميل الصفحة أو امسح كاش التطبيق ثم أعد المحاولة (قد تكون حالة WebAssembly السابقة أو كاش Service Worker تالفاً).');
+    }
     setPyStatus('فشل التحميل', 'err');
     throw err;
   });
